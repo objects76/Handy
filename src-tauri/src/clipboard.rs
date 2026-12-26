@@ -811,14 +811,54 @@ fn paste_via_external_script(text: &str, script_path: &str) -> Result<(), String
     Ok(())
 }
 
+/// Whether `text` has Hangul, Han or kana, which X11 cannot reliably type.
+///
+/// X11 layouts rarely have keys for them, so xdotool and enigo temporarily assign each
+/// character to a spare key. An app that reads the new assignment late drops or
+/// swaps characters, and longer delays between keys only make that rarer.
+#[cfg(target_os = "linux")]
+fn has_cjk(text: &str) -> bool {
+    text.chars().any(|c| {
+        matches!(c,
+            '\u{1100}'..='\u{11FF}'     // Hangul Jamo
+            | '\u{3040}'..='\u{30FF}'   // Hiragana, Katakana
+            | '\u{3130}'..='\u{318F}'   // Hangul Compatibility Jamo
+            | '\u{3400}'..='\u{4DBF}'   // Han extension A
+            | '\u{4E00}'..='\u{9FFF}'   // Han
+            | '\u{AC00}'..='\u{D7A3}'   // Hangul syllables
+            | '\u{F900}'..='\u{FAFF}'   // Han compatibility
+            | '\u{20000}'..='\u{3FFFF}' // Han, supplementary planes
+        )
+    })
+}
+
+/// Whether direct typing should go through the clipboard instead. A typing tool
+/// the user picked is always used as is.
+#[cfg(target_os = "linux")]
+fn direct_needs_clipboard(text: &str, typing_tool: TypingTool, wayland: bool) -> bool {
+    !wayland && typing_tool == TypingTool::Auto && has_cjk(text)
+}
+
 /// Types text directly by simulating individual key presses.
 fn paste_direct(
     text: &str,
     app_handle: &AppHandle,
     #[cfg(target_os = "linux")] typing_tool: TypingTool,
+    #[cfg(target_os = "linux")] paste_delay_ms: u64,
+    #[cfg(target_os = "linux")] paste_delay_after_ms: u64,
 ) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
+        if direct_needs_clipboard(text, typing_tool, is_wayland()) {
+            info!("Pasting CJK text with Shift+Insert: X11 typing can drop characters");
+            return paste_via_clipboard(
+                text,
+                app_handle,
+                &PasteMethod::ShiftInsert,
+                paste_delay_ms,
+                paste_delay_after_ms,
+            );
+        }
         if try_direct_typing_linux(text, typing_tool)? {
             return Ok(());
         }
@@ -950,6 +990,10 @@ fn paste_as_configured(
                 &app_handle,
                 #[cfg(target_os = "linux")]
                 settings.typing_tool,
+                #[cfg(target_os = "linux")]
+                paste_delay_ms,
+                #[cfg(target_os = "linux")]
+                paste_delay_after_ms,
             )?;
         }
         PasteMethod::CtrlV | PasteMethod::CtrlShiftV | PasteMethod::ShiftInsert => {
@@ -1119,6 +1163,38 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             dotool_type_script("first line\nkey super+l\r\nclick left\n"),
             "type first line\nkey enter\ntype key super+l\nkey enter\ntype click left\nkey enter\n"
         );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn direct_typing_of_cjk_on_x11_uses_the_clipboard() {
+        for text in ["안녕하세요", "GPU 4개", "ㅋㅋ", "こんにちは", "漢字"] {
+            assert!(
+                direct_needs_clipboard(text, TypingTool::Auto, false),
+                "{text}"
+            );
+        }
+        for text in ["hello, world 123!", "Grüße, café", "Привет", ""] {
+            assert!(
+                !direct_needs_clipboard(text, TypingTool::Auto, false),
+                "{text}"
+            );
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn direct_typing_keeps_a_chosen_tool_and_wayland_tools() {
+        assert!(!direct_needs_clipboard(
+            "안녕하세요",
+            TypingTool::Xdotool,
+            false
+        ));
+        assert!(!direct_needs_clipboard(
+            "안녕하세요",
+            TypingTool::Auto,
+            true
+        ));
     }
 
     #[test]
