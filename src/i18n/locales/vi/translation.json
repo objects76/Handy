@@ -395,6 +395,10 @@
         "description": "Khi bạn nhấn nhanh để bắt đầu ghi âm, Handy nhập những gì bạn đã nói mỗi khi bạn ngừng lâu chừng này và tiếp tục nghe. Nhấn lại phím tắt để kết thúc. Trên Linux dùng X11, nhấn Enter cũng kết thúc. Tự dừng sau 30 giây im lặng. Không ảnh hưởng khi giữ phím tắt.",
         "off": "Tắt",
         "seconds": "{{value}} giây"
+      },
+      "endOnRequest": {
+        "title": "Kết thúc sau yêu cầu",
+        "description": "Khi dùng tính năng nhập khi ngừng nói, bản ghi cũng kết thúc nếu lời bạn nói kết thúc bằng câu hỏi hoặc yêu cầu. Câu hỏi được nhận ra nhờ dấu hỏi trong mọi ngôn ngữ, và trong tiếng Hàn còn nhờ phần cuối câu. Sau câu khác, Handy tiếp tục nghe."
       }
     },
     "models": {

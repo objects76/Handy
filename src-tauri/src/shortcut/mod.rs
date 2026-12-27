@@ -617,6 +617,15 @@ pub fn change_type_on_pause_ms_setting(app: AppHandle, ms: u64) -> Result<(), St
 
 #[tauri::command]
 #[specta::specta]
+pub fn change_end_on_request_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let mut settings = settings::get_settings(&app);
+    settings.end_on_request = enabled;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
 pub fn change_audio_feedback_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
     let mut settings = settings::get_settings(&app);
     settings.audio_feedback = enabled;

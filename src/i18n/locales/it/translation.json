@@ -395,6 +395,10 @@
         "description": "Quando avvii la registrazione con un tocco, Handy scrive ciò che hai detto a ogni pausa di questa durata e continua ad ascoltare. Tocca di nuovo la scorciatoia per terminare. Su Linux con X11 termina anche Invio. Si ferma da solo dopo 30 secondi di silenzio. Non riguarda la scorciatoia tenuta premuta.",
         "off": "Disattivato",
         "seconds": "{{value}} s"
+      },
+      "endOnRequest": {
+        "title": "Termina dopo una richiesta",
+        "description": "Con la scrittura durante le pause, la registrazione termina anche quando ciò che hai detto finisce con una domanda o una richiesta. Le domande si riconoscono dal punto interrogativo in qualsiasi lingua e, in coreano, anche dalla fine della frase. Dopo ogni altra frase Handy continua ad ascoltare."
       }
     },
     "models": {

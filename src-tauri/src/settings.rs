@@ -420,6 +420,10 @@ pub struct AppSettings {
     /// key is never affected.
     #[serde(default = "default_type_on_pause_ms")]
     pub type_on_pause_ms: u64,
+    /// With typing at pauses, a part that ends in a question or a request
+    /// ends the recording too.
+    #[serde(default = "default_end_on_request")]
+    pub end_on_request: bool,
     #[serde(default)]
     pub audio_feedback: bool,
     #[serde(default = "default_audio_feedback_volume")]
@@ -595,6 +599,10 @@ fn default_hold_threshold_ms() -> u64 {
 
 fn default_type_on_pause_ms() -> u64 {
     2000
+}
+
+fn default_end_on_request() -> bool {
+    true
 }
 
 fn default_always_on_microphone() -> bool {
@@ -1023,6 +1031,7 @@ pub fn get_default_settings() -> AppSettings {
         shortcut_activation: ShortcutActivation::default(),
         hold_threshold_ms: default_hold_threshold_ms(),
         type_on_pause_ms: default_type_on_pause_ms(),
+        end_on_request: default_end_on_request(),
         audio_feedback: false,
         audio_feedback_volume: default_audio_feedback_volume(),
         sound_theme: default_sound_theme(),

@@ -395,6 +395,10 @@
         "description": "Když nahrávání spustíte klepnutím, Handy při každé takto dlouhé odmlce vloží, co jste řekli, a poslouchá dál. Dalším klepnutím na zkratku skončíte. V Linuxu s X11 ukončí nahrávání i Enter. Po 30 sekundách ticha se zastaví samo. Podržení zkratky to neovlivňuje.",
         "off": "Vypnuto",
         "seconds": "{{value}} s"
+      },
+      "endOnRequest": {
+        "title": "Skončit po žádosti",
+        "description": "Při psaní při odmlkách nahrávání skončí i tehdy, když řečené končí otázkou nebo žádostí. Otázky se poznají podle otazníku v každém jazyce, v korejštině i podle konce věty. Po jiné větě Handy poslouchá dál."
       }
     },
     "models": {

@@ -119,7 +119,23 @@ struct Kept {
     /// Speech was heard since the last [`KeptAudio::take`]. Only tracked with
     /// a [`SilenceAlert`].
     has_speech: bool,
+    /// How often speech began after a take or the start.
+    stretches: u32,
     taken: bool,
+}
+
+/// Audio taken from a recording that goes on.
+pub struct TakenAudio {
+    pub samples: Vec<f32>,
+    kept: KeptAudio,
+    stretch: u32,
+}
+
+impl TakenAudio {
+    /// Whether anything was said since this was taken.
+    pub fn speech_followed(&self) -> bool {
+        self.kept.lock().stretches != self.stretch
+    }
 }
 
 /// The audio a recording has kept so far, which can be taken out while the
@@ -134,14 +150,18 @@ impl KeptAudio {
 
     /// The audio since the last take, or since the recording began. `None`
     /// without speech in it; it then stays for the next take.
-    pub fn take(&self) -> Option<Vec<f32>> {
+    pub fn take(&self) -> Option<TakenAudio> {
         let mut kept = self.lock();
         if !kept.has_speech {
             return None;
         }
         kept.has_speech = false;
         kept.taken = true;
-        Some(std::mem::take(&mut kept.samples))
+        Some(TakenAudio {
+            samples: std::mem::take(&mut kept.samples),
+            kept: self.clone(),
+            stretch: kept.stretches,
+        })
     }
 
     /// What is left when the recording ends. After a take, only silence can
@@ -274,7 +294,11 @@ impl CaptureSink {
         };
         let silent_frames = self.vad.detector.silent_frames();
         if silent_frames == Some(0) {
-            self.kept.lock().has_speech = true;
+            let mut kept = self.kept.lock();
+            if !kept.has_speech {
+                kept.has_speech = true;
+                kept.stretches += 1;
+            }
         }
         silence.update(silent_frames);
     }

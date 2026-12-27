@@ -395,6 +395,10 @@
         "description": "When you start recording with a tap, Handy types what you've said each time you pause this long, and keeps listening. Tap the shortcut again to finish. On Linux with X11, pressing Enter also finishes. It stops by itself after 30 seconds of silence. Holding the shortcut is not affected.",
         "off": "Off",
         "seconds": "{{value}}s"
+      },
+      "endOnRequest": {
+        "title": "Finish After a Request",
+        "description": "With Type at Pauses, recording also ends when what you've said ends in a question or a request. Questions are recognized by their question mark in any language, and in Korean also by how the sentence ends. After any other sentence, Handy keeps listening."
       }
     },
     "models": {

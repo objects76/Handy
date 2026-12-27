@@ -395,6 +395,10 @@
         "description": "Ha koppintással indítod a felvételt, a Handy minden ilyen hosszú szünetnél beírja az addig elmondottakat, és tovább figyel. A befejezéshez koppints újra a billentyűparancsra. X11-et használó Linuxon az Enter is befejezi. 30 másodperc csend után magától leáll. A nyomva tartásra nincs hatással.",
         "off": "Ki",
         "seconds": "{{value}} mp"
+      },
+      "endOnRequest": {
+        "title": "Befejezés kérés után",
+        "description": "Szünetekben való beírásnál a felvétel akkor is véget ér, ha az elmondottak kérdéssel vagy kéréssel zárulnak. A kérdéseket minden nyelven a kérdőjelről, koreaiul a mondat végéről is felismeri. Más mondat után a Handy tovább figyel."
       }
     },
     "models": {

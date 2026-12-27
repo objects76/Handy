@@ -395,6 +395,10 @@
         "description": "Quand vous démarrez l'enregistrement par un appui bref, Handy saisit ce que vous avez dit à chaque pause de cette durée et continue d'écouter. Appuyez à nouveau sur le raccourci pour terminer. Sous Linux avec X11, la touche Entrée termine aussi. Il s'arrête seul après 30 secondes de silence. Le maintien du raccourci n'est pas concerné.",
         "off": "Désactivé",
         "seconds": "{{value}} s"
+      },
+      "endOnRequest": {
+        "title": "Terminer après une demande",
+        "description": "Avec la saisie pendant les pauses, l'enregistrement se termine aussi quand vos paroles finissent par une question ou une demande. Les questions sont reconnues à leur point d'interrogation dans toutes les langues et, en coréen, aussi à la fin de la phrase. Après toute autre phrase, Handy continue d'écouter."
       }
     },
     "models": {

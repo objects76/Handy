@@ -4,8 +4,8 @@ use crate::audio_toolkit::{
         frames_for_duration_ms, EarshotVad, SmoothedVad, VAD_OFFLINE_HANGOVER_MS, VAD_ONSET_MS,
         VAD_PREFILL_MS, VAD_STREAMING_HANGOVER_MS,
     },
-    CaptureSink, CaptureVad, KeptAudio, SilenceAlert, SileroVad, SpeechScorer, VadPolicy,
-    VoiceActivityDetector,
+    CaptureSink, CaptureVad, KeptAudio, SilenceAlert, SileroVad, SpeechScorer, TakenAudio,
+    VadPolicy, VoiceActivityDetector,
 };
 use crate::helpers::clamshell;
 use crate::managers::transcription::StreamRouter;
@@ -1362,7 +1362,7 @@ impl AudioRecordingManager {
 
     /// The active recording's audio since the last take, without stopping it.
     /// `None` if nothing was said since, or nothing is recording.
-    pub fn take_recorded(&self, binding_id: &str) -> Option<Vec<f32>> {
+    pub fn take_recorded(&self, binding_id: &str) -> Option<TakenAudio> {
         let state = self.state.lock().unwrap();
         match &*state {
             RecordingState::Recording { binding_id: active } if active == binding_id => self
@@ -1371,7 +1371,10 @@ impl AudioRecordingManager {
                 .unwrap()
                 .as_ref()?
                 .take()
-                .map(pad_short_recording),
+                .map(|mut taken| {
+                    taken.samples = pad_short_recording(taken.samples);
+                    taken
+                }),
             _ => None,
         }
     }

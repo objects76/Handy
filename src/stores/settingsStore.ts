@@ -112,6 +112,8 @@ const settingUpdaters: {
     commands.changeHoldThresholdMsSetting(value as number),
   type_on_pause_ms: (value) =>
     commands.changeTypeOnPauseMsSetting(value as number),
+  end_on_request: (value) =>
+    commands.changeEndOnRequestSetting(value as boolean),
   selected_microphone: (value) =>
     commands.setSelectedMicrophone(
       (value as string) === "Default" || value === null
