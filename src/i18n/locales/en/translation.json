@@ -389,6 +389,12 @@
           "push_to_talk": "Records while you hold the shortcut",
           "toggle": "Tap the shortcut to start recording, tap again to stop"
         }
+      },
+      "autoStopSilence": {
+        "title": "Stop After a Pause",
+        "description": "When you start recording with a tap, Handy stops and types the text once you haven't spoken for this long. It waits until you start talking. Holding the shortcut is not affected.",
+        "off": "Off",
+        "seconds": "{{value}}s"
       }
     },
     "models": {

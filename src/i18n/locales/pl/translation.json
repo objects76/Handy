@@ -389,6 +389,12 @@
           "push_to_talk": "Nagrywa, dopóki trzymasz skrót",
           "toggle": "Dotknij skrótu, aby rozpocząć nagrywanie, dotknij ponownie, aby zatrzymać"
         }
+      },
+      "autoStopSilence": {
+        "title": "Zatrzymaj po pauzie",
+        "description": "Gdy zaczniesz nagrywanie dotknięciem skrótu, Handy zatrzyma je i wpisze tekst, jeśli przez ten czas nic nie powiesz. Czeka, aż zaczniesz mówić. Nie dotyczy przytrzymania skrótu.",
+        "off": "Wyłączone",
+        "seconds": "{{value}} s"
       }
     },
     "models": {

@@ -389,6 +389,12 @@
           "push_to_talk": "Neemt op zolang je de sneltoets ingedrukt houdt",
           "toggle": "Tik op de sneltoets om de opname te starten, tik opnieuw om te stoppen"
         }
+      },
+      "autoStopSilence": {
+        "title": "Stoppen na een pauze",
+        "description": "Als je de opname met een tik start, stopt Handy en typt het de tekst zodra je zo lang niet hebt gesproken. Het wacht tot je begint te praten. Vasthouden van de sneltoets verandert niet.",
+        "off": "Uit",
+        "seconds": "{{value}} s"
       }
     },
     "models": {

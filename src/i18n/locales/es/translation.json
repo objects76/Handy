@@ -389,6 +389,12 @@
           "push_to_talk": "Graba mientras mantienes pulsado el atajo",
           "toggle": "Toca el atajo para empezar a grabar, tócalo de nuevo para detener"
         }
+      },
+      "autoStopSilence": {
+        "title": "Detener tras una pausa",
+        "description": "Cuando empiezas a grabar con un toque, Handy se detiene y escribe el texto si no hablas durante este tiempo. Espera a que empieces a hablar. No afecta a mantener pulsado el atajo.",
+        "off": "Desactivado",
+        "seconds": "{{value}} s"
       }
     },
     "models": {

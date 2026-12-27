@@ -13,6 +13,9 @@ use tauri_specta::Event;
 
 const DEBOUNCE: Duration = Duration::from_millis(30);
 const RELEASE_GRACE: Duration = Duration::from_millis(50);
+/// A press this soon after a pause ended the recording was meant to end it
+/// too, not to start another one.
+const AUTO_STOP_PRESS_GUARD: Duration = Duration::from_millis(500);
 
 /// Recording phase events for windows that follow along (onboarding's Try it).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -207,7 +210,13 @@ enum Effect {
 /// Commands processed sequentially by the coordinator thread.
 enum Command {
     Input(InputEvent),
-    Cancel { recording_was_active: bool },
+    Cancel {
+        recording_was_active: bool,
+    },
+    /// The speaker has paused for the configured time.
+    Silence {
+        heard_at: Instant,
+    },
     ProcessingFinished,
 }
 
@@ -253,12 +262,17 @@ fn classify_ptt_event(
 /// * toggle — releases are ignored, the next press stops (locked from the start)
 /// * hold-or-toggle — a release after a long hold stops; a release after a
 ///   short tap locks the session, and the next press stops
+///
+/// A locked session also ends when the speaker pauses, see
+/// [`CoordinatorState::on_silence`].
 struct CoordinatorState {
     stage: Stage,
     hold: Option<Hold>,
     last_press: Option<Instant>,
     pending_release: Option<PendingRelease>,
     pending_press: Option<PendingPress>,
+    /// When a pause ended the last recording, until a press uses it up.
+    auto_stopped_at: Option<Instant>,
 }
 
 impl CoordinatorState {
@@ -269,6 +283,7 @@ impl CoordinatorState {
             last_press: None,
             pending_release: None,
             pending_press: None,
+            auto_stopped_at: None,
         }
     }
 
@@ -338,6 +353,19 @@ impl CoordinatorState {
                 return None;
             }
             self.last_press = Some(now);
+        }
+
+        if input.is_pressed
+            && self
+                .auto_stopped_at
+                .take()
+                .is_some_and(|t| now.saturating_duration_since(t) < AUTO_STOP_PRESS_GUARD)
+        {
+            debug!(
+                "Ignoring press for '{}': a pause just ended the recording",
+                input.binding_id
+            );
+            return None;
         }
 
         // A busy pipeline can't accept lifecycle changes now: classify the
@@ -500,6 +528,22 @@ impl CoordinatorState {
         None
     }
 
+    /// The speaker has paused. Ends a locked session like the next press would.
+    /// A held key is still in charge, so its session goes on; if the key turns
+    /// out to be a tap, the next alert of the same pause ends it.
+    fn on_silence(&mut self, now: Instant) -> Option<Effect> {
+        if !self.is_recording_locked() {
+            return None;
+        }
+        let Stage::Recording(binding_id) = &self.stage else {
+            return None;
+        };
+        let binding_id = binding_id.clone();
+        debug!("Speaker paused; stopping '{binding_id}'");
+        self.auto_stopped_at = Some(now);
+        Some(self.begin_processing(binding_id, "silence".to_string()))
+    }
+
     fn on_cancel(&mut self, recording_was_active: bool) {
         self.pending_release = None;
         // An explicit cancel abandons any remembered start too — the user
@@ -634,6 +678,11 @@ impl TranscriptionCoordinator {
                                 emit_recording_phase(&app, RecordingPhase::Cancelled);
                             }
                         }
+                        Command::Silence { heard_at } => {
+                            if let Some(effect) = state.on_silence(heard_at) {
+                                run_effect(&app, &mut state, effect);
+                            }
+                        }
                         Command::ProcessingFinished => {
                             if let Some(effect) = state.on_processing_finished() {
                                 run_effect(&app, &mut state, effect);
@@ -721,6 +770,15 @@ impl TranscriptionCoordinator {
             })
             .is_err()
         {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// The speaker has paused for the configured time. Called from the audio
+    /// delivery thread, so it only queues the command.
+    pub fn notify_silence(&self) {
+        let heard_at = Instant::now();
+        if self.tx.send(Command::Silence { heard_at }).is_err() {
             warn!("Transcription coordinator channel closed");
         }
     }
@@ -1352,6 +1410,85 @@ mod tests {
         assert!(state.on_input(input(mode, false), t0 + ms(5080)).is_none());
         assert!(state.on_processing_finished().is_none());
         assert_eq!(state.stage, Stage::Idle);
+    }
+
+    /// A pause ends a tapped session, in either mode a tap can start one.
+    #[test]
+    fn silence_stops_a_locked_session() {
+        let t0 = Instant::now();
+
+        let mut tapped = CoordinatorState::new();
+        tapped.on_input(input(ShortcutActivation::HoldOrToggle, true), t0);
+        tapped.on_input(input(ShortcutActivation::HoldOrToggle, false), t0 + ms(100));
+        tapped.on_grace_expired();
+
+        let mut toggled = CoordinatorState::new();
+        toggled.on_input(input(ShortcutActivation::Toggle, true), t0);
+
+        for mut state in [tapped, toggled] {
+            assert!(matches!(
+                state.on_silence(t0 + ms(4000)),
+                Some(Effect::Stop { binding_id, .. }) if binding_id == BINDING
+            ));
+            assert_eq!(state.stage, Stage::Processing);
+            // The pause goes on until the microphone closes.
+            assert!(state.on_silence(t0 + ms(6000)).is_none());
+            assert!(state.on_processing_finished().is_none());
+            assert!(state.on_silence(t0 + ms(8000)).is_none());
+            assert_eq!(state.stage, Stage::Idle);
+        }
+    }
+
+    /// While the key is held, only its release ends the session.
+    #[test]
+    fn silence_does_not_stop_a_held_session() {
+        for mode in [
+            ShortcutActivation::HoldOrToggle,
+            ShortcutActivation::PushToTalk,
+        ] {
+            let mut state = CoordinatorState::new();
+            let t0 = Instant::now();
+            state.on_input(input(mode, true), t0);
+            assert!(state.on_silence(t0 + ms(4000)).is_none());
+            assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
+
+            state.on_input(input(mode, false), t0 + ms(5000));
+            assert!(matches!(
+                state.on_grace_expired(),
+                Some(Effect::Stop { .. })
+            ));
+        }
+    }
+
+    /// The user reaches for the key to stop just as the pause stops it. That
+    /// press must not start a recording nobody asked for.
+    #[test]
+    fn press_right_after_a_silence_stop_is_ignored_once() {
+        for finished_first in [false, true] {
+            let mode = ShortcutActivation::HoldOrToggle;
+            let mut state = CoordinatorState::new();
+            let t0 = Instant::now();
+            state.on_input(input(mode, true), t0);
+            state.on_input(input(mode, false), t0 + ms(100));
+            state.on_grace_expired();
+            assert!(state.on_silence(t0 + ms(4000)).is_some());
+
+            if finished_first {
+                assert!(state.on_processing_finished().is_none());
+            }
+            assert!(state.on_input(input(mode, true), t0 + ms(4200)).is_none());
+            assert!(state.on_input(input(mode, false), t0 + ms(4300)).is_none());
+            assert!(state.on_grace_expired().is_none());
+            if !finished_first {
+                assert!(state.on_processing_finished().is_none());
+            }
+            assert_eq!(state.stage, Stage::Idle);
+
+            assert!(matches!(
+                state.on_input(input(mode, true), t0 + ms(4450)),
+                Some(Effect::Start { .. })
+            ));
+        }
     }
 
     /// Regression for #2089: the first activation after startup blocks the

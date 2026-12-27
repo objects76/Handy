@@ -20,6 +20,9 @@ pub struct SmoothedVad {
     hangover_counter: usize,
     onset_counter: usize,
     in_speech: bool,
+    /// See [`VoiceActivityDetector::silent_frames`]. Counts from the last
+    /// voiced frame, so it includes the hangover.
+    silent_frames: Option<usize>,
 
     temp_out: Vec<f32>,
 }
@@ -40,6 +43,7 @@ impl SmoothedVad {
             hangover_counter: 0,
             onset_counter: 0,
             in_speech: false,
+            silent_frames: None,
             temp_out: Vec::new(),
         }
     }
@@ -69,6 +73,14 @@ impl VoiceActivityDetector for SmoothedVad {
             last.voiced = is_voice;
         }
 
+        // A voiced frame outside speech may be a click: it neither ends the
+        // silence nor adds to it until the onset is confirmed below.
+        if !is_voice {
+            self.silent_frames = self.silent_frames.map(|n| n + 1);
+        } else if self.in_speech {
+            self.silent_frames = Some(0);
+        }
+
         match (self.in_speech, is_voice) {
             // Potential start of speech - need to accumulate onset frames
             (false, true) => {
@@ -76,6 +88,7 @@ impl VoiceActivityDetector for SmoothedVad {
                 if self.onset_counter >= self.onset_frames {
                     // We have enough consecutive voice frames to trigger speech
                     self.in_speech = true;
+                    self.silent_frames = Some(0);
                     self.hangover_counter = self.hangover_frames;
                     self.onset_counter = 0; // Reset for next time
 
@@ -153,8 +166,13 @@ impl VoiceActivityDetector for SmoothedVad {
         })
     }
 
+    fn silent_frames(&self) -> Option<usize> {
+        self.silent_frames
+    }
+
     fn reset(&mut self) {
         self.inner_vad.reset();
+        self.silent_frames = None;
         self.frame_buffer.clear();
         self.hangover_counter = 0;
         self.onset_counter = 0;
@@ -216,6 +234,43 @@ mod tests {
         assert_eq!(report.withheld_voiced_frames, 1);
         assert_eq!(report.onset_counter, 1);
         assert!(!report.in_speech);
+    }
+
+    #[test]
+    fn silent_frames_count_from_the_last_speech() {
+        // Leading silence, speech, a pause with a one-frame click, speech.
+        let script = [
+            false, false, true, true, false, false, false, false, true, false, true, true, false,
+        ];
+        let mut vad = smoothed(&script, 2);
+        let counts: Vec<_> = script
+            .iter()
+            .map(|_| {
+                let _ = vad.push_frame(&frame(0.1)).unwrap();
+                vad.silent_frames()
+            })
+            .collect();
+        assert_eq!(
+            counts,
+            [
+                None,
+                None,
+                None,
+                Some(0),
+                Some(1),
+                Some(2),
+                Some(3),
+                Some(4),
+                Some(4),
+                Some(5),
+                Some(5),
+                Some(0),
+                Some(1),
+            ]
+        );
+
+        vad.reset();
+        assert_eq!(vad.silent_frames(), None);
     }
 
     #[test]

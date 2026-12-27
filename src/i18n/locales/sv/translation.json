@@ -389,6 +389,12 @@
           "push_to_talk": "Spelar in så länge du håller genvägen nedtryckt",
           "toggle": "Tryck på genvägen för att starta inspelningen, tryck igen för att stoppa"
         }
+      },
+      "autoStopSilence": {
+        "title": "Stoppa efter en paus",
+        "description": "När du startar inspelningen med ett tryck stoppar Handy och skriver texten när du inte har pratat så här länge. Den väntar tills du börjar prata. Att hålla ned genvägen påverkas inte.",
+        "off": "Av",
+        "seconds": "{{value}} s"
       }
     },
     "models": {

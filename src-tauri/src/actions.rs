@@ -1,7 +1,7 @@
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::apple_intelligence;
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
-use crate::audio_toolkit::VadPolicy;
+use crate::audio_toolkit::{SilenceAlert, VadPolicy};
 use crate::managers::audio::{recording_notice_code, AudioRecordingManager};
 use crate::managers::history::HistoryManager;
 use crate::managers::model::ModelManager;
@@ -616,9 +616,23 @@ impl ShortcutAction for TranscribeAction {
         );
         debug!("Microphone mode - always_on: {}", is_always_on);
 
+        // The coordinator decides whether a pause ends this recording: it
+        // doesn't while the key is held.
+        let silence_alert = (settings.auto_stop_silence_ms > 0).then(|| {
+            let app = app.clone();
+            SilenceAlert {
+                after: Duration::from_millis(settings.auto_stop_silence_ms),
+                notify: Arc::new(move || {
+                    if let Some(coordinator) = app.try_state::<TranscriptionCoordinator>() {
+                        coordinator.notify_silence();
+                    }
+                }),
+            }
+        });
+
         let mut recording_error: Option<anyhow::Error> = None;
         let recording_start_time = Instant::now();
-        match rm.try_start_recording(&binding_id, vad_policy) {
+        match rm.try_start_recording(&binding_id, vad_policy, silence_alert) {
             Ok(readiness) => {
                 debug!(
                     "Recording request accepted in {:?}; waiting for first microphone samples",

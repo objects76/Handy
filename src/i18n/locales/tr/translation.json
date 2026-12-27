@@ -389,6 +389,12 @@
           "push_to_talk": "Kısayolu basılı tuttuğunuz sürece kaydeder",
           "toggle": "Kaydı başlatmak için kısayola dokunun, durdurmak için tekrar dokunun"
         }
+      },
+      "autoStopSilence": {
+        "title": "Duraklamadan sonra durdur",
+        "description": "Kaydı dokunarak başlattığınızda, bu süre boyunca konuşmazsanız Handy durur ve metni yazar. Konuşmaya başlamanızı bekler. Kısayolu basılı tutmayı etkilemez.",
+        "off": "Kapalı",
+        "seconds": "{{value}} sn"
       }
     },
     "models": {

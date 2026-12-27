@@ -415,6 +415,11 @@ pub struct AppSettings {
     /// anything shorter is a tap that locks recording on.
     #[serde(default = "default_hold_threshold_ms")]
     pub hold_threshold_ms: u64,
+    /// A recording started with a tap stops by itself after this long without
+    /// speech, once something has been said. 0 turns it off; holding the key
+    /// is never affected.
+    #[serde(default = "default_auto_stop_silence_ms")]
+    pub auto_stop_silence_ms: u64,
     #[serde(default)]
     pub audio_feedback: bool,
     #[serde(default = "default_audio_feedback_volume")]
@@ -586,6 +591,10 @@ fn default_settings_schema_version() -> u32 {
 
 fn default_hold_threshold_ms() -> u64 {
     300
+}
+
+fn default_auto_stop_silence_ms() -> u64 {
+    2000
 }
 
 fn default_always_on_microphone() -> bool {
@@ -1013,6 +1022,7 @@ pub fn get_default_settings() -> AppSettings {
         bindings,
         shortcut_activation: ShortcutActivation::default(),
         hold_threshold_ms: default_hold_threshold_ms(),
+        auto_stop_silence_ms: default_auto_stop_silence_ms(),
         audio_feedback: false,
         audio_feedback_volume: default_audio_feedback_volume(),
         sound_theme: default_sound_theme(),

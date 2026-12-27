@@ -389,6 +389,12 @@
           "push_to_talk": "Merekam selama Anda menahan pintasan",
           "toggle": "Ketuk pintasan untuk mulai merekam, lalu ketuk lagi untuk berhenti"
         }
+      },
+      "autoStopSilence": {
+        "title": "Berhenti Setelah Jeda",
+        "description": "Saat Anda mulai merekam dengan ketukan, Handy berhenti dan mengetik teks setelah Anda tidak berbicara selama ini. Handy menunggu sampai Anda mulai berbicara. Menahan pintasan tidak terpengaruh.",
+        "off": "Nonaktif",
+        "seconds": "{{value}} dtk"
       }
     },
     "models": {

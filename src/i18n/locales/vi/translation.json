@@ -389,6 +389,12 @@
           "push_to_talk": "Ghi âm trong lúc bạn giữ phím tắt",
           "toggle": "Nhấn phím tắt để bắt đầu ghi âm, nhấn lại để dừng"
         }
+      },
+      "autoStopSilence": {
+        "title": "Dừng khi ngừng nói",
+        "description": "Khi bạn nhấn nhanh để bắt đầu ghi âm, Handy sẽ dừng và nhập văn bản nếu bạn không nói trong khoảng thời gian này. Handy chờ đến khi bạn bắt đầu nói. Không ảnh hưởng khi giữ phím tắt.",
+        "off": "Tắt",
+        "seconds": "{{value}} giây"
       }
     },
     "models": {
