@@ -395,6 +395,10 @@
         "description": "Quan inicieu l'enregistrament amb un toc, Handy escriu el que heu dit cada vegada que feu una pausa d'aquesta durada i continua escoltant. Torneu a tocar la drecera per acabar. Al Linux amb X11, la tecla Retorn també l'acaba. S'atura sol després de 30 segons de silenci. No afecta l'enregistrament amb la drecera mantinguda.",
         "off": "Desactivat",
         "seconds": "{{value}} s"
+      },
+      "endOnRequest": {
+        "title": "Acaba després d'una petició",
+        "description": "Amb l'escriptura a les pauses, l'enregistrament també acaba quan el que heu dit acaba en una pregunta o una petició. Les preguntes es reconeixen pel signe d'interrogació en qualsevol idioma i, en coreà, també pel final de la frase. Després de qualsevol altra frase, Handy continua escoltant."
       }
     },
     "models": {

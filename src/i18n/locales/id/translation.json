@@ -395,6 +395,10 @@
         "description": "Saat Anda mulai merekam dengan ketukan, Handy mengetik ucapan Anda setiap kali Anda berhenti selama ini, lalu terus mendengarkan. Ketuk pintasan lagi untuk selesai. Di Linux dengan X11, menekan Enter juga mengakhirinya. Rekaman berhenti sendiri setelah 30 detik hening. Menahan pintasan tidak terpengaruh.",
         "off": "Nonaktif",
         "seconds": "{{value}} dtk"
+      },
+      "endOnRequest": {
+        "title": "Selesai Setelah Permintaan",
+        "description": "Dengan Ketik Saat Jeda, rekaman juga berakhir saat ucapan Anda diakhiri pertanyaan atau permintaan. Pertanyaan dikenali dari tanda tanya dalam bahasa apa pun, dan dalam bahasa Korea juga dari akhir kalimatnya. Setelah kalimat lain, Handy terus mendengarkan."
       }
     },
     "models": {

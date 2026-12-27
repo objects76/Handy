@@ -395,6 +395,10 @@
         "description": "Als je de opname met een tik start, typt Handy bij elke pauze van deze duur wat je hebt gezegd en blijft het luisteren. Tik opnieuw op de sneltoets om te stoppen. Op Linux met X11 stopt Enter de opname ook. Na 30 seconden stilte stopt het vanzelf. Vasthouden van de sneltoets verandert niet.",
         "off": "Uit",
         "seconds": "{{value}} s"
+      },
+      "endOnRequest": {
+        "title": "Stoppen na een verzoek",
+        "description": "Bij typen tijdens pauzes stopt de opname ook als wat je hebt gezegd eindigt met een vraag of verzoek. Vragen worden in elke taal herkend aan het vraagteken en in het Koreaans ook aan het einde van de zin. Na elke andere zin blijft Handy luisteren."
       }
     },
     "models": {

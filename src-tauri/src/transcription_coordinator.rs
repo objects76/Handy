@@ -220,6 +220,8 @@ enum Command {
     Silence(Duration),
     /// Enter was pressed in any app.
     EnterPressed,
+    /// What was typed at a pause ends in a question or a request.
+    RequestTyped,
     ProcessingFinished,
 }
 
@@ -266,7 +268,8 @@ fn classify_ptt_event(
 /// * hold-or-toggle — a release after a long hold stops; a release after a
 ///   short tap locks the session, and the next press stops
 ///
-/// With typing at pauses on, Enter or a long silence also ends a locked session.
+/// With typing at pauses on, Enter, a typed question or request, or a long
+/// silence also ends a locked session.
 struct CoordinatorState {
     stage: Stage,
     hold: Option<Hold>,
@@ -543,6 +546,13 @@ impl CoordinatorState {
         Some(self.begin_processing(binding_id, "enter".to_string()))
     }
 
+    /// The user asked for something and is waiting for the answer.
+    fn on_request_typed(&mut self) -> Option<Effect> {
+        let binding_id = self.locked_recording()?.to_string();
+        debug!("A question or request was typed; stopping '{binding_id}'");
+        Some(self.begin_processing(binding_id, "request".to_string()))
+    }
+
     fn on_cancel(&mut self, recording_was_active: bool) {
         self.pending_release = None;
         // An explicit cancel abandons any remembered start too — the user
@@ -699,6 +709,11 @@ impl TranscriptionCoordinator {
                                 run_effect(&app, &mut state, effect);
                             }
                         }
+                        Command::RequestTyped => {
+                            if let Some(effect) = state.on_request_typed() {
+                                run_effect(&app, &mut state, effect);
+                            }
+                        }
                         Command::ProcessingFinished => {
                             if let Some(effect) = state.on_processing_finished() {
                                 run_effect(&app, &mut state, effect);
@@ -794,6 +809,13 @@ impl TranscriptionCoordinator {
     /// delivery thread, so it only queues the command.
     pub fn notify_silence(&self, silence: Duration) {
         if self.tx.send(Command::Silence(silence)).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// What was typed at a pause ends in a question or a request.
+    pub fn notify_request_typed(&self) {
+        if self.tx.send(Command::RequestTyped).is_err() {
             warn!("Transcription coordinator channel closed");
         }
     }
@@ -1482,6 +1504,22 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_typed_request_ends_a_locked_session_once() {
+        for mut state in locked_sessions(Instant::now()) {
+            state.on_silence(ms(2000));
+            assert!(matches!(
+                state.on_request_typed(),
+                Some(Effect::Stop { .. })
+            ));
+            assert_eq!(state.stage, Stage::Processing);
+            assert!(state.on_request_typed().is_none());
+            assert!(state.on_processing_finished().is_none());
+            assert!(state.on_request_typed().is_none());
+            assert_eq!(state.stage, Stage::Idle);
+        }
+    }
+
     /// While the key is held, only its release ends the session.
     #[test]
     fn silence_and_enter_leave_a_held_session_alone() {
@@ -1495,6 +1533,7 @@ mod tests {
             assert!(state.on_silence(ms(2000)).is_none());
             assert!(state.on_silence(END_AFTER_SILENCE).is_none());
             assert!(state.on_enter().is_none());
+            assert!(state.on_request_typed().is_none());
             assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
 
             state.on_input(input(mode, false), t0 + ms(5000));

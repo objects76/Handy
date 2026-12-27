@@ -395,6 +395,10 @@
         "description": "Kaydı dokunarak başlattığınızda Handy, bu kadar her duraklamanızda söylediklerinizi yazar ve dinlemeyi sürdürür. Bitirmek için kısayola tekrar dokunun. X11 kullanan Linux'ta Enter da kaydı bitirir. 30 saniyelik sessizlikten sonra kendiliğinden durur. Kısayolu basılı tutmayı etkilemez.",
         "off": "Kapalı",
         "seconds": "{{value}} sn"
+      },
+      "endOnRequest": {
+        "title": "İstekten sonra bitir",
+        "description": "Duraklamalarda yazarken, söyledikleriniz bir soru veya istekle bittiğinde kayıt da sona erer. Sorular her dilde soru işaretinden, Korecede ayrıca cümlenin sonundan anlaşılır. Diğer cümlelerden sonra Handy dinlemeyi sürdürür."
       }
     },
     "models": {

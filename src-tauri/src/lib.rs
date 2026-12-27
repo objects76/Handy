@@ -24,6 +24,7 @@ mod paste_tx;
 pub mod portable;
 #[cfg(target_os = "linux")]
 mod primary_selection;
+mod request_ending;
 mod secure_input;
 mod settings;
 mod shortcut;
@@ -697,6 +698,7 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_shortcut_activation_setting,
             shortcut::change_hold_threshold_ms_setting,
             shortcut::change_type_on_pause_ms_setting,
+            shortcut::change_end_on_request_setting,
             shortcut::change_audio_feedback_setting,
             shortcut::change_audio_feedback_volume_setting,
             shortcut::change_sound_theme_setting,

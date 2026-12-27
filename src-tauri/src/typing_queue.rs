@@ -39,6 +39,11 @@ impl TypingTurn {
         }
     }
 
+    /// The recording session this part belongs to.
+    pub fn session(&self) -> u64 {
+        self.session
+    }
+
     /// Waits until every part before this one is typed or has given up.
     pub async fn wait(&mut self) {
         let Some(before) = self.before.take() else {

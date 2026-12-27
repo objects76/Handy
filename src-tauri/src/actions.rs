@@ -1,7 +1,7 @@
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::apple_intelligence;
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
-use crate::audio_toolkit::{SilenceAlert, VadPolicy};
+use crate::audio_toolkit::{SilenceAlert, TakenAudio, VadPolicy};
 use crate::managers::audio::{recording_notice_code, AudioRecordingManager};
 use crate::managers::history::HistoryManager;
 use crate::managers::model::ModelManager;
@@ -9,6 +9,7 @@ use crate::managers::transcription::policy::{live_decode, LiveDecode, ModelTrait
 use crate::managers::transcription::StreamWorkKind;
 use crate::managers::transcription::{Transcription, TranscriptionManager};
 use crate::notices::{self, Notice, NoticeCode, NoticeSource};
+use crate::request_ending::ends_in_request;
 use crate::settings::{get_settings, AppSettings, OverlayStyle, APPLE_INTELLIGENCE_PROVIDER_ID};
 use crate::shortcut;
 use crate::tray::{set_tray_state, TrayIconState};
@@ -1089,15 +1090,15 @@ impl ShortcutAction for TranscribeAction {
     fn type_so_far(&self, app: &AppHandle, binding_id: &str) {
         let rm = Arc::clone(&app.state::<Arc<AudioRecordingManager>>());
         let cancel_generation = rm.cancel_generation();
-        let Some(samples) = rm.take_recorded(binding_id) else {
+        let Some(taken) = rm.take_recorded(binding_id) else {
             return;
         };
-        debug!("Typing {} samples said before a pause", samples.len());
+        debug!("Typing {} samples said before a pause", taken.samples.len());
         let turn = TypingTurn::join(RECORDING_SESSION.load(Ordering::SeqCst));
         let app = app.clone();
         let post_process = self.post_process;
         tauri::async_runtime::spawn(async move {
-            type_part(app, rm, samples, post_process, cancel_generation, turn).await;
+            type_part(app, rm, taken, post_process, cancel_generation, turn).await;
         });
     }
 }
@@ -1107,7 +1108,7 @@ impl ShortcutAction for TranscribeAction {
 async fn type_part(
     app: AppHandle,
     rm: Arc<AudioRecordingManager>,
-    samples: Vec<f32>,
+    mut taken: TakenAudio,
     post_process: bool,
     cancel_generation: u64,
     mut turn: TypingTurn,
@@ -1125,6 +1126,7 @@ async fn type_part(
         return;
     }
 
+    let samples = std::mem::take(&mut taken.samples);
     let hm = Arc::clone(&app.state::<Arc<HistoryManager>>());
     // Parts can end within the same second, so name them by the millisecond.
     let file_name = format!("handy-{}.wav", chrono::Utc::now().timestamp_millis());
@@ -1188,6 +1190,8 @@ async fn type_part(
     else {
         return;
     };
+    // As spoken: post-processing may rewrite or translate the ending.
+    let is_request = ends_in_request(&text);
     save(
         text,
         processed.post_processed_text,
@@ -1221,6 +1225,17 @@ async fn type_part(
                     &app,
                     Notice::new(NoticeCode::PostProcessFailed, NoticeSource::Dictation),
                 );
+            }
+            // Transcribing took a moment, in which the speaker may have gone
+            // on or started another recording.
+            if is_request
+                && !taken.speech_followed()
+                && turn.session() == RECORDING_SESSION.load(Ordering::SeqCst)
+                && get_settings(&app).end_on_request
+            {
+                if let Some(coordinator) = app.try_state::<TranscriptionCoordinator>() {
+                    coordinator.notify_request_typed();
+                }
             }
         }
         Ok(Ok(utils::PasteOutcome::Blocked)) => notices::raise_without_overlay(

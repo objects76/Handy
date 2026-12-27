@@ -395,6 +395,10 @@
         "description": "Når du starter optagelsen med et tryk, skriver Handy det, du har sagt, hver gang du holder så lang en pause, og lytter videre. Tryk på genvejen igen for at afslutte. På Linux med X11 afslutter Enter også. Den stopper selv efter 30 sekunders stilhed. Det gælder ikke, når du holder genvejen nede.",
         "off": "Fra",
         "seconds": "{{value}} sek."
+      },
+      "endOnRequest": {
+        "title": "Afslut efter en anmodning",
+        "description": "Når der skrives ved pauser, slutter optagelsen også, når det, du har sagt, ender med et spørgsmål eller en anmodning. Spørgsmål genkendes på spørgsmålstegnet på alle sprog og på koreansk også på sætningens slutning. Efter andre sætninger lytter Handy videre."
       }
     },
     "models": {

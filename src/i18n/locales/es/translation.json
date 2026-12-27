@@ -395,6 +395,10 @@
         "description": "Cuando empiezas a grabar con un toque, Handy escribe lo que has dicho cada vez que haces una pausa de esta duración y sigue escuchando. Toca el atajo de nuevo para terminar. En Linux con X11, Intro también termina. Se detiene solo tras 30 segundos de silencio. No afecta a mantener pulsado el atajo.",
         "off": "Desactivado",
         "seconds": "{{value}} s"
+      },
+      "endOnRequest": {
+        "title": "Terminar tras una petición",
+        "description": "Al escribir en las pausas, la grabación también termina cuando lo que has dicho acaba en una pregunta o una petición. Las preguntas se reconocen por el signo de interrogación en cualquier idioma y, en coreano, también por el final de la frase. Tras cualquier otra frase, Handy sigue escuchando."
       }
     },
     "models": {

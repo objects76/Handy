@@ -395,6 +395,10 @@
         "description": "Gdy zaczniesz nagrywanie dotknięciem skrótu, Handy przy każdej tak długiej pauzie wpisuje to, co powiesz, i słucha dalej. Dotknij skrótu ponownie, aby zakończyć. W systemie Linux z X11 kończy także Enter. Po 30 sekundach ciszy zatrzyma się samo. Nie dotyczy przytrzymania skrótu.",
         "off": "Wyłączone",
         "seconds": "{{value}} s"
+      },
+      "endOnRequest": {
+        "title": "Zakończ po prośbie",
+        "description": "Przy wpisywaniu podczas pauz nagrywanie kończy się także wtedy, gdy wypowiedź kończy się pytaniem lub prośbą. Pytania są rozpoznawane po znaku zapytania w każdym języku, a po koreańsku także po końcówce zdania. Po każdym innym zdaniu Handy słucha dalej."
       }
     },
     "models": {

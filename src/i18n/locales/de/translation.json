@@ -395,6 +395,10 @@
         "description": "Wenn du die Aufnahme durch Antippen startest, fügt Handy bei jeder so langen Pause das Gesagte ein und hört weiter zu. Tippe die Tastenkombination erneut an, um zu beenden. Unter Linux mit X11 beendet auch die Eingabetaste. Nach 30 Sekunden Stille stoppt die Aufnahme von selbst. Das Halten der Tastenkombination ist nicht betroffen.",
         "off": "Aus",
         "seconds": "{{value}} s"
+      },
+      "endOnRequest": {
+        "title": "Nach einer Bitte beenden",
+        "description": "Beim Einfügen bei Sprechpausen endet die Aufnahme auch, wenn das Gesagte mit einer Frage oder Bitte endet. Fragen werden in jeder Sprache am Fragezeichen erkannt, auf Koreanisch auch am Satzende. Nach jedem anderen Satz hört Handy weiter zu."
       }
     },
     "models": {

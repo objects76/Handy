@@ -269,13 +269,17 @@ fn kept_audio_is_taken_once_per_stretch_of_speech() {
         assert!(kept.take().is_none(), "nobody has spoken yet ({policy:?})");
         push(1.0);
         let first = kept.take().unwrap();
-        assert!(first.ends_with(&[1.0; FRAME]));
+        assert!(first.samples.ends_with(&[1.0; FRAME]));
         push(0.0);
         assert!(kept.take().is_none(), "only silence since");
+        assert!(!first.speech_followed());
         push(2.0);
+        assert!(first.speech_followed());
         let second = kept.take().unwrap();
-        assert!(second.ends_with(&[2.0; FRAME]));
-        assert!(!second.contains(&1.0), "no audio is taken twice");
+        assert!(second.samples.ends_with(&[2.0; FRAME]));
+        assert!(!second.samples.contains(&1.0), "no audio is taken twice");
+        assert!(first.speech_followed(), "even once that is taken too");
+        assert!(!second.speech_followed());
 
         push(0.0);
         assert!(
