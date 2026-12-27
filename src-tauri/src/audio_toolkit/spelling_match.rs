@@ -280,7 +280,11 @@ pub fn apply_spellings(text: &str, custom_words: &[String], threshold: Option<f6
     }
 
     let words: Vec<&str> = text.split_whitespace().collect();
-    let mut result = Vec::new();
+    // Where each word starts, so everything outside a match, line breaks
+    // included, is copied as it was.
+    let start = |word: &str| word.as_ptr() as usize - text.as_ptr() as usize;
+    let mut result = String::with_capacity(text.len());
+    let mut copied = 0;
     let mut i = 0;
     while i < words.len() {
         // A near miss can take in the word in front of a term ("그 파이프라인").
@@ -291,18 +295,17 @@ pub fn apply_spellings(text: &str, custom_words: &[String], threshold: Option<f6
                     .is_none_or(|later| later.score >= found.score)
             })
         });
-        match found {
-            Some(found) => {
-                result.push(found.replacement);
-                i += found.words;
-            }
-            None => {
-                result.push(words[i].to_string());
-                i += 1;
-            }
-        }
+        let Some(found) = found else {
+            i += 1;
+            continue;
+        };
+        result.push_str(&text[copied..start(words[i])]);
+        result.push_str(&found.replacement);
+        i += found.words;
+        copied = start(words[i - 1]) + words[i - 1].len();
     }
-    result.join(" ")
+    result.push_str(&text[copied..]);
+    result
 }
 
 struct Match {
@@ -462,6 +465,19 @@ mod tests {
         assert_eq!(
             apply_spellings("다커 러닝 레이스 러닝 레이트", &words, None),
             "Docker 러닝 레이스 learning rate"
+        );
+    }
+
+    #[test]
+    fn line_breaks_outside_a_match_are_kept() {
+        let words = ["Docker = 도커"];
+        assert_eq!(
+            fix("첫 문장.\n둘째  문장.", &words),
+            "첫 문장.\n둘째  문장."
+        );
+        assert_eq!(
+            fix("첫 문장.\n도커를 켰다.\n끝", &words),
+            "첫 문장.\nDocker를 켰다.\n끝"
         );
     }
 
