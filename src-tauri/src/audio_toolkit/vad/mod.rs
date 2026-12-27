@@ -58,6 +58,22 @@ pub trait VoiceActivityDetector: Send + Sync {
         None
     }
 
+    /// Speech held back because it isn't decided yet, once the recording is
+    /// over. Detectors that decide every frame at once have none.
+    fn finish(&mut self) -> Vec<f32> {
+        Vec::new()
+    }
+
+    /// Someone is talking, and whether it counts as speech isn't decided yet.
+    fn is_undecided(&self) -> bool {
+        false
+    }
+
+    /// Speech was left out since the last reset because it was someone else's.
+    fn rejected_voices(&self) -> bool {
+        false
+    }
+
     fn reset(&mut self) {}
 }
 
@@ -97,10 +113,12 @@ pub struct VadTailReport {
 }
 
 mod earshot;
+mod own_voice;
 mod silero;
 mod smoothed;
 
 pub use earshot::EarshotVad;
+pub use own_voice::{OwnVoiceVad, VoiceScorer};
 pub use silero::SileroVad;
 pub use smoothed::SmoothedVad;
 

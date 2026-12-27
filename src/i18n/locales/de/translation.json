@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "Nach einer Bitte beenden",
         "description": "Beim Einfügen bei Sprechpausen endet die Aufnahme auch, wenn das Gesagte mit einer Frage oder Bitte endet. Fragen werden in jeder Sprache am Fragezeichen erkannt, auf Koreanisch auch am Satzende. Nach jedem anderen Satz hört Handy weiter zu."
+      },
+      "ownVoice": {
+        "title": "Nur meine Stimme",
+        "description": "Schreibt, was du sagst, und lässt andere Personen in der Nähe des Mikrofons weg. Registriere zuerst deine Stimme. Wer gleichzeitig mit dir spricht, lässt sich nicht trennen, und sehr kurze Wörter können fehlen.",
+        "register": "Stimme registrieren",
+        "registerAgain": "Neu registrieren",
+        "remove": "Registrierte Stimme löschen",
+        "preparing": "Wird vorbereitet (beim ersten Mal 28 MB Download)…",
+        "speak": "Sprich 20 Sekunden lang ohne Pause mit deiner normalen Stimme, an einem ruhigen Ort. Der Inhalt ist egal.",
+        "tooShort": "Es war zu wenig Sprache zu hören. Versuche es noch einmal und sprich, bis der Balken voll ist.",
+        "failed": "Stimme nicht registriert"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "Es wurde kein Audio-Eingabegerät erkannt. Bitte schließe ein Mikrofon oder Headset an und versuche es erneut.",
     "microphoneSilentTitle": "Mikrofon ist stumm",
     "microphoneSilent": "Dein Mikrofon hat nur Stille geliefert. Prüfe, ob es stummgeschaltet ist, oder wähle unter Einstellungen ein anderes Mikrofon.",
+    "onlyOtherVoicesTitle": "Deine Stimme war nicht zu hören",
+    "onlyOtherVoices": "Es waren nur andere Stimmen zu hören, daher wurde nichts geschrieben. Falls du gesprochen hast, registriere deine Stimme unter Einstellungen → Allgemein neu.",
     "recordingFailedTitle": "Aufnahmestart fehlgeschlagen",
     "modelLoadFailed": "Handy konnte dieses Modell nicht laden. Versuche es erneut oder wähle ein anderes.",
     "modelLoadFailedTitle": "Modell konnte nicht geladen werden",

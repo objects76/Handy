@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "Selesai Setelah Permintaan",
         "description": "Dengan Ketik Saat Jeda, rekaman juga berakhir saat ucapan Anda diakhiri pertanyaan atau permintaan. Pertanyaan dikenali dari tanda tanya dalam bahasa apa pun, dan dalam bahasa Korea juga dari akhir kalimatnya. Setelah kalimat lain, Handy terus mendengarkan."
+      },
+      "ownVoice": {
+        "title": "Hanya Suara Saya",
+        "description": "Mengetik apa yang Anda ucapkan dan mengabaikan orang lain yang berbicara di dekat mikrofon. Daftarkan suara Anda dulu. Orang yang berbicara bersamaan dengan Anda tidak dapat dipisahkan, dan kata yang sangat pendek bisa terlewat.",
+        "register": "Daftarkan Suara",
+        "registerAgain": "Daftarkan Ulang",
+        "remove": "Hapus Suara Terdaftar",
+        "preparing": "Menyiapkan (unduhan 28 MB saat pertama kali)…",
+        "speak": "Bicaralah terus selama 20 detik dengan suara biasa di tempat yang tenang. Ucapkan apa saja.",
+        "tooShort": "Ucapan yang terdengar kurang. Coba lagi dan terus bicara sampai bilah penuh.",
+        "failed": "Suara Tidak Terdaftar"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "Tidak ada perangkat masukan audio yang terdeteksi. Hubungkan mikrofon atau headset lalu coba lagi.",
     "microphoneSilentTitle": "Mikrofon Senyap",
     "microphoneSilent": "Mikrofon Anda hanya mengirim keheningan. Pastikan mikrofon tidak dibisukan, atau pilih mikrofon lain di Pengaturan.",
+    "onlyOtherVoicesTitle": "Suara Anda Tidak Terdengar",
+    "onlyOtherVoices": "Hanya suara orang lain yang terdengar, jadi tidak ada yang diketik. Jika itu Anda, daftarkan ulang suara di Pengaturan → Umum.",
     "recordingFailedTitle": "Gagal Memulai Perekaman",
     "modelLoadFailed": "Handy tidak dapat memuat model ini. Coba lagi atau pilih model lain.",
     "modelLoadFailedTitle": "Gagal Memuat Model",

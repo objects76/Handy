@@ -424,6 +424,10 @@ pub struct AppSettings {
     /// ends the recording too.
     #[serde(default = "default_end_on_request")]
     pub end_on_request: bool,
+    /// Leaves out what others say around the microphone. Needs a registered
+    /// voice.
+    #[serde(default)]
+    pub own_voice_only: bool,
     #[serde(default)]
     pub audio_feedback: bool,
     #[serde(default = "default_audio_feedback_volume")]
@@ -1032,6 +1036,7 @@ pub fn get_default_settings() -> AppSettings {
         hold_threshold_ms: default_hold_threshold_ms(),
         type_on_pause_ms: default_type_on_pause_ms(),
         end_on_request: default_end_on_request(),
+        own_voice_only: false,
         audio_feedback: false,
         audio_feedback_volume: default_audio_feedback_volume(),
         sound_theme: default_sound_theme(),

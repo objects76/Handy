@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "提问或请求后结束",
         "description": "使用停顿时输入时，如果您说的话以提问或请求结尾，录音也会结束。任何语言都通过问号识别提问，韩语还会根据句尾判断。说完其他句子后，Handy 会继续聆听。"
+      },
+      "ownVoice": {
+        "title": "仅输入我的声音",
+        "description": "只输入您说的话，忽略麦克风附近其他人的声音。请先注册您的声音。无法分离与您同时说话的人，很短的词可能会漏掉。",
+        "register": "注册声音",
+        "registerAgain": "重新注册",
+        "remove": "删除已注册的声音",
+        "preparing": "正在准备（首次需下载 28 MB）…",
+        "speak": "请在安静的地方用平常的声音连续说 20 秒，内容不限。",
+        "tooShort": "听到的语音不够。请重试，并一直说到进度条填满。",
+        "failed": "声音未注册"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "未检测到音频输入设备。请连接麦克风或耳机后重试。",
     "microphoneSilentTitle": "麦克风没有声音",
     "microphoneSilent": "麦克风只传来了静音。请检查它是否已静音，或在 设置 中选择其他麦克风。",
+    "onlyOtherVoicesTitle": "未听到您的声音",
+    "onlyOtherVoices": "只听到其他人的声音，因此没有输入任何内容。如果是您在说话，请在设置 → 通用中重新注册声音。",
     "recordingFailedTitle": "录音启动失败",
     "modelLoadFailed": "Handy 无法加载此模型。请重试或选择其他模型。",
     "modelLoadFailedTitle": "加载模型失败",

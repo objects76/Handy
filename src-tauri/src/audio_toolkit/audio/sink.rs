@@ -121,6 +121,8 @@ struct Kept {
     has_speech: bool,
     /// How often speech began after a take or the start.
     stretches: u32,
+    /// Someone is talking, and it isn't decided yet whether that counts.
+    undecided: bool,
     taken: bool,
 }
 
@@ -132,9 +134,10 @@ pub struct TakenAudio {
 }
 
 impl TakenAudio {
-    /// Whether anything was said since this was taken.
+    /// Whether anything was said since this was taken, or may have been.
     pub fn speech_followed(&self) -> bool {
-        self.kept.lock().stretches != self.stretch
+        let kept = self.kept.lock();
+        kept.undecided || kept.stretches != self.stretch
     }
 }
 
@@ -182,6 +185,8 @@ pub struct CapturedAudio {
     /// Every sample received (pre-VAD) was exactly zero, e.g. a muted mic.
     /// False when no audio arrived at all.
     pub input_silent: bool,
+    /// People talked, but nobody with the registered voice.
+    pub only_other_voices: bool,
     /// The detector the recording borrowed, for the next one.
     pub vad: CaptureVad,
 }
@@ -257,7 +262,7 @@ impl CaptureSink {
 
     /// Hands back the recording and the detector. Logs what VAD still held
     /// back when the recording stopped.
-    pub fn finish(self) -> CapturedAudio {
+    pub fn finish(mut self) -> CapturedAudio {
         // Diagnostic for audio still withheld when capture stopped; it is not
         // conclusive in either direction.
         if self.policy != VadPolicy::Disabled {
@@ -274,7 +279,18 @@ impl CaptureSink {
                 );
             }
         }
+        let mut only_other_voices = false;
+        if self.policy != VadPolicy::Disabled {
+            let held_back = self.vad.detector.finish();
+            if !held_back.is_empty() {
+                Self::emit(&self.kept, &self.on_audio, &held_back);
+                self.kept.lock().has_speech = true;
+            }
+            only_other_voices =
+                self.vad.detector.rejected_voices() && self.vad.detector.silent_frames().is_none();
+        }
         CapturedAudio {
+            only_other_voices,
             samples: self.kept.finish(),
             // `ready` is spent on the first chunk, so `None` means audio came.
             input_silent: self.ready.is_none() && !self.heard_sound,
@@ -293,13 +309,14 @@ impl CaptureSink {
             return;
         };
         let silent_frames = self.vad.detector.silent_frames();
-        if silent_frames == Some(0) {
-            let mut kept = self.kept.lock();
-            if !kept.has_speech {
-                kept.has_speech = true;
-                kept.stretches += 1;
-            }
+        let undecided = self.vad.detector.is_undecided();
+        let mut kept = self.kept.lock();
+        kept.undecided = undecided;
+        if silent_frames == Some(0) && !kept.has_speech {
+            kept.has_speech = true;
+            kept.stretches += 1;
         }
+        drop(kept);
         silence.update(silent_frames);
     }
 }

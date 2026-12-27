@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "Kết thúc sau yêu cầu",
         "description": "Khi dùng tính năng nhập khi ngừng nói, bản ghi cũng kết thúc nếu lời bạn nói kết thúc bằng câu hỏi hoặc yêu cầu. Câu hỏi được nhận ra nhờ dấu hỏi trong mọi ngôn ngữ, và trong tiếng Hàn còn nhờ phần cuối câu. Sau câu khác, Handy tiếp tục nghe."
+      },
+      "ownVoice": {
+        "title": "Chỉ giọng của tôi",
+        "description": "Chỉ nhập những gì bạn nói và bỏ qua người khác nói gần micrô. Hãy đăng ký giọng nói trước. Không thể tách những người nói cùng lúc với bạn, và các từ rất ngắn có thể bị sót.",
+        "register": "Đăng ký giọng nói",
+        "registerAgain": "Đăng ký lại",
+        "remove": "Xóa giọng nói đã đăng ký",
+        "preparing": "Đang chuẩn bị (lần đầu tải xuống 28 MB)…",
+        "speak": "Hãy nói liên tục trong 20 giây bằng giọng bình thường ở nơi yên tĩnh. Nói gì cũng được.",
+        "tooShort": "Chưa nghe đủ giọng nói. Hãy thử lại và nói cho đến khi thanh đầy.",
+        "failed": "Chưa đăng ký được giọng nói"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "Không phát hiện thiết bị đầu vào âm thanh nào. Vui lòng kết nối micrô hoặc tai nghe và thử lại.",
     "microphoneSilentTitle": "Micrô không có âm thanh",
     "microphoneSilent": "Micrô chỉ gửi về khoảng lặng. Hãy kiểm tra xem micrô có bị tắt tiếng không, hoặc chọn micrô khác trong Cài đặt.",
+    "onlyOtherVoicesTitle": "Không nghe thấy giọng của bạn",
+    "onlyOtherVoices": "Chỉ nghe thấy giọng của người khác nên không nhập gì. Nếu đó là bạn, hãy đăng ký lại giọng nói trong Cài đặt → Chung.",
     "recordingFailedTitle": "Không thể bắt đầu ghi âm",
     "modelLoadFailed": "Handy không thể tải mô hình này. Hãy thử lại hoặc chọn mô hình khác.",
     "modelLoadFailedTitle": "Không thể tải mô hình",

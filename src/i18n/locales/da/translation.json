@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "Afslut efter en anmodning",
         "description": "Når der skrives ved pauser, slutter optagelsen også, når det, du har sagt, ender med et spørgsmål eller en anmodning. Spørgsmål genkendes på spørgsmålstegnet på alle sprog og på koreansk også på sætningens slutning. Efter andre sætninger lytter Handy videre."
+      },
+      "ownVoice": {
+        "title": "Kun min stemme",
+        "description": "Skriver det, du siger, og udelader andre, der taler nær mikrofonen. Registrer først din stemme. Personer, der taler samtidig med dig, kan ikke adskilles, og meget korte ord kan mangle.",
+        "register": "Registrer stemme",
+        "registerAgain": "Registrer igen",
+        "remove": "Slet registreret stemme",
+        "preparing": "Gør klar (28 MB hentes første gang)…",
+        "speak": "Tal uden pause i 20 sekunder med din normale stemme et stille sted. Sig hvad som helst.",
+        "tooShort": "Der blev ikke hørt nok tale. Prøv igen, og bliv ved med at tale, til bjælken er fuld.",
+        "failed": "Stemme ikke registreret"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "Ingen lydinputenhed blev registreret. Tilslut en mikrofon eller et headset, og prøv igen.",
     "microphoneSilentTitle": "Mikrofonen er tavs",
     "microphoneSilent": "Mikrofonen sendte kun stilhed. Tjek, at den ikke er slået fra, eller vælg en anden mikrofon under Indstillinger.",
+    "onlyOtherVoicesTitle": "Din stemme blev ikke hørt",
+    "onlyOtherVoices": "Der blev kun hørt andre stemmer, så intet blev skrevet. Hvis det var dig, så registrer din stemme igen i Indstillinger → Generelt.",
     "recordingFailedTitle": "Kunne ikke starte optagelse",
     "modelLoadFailed": "Handy kunne ikke indlæse denne model. Prøv igen, eller vælg en anden.",
     "modelLoadFailedTitle": "Kunne ikke indlæse model",

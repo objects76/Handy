@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "Skončit po žádosti",
         "description": "Při psaní při odmlkách nahrávání skončí i tehdy, když řečené končí otázkou nebo žádostí. Otázky se poznají podle otazníku v každém jazyce, v korejštině i podle konce věty. Po jiné větě Handy poslouchá dál."
+      },
+      "ownVoice": {
+        "title": "Jen můj hlas",
+        "description": "Píše to, co říkáte, a vynechává ostatní lidi mluvící poblíž mikrofonu. Nejprve zaregistrujte svůj hlas. Neumí oddělit lidi, kteří mluví současně s vámi, a velmi krátká slova mohou chybět.",
+        "register": "Registrovat hlas",
+        "registerAgain": "Registrovat znovu",
+        "remove": "Smazat registrovaný hlas",
+        "preparing": "Příprava (poprvé se stahuje 28 MB)…",
+        "speak": "Mluvte 20 sekund bez přestávky svým běžným hlasem na tichém místě. Říkejte cokoli.",
+        "tooShort": "Bylo slyšet málo řeči. Zkuste to znovu a mluvte, dokud se pruh nenaplní.",
+        "failed": "Hlas nebyl registrován"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "Nebylo detekováno žádné zvukové vstupní zařízení. Připojte mikrofon nebo sluchátka a zkuste to znovu.",
     "microphoneSilentTitle": "Mikrofon je tichý",
     "microphoneSilent": "Mikrofon posílá jen ticho. Zkontrolujte, že není ztlumený, nebo vyberte jiný mikrofon v Nastavení.",
+    "onlyOtherVoicesTitle": "Váš hlas nebyl slyšet",
+    "onlyOtherVoices": "Byly slyšet jen jiné hlasy, takže se nic nenapsalo. Pokud jste mluvili vy, zaregistrujte hlas znovu v Nastavení → Obecné.",
     "recordingFailedTitle": "Nepodařilo se spustit nahrávání",
     "modelLoadFailed": "Handy nemohl načíst tento model. Zkuste to znovu nebo vyberte jiný.",
     "modelLoadFailedTitle": "Nepodařilo se načíst model",

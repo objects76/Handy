@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "Terminer après une demande",
         "description": "Avec la saisie pendant les pauses, l'enregistrement se termine aussi quand vos paroles finissent par une question ou une demande. Les questions sont reconnues à leur point d'interrogation dans toutes les langues et, en coréen, aussi à la fin de la phrase. Après toute autre phrase, Handy continue d'écouter."
+      },
+      "ownVoice": {
+        "title": "Ma voix uniquement",
+        "description": "Saisit ce que vous dites et ignore les autres personnes qui parlent près du micro. Enregistrez d'abord votre voix. Les personnes qui parlent en même temps que vous ne peuvent pas être séparées, et des mots très courts peuvent manquer.",
+        "register": "Enregistrer ma voix",
+        "registerAgain": "Réenregistrer",
+        "remove": "Supprimer la voix enregistrée",
+        "preparing": "Préparation (28 Mo à télécharger la première fois)…",
+        "speak": "Parlez pendant 20 secondes sans vous arrêter, de votre voix habituelle, dans un endroit calme. Dites ce que vous voulez.",
+        "tooShort": "Pas assez de parole entendue. Réessayez et parlez jusqu'à ce que la barre soit pleine.",
+        "failed": "Voix non enregistrée"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "Aucun périphérique d'entrée audio n'a été détecté. Veuillez connecter un microphone ou un casque et réessayer.",
     "microphoneSilentTitle": "Le microphone est muet",
     "microphoneSilent": "Votre microphone n'envoie que du silence. Vérifiez qu'il n'est pas coupé, ou choisissez un autre microphone dans Paramètres.",
+    "onlyOtherVoicesTitle": "Votre voix n'a pas été entendue",
+    "onlyOtherVoices": "Seules d'autres voix ont été entendues, donc rien n'a été saisi. Si c'était vous, réenregistrez votre voix dans Paramètres → Général.",
     "recordingFailedTitle": "Échec de l'enregistrement",
     "modelLoadFailed": "Handy n'a pas pu charger ce modèle. Réessayez ou choisissez-en un autre.",
     "modelLoadFailedTitle": "Échec du chargement du modèle",

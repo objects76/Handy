@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "Finish After a Request",
         "description": "With Type at Pauses, recording also ends when what you've said ends in a question or a request. Questions are recognized by their question mark in any language, and in Korean also by how the sentence ends. After any other sentence, Handy keeps listening."
+      },
+      "ownVoice": {
+        "title": "Only My Voice",
+        "description": "Types what you say and leaves out other people talking near the microphone. Register your voice first. It can't separate people who talk at the same time as you, and very short words may be missed.",
+        "register": "Register Voice",
+        "registerAgain": "Register Again",
+        "remove": "Delete Registered Voice",
+        "preparing": "Getting ready (28 MB download the first time)…",
+        "speak": "Keep talking for 20 seconds in your usual voice, somewhere quiet. Say anything.",
+        "tooShort": "Not enough speech was heard. Try again and keep talking until the bar is full.",
+        "failed": "Voice Not Registered"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "No audio input device was detected. Please connect a microphone or headset and try again.",
     "microphoneSilentTitle": "Microphone Is Silent",
     "microphoneSilent": "Your microphone sent only silence. Check that it isn't muted, or choose a different microphone in Settings.",
+    "onlyOtherVoicesTitle": "Your Voice Wasn't Heard",
+    "onlyOtherVoices": "Only other voices were heard, so nothing was typed. If it was you talking, register your voice again in Settings → General.",
     "recordingFailedTitle": "Failed to Start Recording",
     "modelLoadFailed": "Handy couldn't load this model. Try again or choose a different one.",
     "modelLoadFailedTitle": "Failed to Load Model",
