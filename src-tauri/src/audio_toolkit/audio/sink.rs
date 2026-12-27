@@ -1,4 +1,4 @@
-use std::sync::{mpsc, Arc};
+use std::sync::{mpsc, Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use handy_recorder::{AudioChunk, Sink};
@@ -73,14 +73,16 @@ pub type AudioFrameCallback = Arc<dyn Fn(&[f32]) + Send + Sync + 'static>;
 pub struct SilenceAlert {
     /// How long the pause after speech must last.
     pub after: Duration,
-    /// Called once the pause has lasted `after`, and again each time that much
-    /// more silence passes. Never called before the first speech.
-    pub notify: Arc<dyn Fn() + Send + Sync + 'static>,
+    /// Called with the silence so far once the pause has lasted `after`, and
+    /// again each time that much more passes. Never called before the first
+    /// speech.
+    pub notify: Arc<dyn Fn(Duration) + Send + Sync + 'static>,
 }
 
 /// A [`SilenceAlert`] in detector frames.
 struct SilenceWatch {
     alert: SilenceAlert,
+    frame_samples: usize,
     every_frames: usize,
     next_at: usize,
 }
@@ -91,6 +93,7 @@ impl SilenceWatch {
             frames_for_duration_ms(alert.after.as_millis() as u64, frame_samples).max(1);
         Self {
             alert,
+            frame_samples,
             every_frames,
             next_at: every_frames,
         }
@@ -102,8 +105,53 @@ impl SilenceWatch {
             self.next_at = self.every_frames;
         } else if silent_frames >= self.next_at {
             self.next_at += self.every_frames;
-            (self.alert.notify)();
+            let samples = silent_frames * self.frame_samples;
+            (self.alert.notify)(Duration::from_secs_f64(
+                samples as f64 / f64::from(constants::WHISPER_SAMPLE_RATE),
+            ));
         }
+    }
+}
+
+#[derive(Default)]
+struct Kept {
+    samples: Vec<f32>,
+    /// Speech was heard since the last [`KeptAudio::take`]. Only tracked with
+    /// a [`SilenceAlert`].
+    has_speech: bool,
+    taken: bool,
+}
+
+/// The audio a recording has kept so far, which can be taken out while the
+/// recording goes on.
+#[derive(Clone, Default)]
+pub struct KeptAudio(Arc<Mutex<Kept>>);
+
+impl KeptAudio {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Kept> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The audio since the last take, or since the recording began. `None`
+    /// without speech in it; it then stays for the next take.
+    pub fn take(&self) -> Option<Vec<f32>> {
+        let mut kept = self.lock();
+        if !kept.has_speech {
+            return None;
+        }
+        kept.has_speech = false;
+        kept.taken = true;
+        Some(std::mem::take(&mut kept.samples))
+    }
+
+    /// What is left when the recording ends. After a take, only silence can
+    /// be left, which isn't worth transcribing.
+    fn finish(&self) -> Vec<f32> {
+        let mut kept = self.lock();
+        if kept.taken && !kept.has_speech {
+            return Vec::new();
+        }
+        std::mem::take(&mut kept.samples)
     }
 }
 
@@ -131,7 +179,7 @@ pub struct CaptureSink {
     /// Signalled on the first chunk: the device is delivering audio. Silence
     /// counts; readiness is not speech.
     ready: Option<mpsc::Sender<()>>,
-    samples: Vec<f32>,
+    kept: KeptAudio,
     heard_sound: bool,
 }
 
@@ -172,9 +220,14 @@ impl CaptureSink {
             on_audio,
             silence,
             ready: Some(ready),
-            samples: Vec::new(),
+            kept: KeptAudio::default(),
             heard_sound: false,
         }
+    }
+
+    /// A handle to the audio kept so far.
+    pub fn kept_audio(&self) -> KeptAudio {
+        self.kept.clone()
     }
 
     /// The detector, from a sink that never recorded (its start failed).
@@ -202,16 +255,28 @@ impl CaptureSink {
             }
         }
         CapturedAudio {
-            samples: self.samples,
+            samples: self.kept.finish(),
             // `ready` is spent on the first chunk, so `None` means audio came.
             input_silent: self.ready.is_none() && !self.heard_sound,
             vad: self.vad,
         }
     }
 
-    fn emit(samples: &mut Vec<f32>, on_audio: &AudioFrameCallback, frame: &[f32]) {
-        samples.extend_from_slice(frame);
+    fn emit(kept: &KeptAudio, on_audio: &AudioFrameCallback, frame: &[f32]) {
+        kept.lock().samples.extend_from_slice(frame);
         on_audio(frame);
+    }
+
+    /// After each frame the detector judged.
+    fn watch_silence(&mut self) {
+        let Some(silence) = &mut self.silence else {
+            return;
+        };
+        let silent_frames = self.vad.detector.silent_frames();
+        if silent_frames == Some(0) {
+            self.kept.lock().has_speech = true;
+        }
+        silence.update(silent_frames);
     }
 }
 
@@ -231,11 +296,9 @@ impl Sink for CaptureSink {
         }
 
         if self.policy == VadPolicy::Disabled {
-            Self::emit(&mut self.samples, &self.on_audio, real);
-            if let Some(silence) = &mut self.silence {
-                if self.vad.detector.push_frame(chunk.samples).is_ok() {
-                    silence.update(self.vad.detector.silent_frames());
-                }
+            Self::emit(&self.kept, &self.on_audio, real);
+            if self.silence.is_some() && self.vad.detector.push_frame(chunk.samples).is_ok() {
+                self.watch_silence();
             }
             return;
         }
@@ -248,12 +311,10 @@ impl Sink for CaptureSink {
             .push_frame(chunk.samples)
             .unwrap_or(VadFrame::Speech(chunk.samples))
         {
-            VadFrame::Speech(frame) => Self::emit(&mut self.samples, &self.on_audio, frame),
+            VadFrame::Speech(frame) => Self::emit(&self.kept, &self.on_audio, frame),
             VadFrame::Noise => {}
         }
-        if let Some(silence) = &mut self.silence {
-            silence.update(self.vad.detector.silent_frames());
-        }
+        self.watch_silence();
     }
 }
 

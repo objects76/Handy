@@ -79,7 +79,7 @@ fn harness_with_alert(policy: VadPolicy, alert_after: Option<Duration>) -> Harne
         after,
         notify: {
             let alerts = Arc::clone(&alerts);
-            Arc::new(move || *alerts.lock().unwrap() += 1)
+            Arc::new(move |_| *alerts.lock().unwrap() += 1)
         },
     });
     let (ready_tx, ready) = mpsc::channel();
@@ -238,4 +238,59 @@ fn silence_alert_keeps_every_frame_when_vad_is_disabled() {
         h.sink.finish().samples,
         [[1.0; FRAME], [0.0; FRAME]].concat()
     );
+}
+
+#[test]
+fn silence_alert_reports_the_silence_so_far() {
+    let heard = Arc::new(Mutex::new(Vec::new()));
+    let alert = SilenceAlert {
+        after: Duration::from_millis(1),
+        notify: {
+            let heard = Arc::clone(&heard);
+            Arc::new(move |silence| heard.lock().unwrap().push(silence))
+        },
+    };
+    let mut watch = super::SilenceWatch::new(alert, FRAME);
+    (0..=8).for_each(|frames| watch.update(Some(frames)));
+    assert_eq!(
+        *heard.lock().unwrap(),
+        [Duration::from_millis(1), Duration::from_millis(2)]
+    );
+}
+
+#[test]
+fn kept_audio_is_taken_once_per_stretch_of_speech() {
+    for policy in [VadPolicy::Offline, VadPolicy::Disabled] {
+        let mut h = harness_with_alert(policy, Some(Duration::from_millis(1)));
+        let kept = h.sink.kept_audio();
+        let mut push = |value: f32| h.sink.process_chunk(chunk(&[value; FRAME], FRAME));
+
+        push(0.0);
+        assert!(kept.take().is_none(), "nobody has spoken yet ({policy:?})");
+        push(1.0);
+        let first = kept.take().unwrap();
+        assert!(first.ends_with(&[1.0; FRAME]));
+        push(0.0);
+        assert!(kept.take().is_none(), "only silence since");
+        push(2.0);
+        let second = kept.take().unwrap();
+        assert!(second.ends_with(&[2.0; FRAME]));
+        assert!(!second.contains(&1.0), "no audio is taken twice");
+
+        push(0.0);
+        assert!(
+            h.sink.finish().samples.is_empty(),
+            "silence after the last take is dropped ({policy:?})"
+        );
+    }
+}
+
+#[test]
+fn speech_after_the_last_take_is_left_for_the_end() {
+    let mut h = harness_with_alert(VadPolicy::Offline, Some(Duration::from_millis(1)));
+    let kept = h.sink.kept_audio();
+    h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
+    kept.take().unwrap();
+    h.sink.process_chunk(chunk(&[2.0; FRAME], FRAME));
+    assert_eq!(h.sink.finish().samples, [2.0; FRAME]);
 }

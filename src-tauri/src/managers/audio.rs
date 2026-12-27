@@ -4,7 +4,7 @@ use crate::audio_toolkit::{
         frames_for_duration_ms, EarshotVad, SmoothedVad, VAD_OFFLINE_HANGOVER_MS, VAD_ONSET_MS,
         VAD_PREFILL_MS, VAD_STREAMING_HANGOVER_MS,
     },
-    CaptureSink, CaptureVad, SilenceAlert, SileroVad, SpeechScorer, VadPolicy,
+    CaptureSink, CaptureVad, KeptAudio, SilenceAlert, SileroVad, SpeechScorer, VadPolicy,
     VoiceActivityDetector,
 };
 use crate::helpers::clamshell;
@@ -553,6 +553,14 @@ fn open_microphone_on_channel(
 
 /* ──────────────────────────────────────────────────────────────── */
 
+/// Pads a recording of less than a second with silence.
+fn pad_short_recording(mut samples: Vec<f32>) -> Vec<f32> {
+    if !samples.is_empty() && samples.len() < WHISPER_SAMPLE_RATE {
+        samples.resize(WHISPER_SAMPLE_RATE * 5 / 4, 0.0);
+    }
+    samples
+}
+
 /// One recording session's first-sample notification. Waiting on this never
 /// blocks the shortcut coordinator: callers hand it to a dedicated worker.
 pub struct RecordingReadiness {
@@ -614,6 +622,8 @@ pub struct AudioRecordingManager {
     /// retry re-enumerates. The system-default case is never cached — the
     /// recorder resolves the current default itself.
     cached_device: Arc<Mutex<Option<(String, String)>>>,
+    /// The active recording's audio, for [`Self::take_recorded`].
+    kept_audio: Arc<Mutex<Option<KeptAudio>>>,
     /// The last recording was all-zero samples, not just audio without speech.
     last_input_silent: Arc<AtomicBool>,
 }
@@ -657,6 +667,7 @@ impl AudioRecordingManager {
             recording_active: Arc::new(AtomicBool::new(false)),
             capture_generation: Arc::new(AtomicU64::new(0)),
             cached_device: Arc::new(Mutex::new(None)),
+            kept_audio: Arc::new(Mutex::new(None)),
             last_input_silent: Arc::new(AtomicBool::new(false)),
         };
 
@@ -1175,6 +1186,8 @@ impl AudioRecordingManager {
                 ready_tx,
             );
 
+            let kept_audio = sink.kept_audio();
+
             let recorder = self.recorder.lock().unwrap();
             let Some(microphone) = recorder.as_ref() else {
                 self.return_vad(sink.into_vad());
@@ -1184,6 +1197,7 @@ impl AudioRecordingManager {
                 Ok(()) => {
                     let generation = self.capture_generation.fetch_add(1, Ordering::AcqRel) + 1;
                     *self.is_recording.lock().unwrap() = true;
+                    *self.kept_audio.lock().unwrap() = Some(kept_audio);
                     self.set_state(
                         &mut state,
                         RecordingState::Recording {
@@ -1346,6 +1360,22 @@ impl AudioRecordingManager {
         self.cancel_generation.load(Ordering::Acquire) != generation
     }
 
+    /// The active recording's audio since the last take, without stopping it.
+    /// `None` if nothing was said since, or nothing is recording.
+    pub fn take_recorded(&self, binding_id: &str) -> Option<Vec<f32>> {
+        let state = self.state.lock().unwrap();
+        match &*state {
+            RecordingState::Recording { binding_id: active } if active == binding_id => self
+                .kept_audio
+                .lock()
+                .unwrap()
+                .as_ref()?
+                .take()
+                .map(pad_short_recording),
+            _ => None,
+        }
+    }
+
     pub fn stop_recording(&self, binding_id: &str, cancel_generation: u64) -> Option<Vec<f32>> {
         self.invalidate_recording_readiness();
         let mut state = self.state.lock().unwrap();
@@ -1405,16 +1435,7 @@ impl AudioRecordingManager {
                     return None;
                 }
 
-                // Pad if very short
-                let s_len = samples.len();
-                // debug!("Got {} samples", s_len);
-                if s_len < WHISPER_SAMPLE_RATE && s_len > 0 {
-                    let mut padded = samples;
-                    padded.resize(WHISPER_SAMPLE_RATE * 5 / 4, 0.0);
-                    Some(padded)
-                } else {
-                    Some(samples)
-                }
+                Some(pad_short_recording(samples))
             }
             _ => None,
         }

@@ -12,6 +12,7 @@ use crate::notices::{self, Notice, NoticeCode, NoticeSource};
 use crate::settings::{get_settings, AppSettings, OverlayStyle, APPLE_INTELLIGENCE_PROVIDER_ID};
 use crate::shortcut;
 use crate::tray::{set_tray_state, TrayIconState};
+use crate::typing_queue::TypingTurn;
 use crate::utils::{
     self, show_processing_overlay, show_recording_overlay, show_transcribing_overlay,
 };
@@ -67,9 +68,12 @@ fn emit_transcription_complete(
     }
 }
 
-/// Nothing to type: `Silent` if the microphone sent only zeros, else `Empty`.
-fn empty_outcome(input_silent: bool) -> TranscriptionOutcome {
-    if input_silent {
+/// Nothing to type: `Typed` if parts of it were typed at pauses, `Silent` if
+/// the microphone sent only zeros, else `Empty`.
+fn empty_outcome(input_silent: bool, parts_typed: bool) -> TranscriptionOutcome {
+    if parts_typed {
+        TranscriptionOutcome::Typed
+    } else if input_silent {
         TranscriptionOutcome::Silent
     } else {
         TranscriptionOutcome::Empty
@@ -81,11 +85,11 @@ fn empty_outcome(input_silent: bool) -> TranscriptionOutcome {
 /// doesn't look like the model missed the speech (#1899).
 fn finish_without_text(
     app: &AppHandle,
-    input_silent: bool,
+    outcome: TranscriptionOutcome,
     sample_count: usize,
     stop_time: Instant,
 ) {
-    if input_silent {
+    if outcome == TranscriptionOutcome::Silent {
         warn!("The microphone sent only digital silence; nothing was transcribed");
         notices::raise(
             app,
@@ -95,7 +99,7 @@ fn finish_without_text(
         utils::hide_recording_overlay(app);
     }
     set_tray_state(app, TrayIconState::Idle);
-    emit_transcription_complete(app, empty_outcome(input_silent), sample_count, stop_time);
+    emit_transcription_complete(app, outcome, sample_count, stop_time);
 }
 
 const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(25);
@@ -129,6 +133,8 @@ impl Drop for FinishGuard {
 pub trait ShortcutAction: Send + Sync {
     fn start(&self, app: &AppHandle, binding_id: &str, shortcut_str: &str);
     fn stop(&self, app: &AppHandle, binding_id: &str, shortcut_str: &str);
+    /// Type what was said so far while the recording goes on.
+    fn type_so_far(&self, _app: &AppHandle, _binding_id: &str) {}
 }
 
 // Transcribe Action
@@ -616,15 +622,15 @@ impl ShortcutAction for TranscribeAction {
         );
         debug!("Microphone mode - always_on: {}", is_always_on);
 
-        // The coordinator decides whether a pause ends this recording: it
-        // doesn't while the key is held.
-        let silence_alert = (settings.auto_stop_silence_ms > 0).then(|| {
+        // The coordinator decides what a pause does: nothing while the key is
+        // held.
+        let silence_alert = (settings.type_on_pause_ms > 0).then(|| {
             let app = app.clone();
             SilenceAlert {
-                after: Duration::from_millis(settings.auto_stop_silence_ms),
-                notify: Arc::new(move || {
+                after: Duration::from_millis(settings.type_on_pause_ms),
+                notify: Arc::new(move |silence| {
                     if let Some(coordinator) = app.try_state::<TranscriptionCoordinator>() {
-                        coordinator.notify_silence();
+                        coordinator.notify_silence(silence);
                     }
                 }),
             }
@@ -752,6 +758,7 @@ impl ShortcutAction for TranscribeAction {
         let binding_id = binding_id.to_string(); // Clone binding_id for the async task
         let post_process = self.post_process;
         let cancel_generation = rm.cancel_generation();
+        let mut turn = TypingTurn::join(RECORDING_SESSION.load(Ordering::SeqCst));
 
         tauri::async_runtime::spawn(async move {
             let _guard = FinishGuard(ah.clone(), Arc::clone(&tm));
@@ -765,6 +772,9 @@ impl ShortcutAction for TranscribeAction {
                 // Read now: by the time transcribing ends, another take may
                 // have replaced it.
                 let input_silent = rm.last_input_silent();
+                // The microphone is off by now; parts typed at a pause may
+                // still be on their way.
+                turn.wait().await;
                 debug!(
                     "Recording stopped and samples retrieved in {:?}, sample count: {}",
                     stop_recording_time.elapsed(),
@@ -784,7 +794,12 @@ impl ShortcutAction for TranscribeAction {
                     // Tear down any streaming worker so its channel doesn't leak
                     // and block the next start_stream.
                     tm.cancel_stream();
-                    finish_without_text(&ah, input_silent, 0, stop_time);
+                    finish_without_text(
+                        &ah,
+                        empty_outcome(input_silent, turn.follows_text()),
+                        0,
+                        stop_time,
+                    );
                 } else {
                     // Save WAV concurrently with transcription
                     let sample_count = samples.len();
@@ -900,8 +915,14 @@ impl ShortcutAction for TranscribeAction {
                             };
 
                             if final_text.is_empty() {
-                                finish_without_text(&ah, input_silent, sample_count, stop_time);
+                                finish_without_text(
+                                    &ah,
+                                    empty_outcome(input_silent, turn.follows_text()),
+                                    sample_count,
+                                    stop_time,
+                                );
                             } else {
+                                let final_text = turn.spaced(final_text);
                                 let ah_clone = ah.clone();
                                 let paste_time = Instant::now();
                                 let post_process_failed = processed.post_process_failed;
@@ -914,6 +935,8 @@ impl ShortcutAction for TranscribeAction {
                                 std::thread::Builder::new()
                                     .name("paste".into())
                                     .spawn(move || {
+                                        // The next dictation waits for this paste.
+                                        let _turn = turn;
                                         if rm_for_paste.was_cancelled_since(cancel_generation) {
                                             debug!(
                                                 "Transcription operation cancelled before paste"
@@ -1061,6 +1084,154 @@ impl ShortcutAction for TranscribeAction {
             "TranscribeAction::stop completed in {:?}",
             stop_time.elapsed()
         );
+    }
+
+    fn type_so_far(&self, app: &AppHandle, binding_id: &str) {
+        let rm = Arc::clone(&app.state::<Arc<AudioRecordingManager>>());
+        let cancel_generation = rm.cancel_generation();
+        let Some(samples) = rm.take_recorded(binding_id) else {
+            return;
+        };
+        debug!("Typing {} samples said before a pause", samples.len());
+        let turn = TypingTurn::join(RECORDING_SESSION.load(Ordering::SeqCst));
+        let app = app.clone();
+        let post_process = self.post_process;
+        tauri::async_runtime::spawn(async move {
+            type_part(app, rm, samples, post_process, cancel_generation, turn).await;
+        });
+    }
+}
+
+/// Transcribes and types one part of a dictation that is still going. The
+/// tray and the overlay keep showing the recording.
+async fn type_part(
+    app: AppHandle,
+    rm: Arc<AudioRecordingManager>,
+    samples: Vec<f32>,
+    post_process: bool,
+    cancel_generation: u64,
+    mut turn: TypingTurn,
+) {
+    let cancelled = || rm.was_cancelled_since(cancel_generation);
+    let fail = |code, detail: String| {
+        notices::raise_without_overlay(
+            &app,
+            Notice::new(code, NoticeSource::Dictation).with_detail(detail),
+        );
+    };
+
+    turn.wait().await;
+    if cancelled() {
+        return;
+    }
+
+    let hm = Arc::clone(&app.state::<Arc<HistoryManager>>());
+    // Parts can end within the same second, so name them by the millisecond.
+    let file_name = format!("handy-{}.wav", chrono::Utc::now().timestamp_millis());
+    let wav_path = hm.recordings_dir().join(&file_name);
+    let wav_samples = samples.clone();
+    let wav = tauri::async_runtime::spawn_blocking(move || {
+        crate::audio_toolkit::save_wav_file(&wav_path, &wav_samples)?;
+        crate::audio_toolkit::verify_wav_file(&wav_path, wav_samples.len())
+    });
+    let tm = Arc::clone(&app.state::<Arc<TranscriptionManager>>());
+    let result =
+        tauri::async_runtime::spawn_blocking(move || tm.transcribe_recording(samples)).await;
+    let wav_saved = match wav.await {
+        Ok(Ok(())) => true,
+        Ok(Err(e)) => {
+            error!("Failed to save WAV file: {e}");
+            false
+        }
+        Err(e) => {
+            error!("WAV save task panicked: {e}");
+            false
+        }
+    };
+    if cancelled() {
+        return;
+    }
+
+    let save = |text, post_processed, prompt, language| {
+        if wav_saved {
+            if let Err(e) = hm.save_entry(
+                file_name,
+                text,
+                post_process,
+                post_processed,
+                prompt,
+                language,
+            ) {
+                error!("Failed to save history entry: {e}");
+            }
+        }
+    };
+    let Transcription { text, language } = match result
+        .map_err(anyhow::Error::from)
+        .and_then(|transcription| transcription)
+    {
+        Ok(transcription) => transcription,
+        Err(e) => {
+            error!("Transcription failed: {e}");
+            // Saved without text, so the user can retry it.
+            save(String::new(), None, None, None);
+            fail(NoticeCode::TranscriptionFailed, e.to_string());
+            return;
+        }
+    };
+
+    let Some(processed) = complete_unless_cancelled(
+        process_transcription_output(&app, &text, post_process),
+        cancelled,
+    )
+    .await
+    else {
+        return;
+    };
+    save(
+        text,
+        processed.post_processed_text,
+        processed.post_process_prompt,
+        language,
+    );
+    let Some(final_text) = complete_unless_cancelled(
+        crate::transcription_hook::apply(&app, processed.final_text),
+        cancelled,
+    )
+    .await
+    else {
+        return;
+    };
+    if final_text.is_empty() {
+        return;
+    }
+
+    let final_text = turn.spaced(final_text);
+    let paste_app = app.clone();
+    let paste_text = final_text.clone();
+    // Paste sleeps between steps.
+    let pasted =
+        tauri::async_runtime::spawn_blocking(move || utils::paste_part(paste_text, paste_app))
+            .await;
+    match pasted {
+        Ok(Ok(utils::PasteOutcome::Pasted)) => {
+            turn.typed(&final_text);
+            if processed.post_process_failed {
+                notices::raise_without_overlay(
+                    &app,
+                    Notice::new(NoticeCode::PostProcessFailed, NoticeSource::Dictation),
+                );
+            }
+        }
+        Ok(Ok(utils::PasteOutcome::Blocked)) => notices::raise_without_overlay(
+            &app,
+            Notice::new(NoticeCode::PasteBlockedElevated, NoticeSource::Dictation),
+        ),
+        Ok(Err(e)) => {
+            error!("Failed to paste transcription: {e}");
+            fail(NoticeCode::PasteFailed, e);
+        }
+        Err(e) => error!("Paste task panicked: {e}"),
     }
 }
 

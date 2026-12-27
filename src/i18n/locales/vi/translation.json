@@ -390,9 +390,9 @@
           "toggle": "Nhấn phím tắt để bắt đầu ghi âm, nhấn lại để dừng"
         }
       },
-      "autoStopSilence": {
-        "title": "Dừng khi ngừng nói",
-        "description": "Khi bạn nhấn nhanh để bắt đầu ghi âm, Handy sẽ dừng và nhập văn bản nếu bạn không nói trong khoảng thời gian này. Handy chờ đến khi bạn bắt đầu nói. Không ảnh hưởng khi giữ phím tắt.",
+      "typeOnPause": {
+        "title": "Nhập khi ngừng nói",
+        "description": "Khi bạn nhấn nhanh để bắt đầu ghi âm, Handy nhập những gì bạn đã nói mỗi khi bạn ngừng lâu chừng này và tiếp tục nghe. Nhấn lại phím tắt để kết thúc. Trên Linux dùng X11, nhấn Enter cũng kết thúc. Tự dừng sau 30 giây im lặng. Không ảnh hưởng khi giữ phím tắt.",
         "off": "Tắt",
         "seconds": "{{value}} giây"
       }

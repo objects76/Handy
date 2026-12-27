@@ -1,0 +1,125 @@
+//! Keeps the parts of a dictation in order. Each part is transcribed and
+//! typed on its own task, and a short one could overtake the one before it.
+
+use std::sync::{Mutex, PoisonError};
+
+use tokio::sync::oneshot;
+
+use crate::audio_toolkit::chunking::needs_space_between;
+
+/// What a finished part passes on to the next one.
+struct Finished {
+    session: u64,
+    last_char: Option<char>,
+}
+
+static LAST: Mutex<Option<oneshot::Receiver<Finished>>> = Mutex::new(None);
+
+/// One part's place in the queue. The next part waits until this is dropped.
+pub struct TypingTurn {
+    session: u64,
+    before: Option<oneshot::Receiver<Finished>>,
+    done: Option<oneshot::Sender<Finished>>,
+    last_char: Option<char>,
+}
+
+impl TypingTurn {
+    /// Joins the queue. Call in the order the parts were spoken.
+    pub fn join(session: u64) -> Self {
+        let (done, next) = oneshot::channel();
+        let before = LAST
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .replace(next);
+        Self {
+            session,
+            before,
+            done: Some(done),
+            last_char: None,
+        }
+    }
+
+    /// Waits until every part before this one is typed or has given up.
+    pub async fn wait(&mut self) {
+        let Some(before) = self.before.take() else {
+            return;
+        };
+        if let Ok(finished) = before.await {
+            if finished.session == self.session {
+                self.last_char = finished.last_char;
+            }
+        }
+    }
+
+    /// Whether an earlier part of this dictation was typed.
+    pub fn follows_text(&self) -> bool {
+        self.last_char.is_some()
+    }
+
+    /// `text`, spaced from the part typed before it.
+    pub fn spaced(&self, text: String) -> String {
+        match (self.last_char, text.chars().next()) {
+            (Some(last), Some(first)) if needs_space_between(last, first) => format!(" {text}"),
+            _ => text,
+        }
+    }
+
+    /// Records that `text` was typed.
+    pub fn typed(&mut self, text: &str) {
+        self.last_char = text.chars().last().or(self.last_char);
+    }
+}
+
+impl Drop for TypingTurn {
+    fn drop(&mut self) {
+        if let Some(done) = self.done.take() {
+            let _ = done.send(Finished {
+                session: self.session,
+                last_char: self.last_char,
+            });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    // One test, because the queue is global.
+    #[tokio::test]
+    async fn parts_are_typed_in_order_and_spaced() {
+        let typed = Arc::new(Mutex::new(String::new()));
+        // The first part is the slowest.
+        let parts = [
+            (1, "안녕하세요.", 60),
+            (1, "", 0),
+            (1, "반갑습니다.", 20),
+            (1, "你好。", 0),
+            (1, "再见。", 0),
+            (2, "New", 0),
+        ];
+        let tasks: Vec<_> = parts
+            .into_iter()
+            .map(|(session, text, delay)| {
+                let mut turn = TypingTurn::join(session);
+                let typed = Arc::clone(&typed);
+                tokio::spawn(async move {
+                    turn.wait().await;
+                    tokio::time::sleep(Duration::from_millis(delay)).await;
+                    let text = turn.spaced(text.to_string());
+                    typed.lock().unwrap().push_str(&text);
+                    turn.typed(&text);
+                })
+            })
+            .collect();
+        for task in tasks {
+            task.await.unwrap();
+        }
+        assert_eq!(
+            *typed.lock().unwrap(),
+            "안녕하세요. 반갑습니다.你好。再见。New"
+        );
+    }
+}

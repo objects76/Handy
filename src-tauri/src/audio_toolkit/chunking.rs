@@ -346,6 +346,11 @@ fn is_unspaced(c: char) -> bool {
     UNSPACED.is_match(c.encode_utf8(&mut [0; 4]))
 }
 
+/// Whether text ending in `last` needs a space before text starting with `next`.
+pub fn needs_space_between(last: char, next: char) -> bool {
+    !last.is_whitespace() && !next.is_whitespace() && !is_unspaced(last) && !is_unspaced(next)
+}
+
 /// Chunk texts in order: a space between two chunks unless either side is
 /// unspaced script.
 pub fn join_transcripts<S: AsRef<str>>(texts: &[S]) -> String {
@@ -356,7 +361,7 @@ pub fn join_transcripts<S: AsRef<str>>(texts: &[S]) -> String {
         let Some(first) = text.chars().next() else {
             continue;
         };
-        if last.is_some_and(|last| !is_unspaced(last) && !is_unspaced(first)) {
+        if last.is_some_and(|last| needs_space_between(last, first)) {
             joined.push(' ');
         }
         joined.push_str(text);

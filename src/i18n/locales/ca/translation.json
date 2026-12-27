@@ -390,9 +390,9 @@
           "toggle": "Premeu la drecera per iniciar l'enregistrament i torneu-la a prémer per aturar-lo"
         }
       },
-      "autoStopSilence": {
-        "title": "Atura després d'una pausa",
-        "description": "Quan inicieu l'enregistrament amb un toc, Handy s'atura i escriu el text quan fa aquest temps que no parleu. Espera que comenceu a parlar. No afecta l'enregistrament amb la drecera mantinguda.",
+      "typeOnPause": {
+        "title": "Escriu a les pauses",
+        "description": "Quan inicieu l'enregistrament amb un toc, Handy escriu el que heu dit cada vegada que feu una pausa d'aquesta durada i continua escoltant. Torneu a tocar la drecera per acabar. Al Linux amb X11, la tecla Retorn també l'acaba. S'atura sol després de 30 segons de silenci. No afecta l'enregistrament amb la drecera mantinguda.",
         "off": "Desactivat",
         "seconds": "{{value}} s"
       }

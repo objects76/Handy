@@ -390,9 +390,9 @@
           "toggle": "Tik op de sneltoets om de opname te starten, tik opnieuw om te stoppen"
         }
       },
-      "autoStopSilence": {
-        "title": "Stoppen na een pauze",
-        "description": "Als je de opname met een tik start, stopt Handy en typt het de tekst zodra je zo lang niet hebt gesproken. Het wacht tot je begint te praten. Vasthouden van de sneltoets verandert niet.",
+      "typeOnPause": {
+        "title": "Typen bij pauzes",
+        "description": "Als je de opname met een tik start, typt Handy bij elke pauze van deze duur wat je hebt gezegd en blijft het luisteren. Tik opnieuw op de sneltoets om te stoppen. Op Linux met X11 stopt Enter de opname ook. Na 30 seconden stilte stopt het vanzelf. Vasthouden van de sneltoets verandert niet.",
         "off": "Uit",
         "seconds": "{{value}} s"
       }

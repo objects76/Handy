@@ -390,9 +390,9 @@
           "toggle": "Toque no atalho para começar a gravar, toque novamente para parar"
         }
       },
-      "autoStopSilence": {
-        "title": "Parar após uma pausa",
-        "description": "Quando você começa a gravar com um toque, o Handy para e digita o texto após esse tempo sem fala. Ele espera você começar a falar. Segurar o atalho não é afetado.",
+      "typeOnPause": {
+        "title": "Digitar nas pausas",
+        "description": "Quando você começa a gravar com um toque, o Handy digita o que você disse a cada pausa dessa duração e continua ouvindo. Toque no atalho novamente para terminar. No Linux com X11, Enter também termina. Ele para sozinho após 30 segundos de silêncio. Segurar o atalho não é afetado.",
         "off": "Desativado",
         "seconds": "{{value}} s"
       }
