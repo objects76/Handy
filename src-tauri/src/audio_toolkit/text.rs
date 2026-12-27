@@ -1,7 +1,21 @@
 use natural::phonetics::soundex;
 use once_cell::sync::Lazy;
 use regex::Regex;
+use std::collections::HashSet;
 use strsim::levenshtein;
+
+/// Everyday English words. A transcript with one of them most likely has the
+/// word that was said, not a misspelled term: "cloud" isn't "Claude".
+static COMMON_WORDS: Lazy<HashSet<&str>> = Lazy::new(|| {
+    include_str!("common_words.txt")
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .collect()
+});
+
+/// Terms shorter than this get no phonetic boost: at that length another
+/// acronym or word is a letter away ("APP" / "API", "get" / "Git").
+const MIN_PHONETIC_LEN: usize = 5;
 
 /// Builds an n-gram string by cleaning and concatenating words
 ///
@@ -73,6 +87,7 @@ fn supports_soundex(key: &str) -> bool {
 /// * `custom_words` - Original custom words (for returning the replacement)
 /// * `custom_word_match_keys` - Normalized custom-word keys for comparison
 /// * `threshold` - Maximum similarity score to accept
+/// * `phonetic` - Whether words that sound alike may score better
 ///
 /// # Returns
 /// The best matching custom word and its score, if any match was found
@@ -81,6 +96,7 @@ fn find_best_match<'a>(
     custom_words: &'a [String],
     custom_word_match_keys: &[CustomWordMatchKey],
     threshold: f64,
+    phonetic: bool,
 ) -> Option<(&'a String, f64)> {
     if !is_supported_fuzzy_key(candidate) || candidate.chars().count() > 50 {
         return None;
@@ -112,7 +128,9 @@ fn find_best_match<'a>(
 
         // Soundex is an English/ASCII phonetic algorithm. Numeric terms can
         // still use edit distance, but must not receive a phonetic boost.
-        let phonetic_match = supports_soundex(candidate)
+        let phonetic_match = phonetic
+            && custom_word_len >= MIN_PHONETIC_LEN
+            && supports_soundex(candidate)
             && supports_soundex(&custom_word_key.key)
             && soundex(candidate, &custom_word_key.key);
 
@@ -161,6 +179,8 @@ pub fn apply_custom_words(text: &str, custom_words: &[String], threshold: f64) -
         .collect();
 
     let words: Vec<&str> = text.split_whitespace().collect();
+    // Korean attaches particles to the term: match "Doker를" as "Doker".
+    let heads: Vec<&str> = words.iter().map(|word| before_hangul(word)).collect();
     let mut result = Vec::new();
     let mut i = 0;
 
@@ -176,20 +196,32 @@ pub fn apply_custom_words(text: &str, custom_words: &[String], threshold: f64) -
                 continue;
             }
 
-            let ngram_words = &words[i..i + n];
+            let ngram_words = &heads[i..i + n];
             // Do not consume across a punctuation boundary. In
             // "Charge B, che", the comma closes the candidate at "B,".
-            if ngram_words[..n.saturating_sub(1)]
-                .iter()
-                .any(|word| !extract_punctuation(word).1.is_empty())
-            {
+            if (i..i + n - 1).any(|k| {
+                heads[k].len() < words[k].len() || !extract_punctuation(heads[k]).1.is_empty()
+            }) {
                 continue;
             }
             let ngram = build_ngram(ngram_words);
+            let common = ngram_words
+                .iter()
+                .all(|word| COMMON_WORDS.contains(build_match_key(word).as_str()));
+            // A common word changes only when it is the term, for its casing.
+            let threshold = if common && n == 1 {
+                threshold.min(f64::MIN_POSITIVE)
+            } else {
+                threshold
+            };
 
-            if let Some((replacement, score)) =
-                find_best_match(&ngram, custom_words, &custom_word_match_keys, threshold)
-            {
+            if let Some((replacement, score)) = find_best_match(
+                &ngram,
+                custom_words,
+                &custom_word_match_keys,
+                threshold,
+                !common,
+            ) {
                 let is_better = best_match
                     .as_ref()
                     .is_none_or(|(_, _, best_score)| score < *best_score);
@@ -200,7 +232,8 @@ pub fn apply_custom_words(text: &str, custom_words: &[String], threshold: f64) -
         }
 
         if let Some((n, replacement, _)) = best_match {
-            let ngram_words = &words[i..i + n];
+            let ngram_words = &heads[i..i + n];
+            let particle = &words[i + n - 1][ngram_words[n - 1].len()..];
             // Extract punctuation from first and last words of the n-gram.
             let (prefix, _) = extract_punctuation(ngram_words[0]);
             let (_, suffix) = extract_punctuation(ngram_words[n - 1]);
@@ -208,7 +241,7 @@ pub fn apply_custom_words(text: &str, custom_words: &[String], threshold: f64) -
             // Preserve case from first word.
             let corrected = preserve_case_pattern(ngram_words[0], replacement);
 
-            result.push(format!("{}{}{}", prefix, corrected, suffix));
+            result.push(format!("{}{}{}{}", prefix, corrected, suffix, particle));
             i += n;
         } else {
             result.push(words[i].to_string());
@@ -217,6 +250,20 @@ pub fn apply_custom_words(text: &str, custom_words: &[String], threshold: f64) -
     }
 
     result.join(" ")
+}
+
+/// The Latin part of a word that goes on in Hangul, such as "Doker" in
+/// "Doker를"; any other word whole.
+fn before_hangul(word: &str) -> &str {
+    let Some(start) = word.find(|c| ('가'..='힣').contains(&c)) else {
+        return word;
+    };
+    let head = &word[..start];
+    if is_supported_fuzzy_key(&build_match_key(head)) {
+        head
+    } else {
+        word
+    }
 }
 
 /// Preserves the case pattern of the original word when applying a replacement
@@ -531,6 +578,39 @@ mod tests {
         assert_eq!(extract_punctuation("你好。"), ("", "。"));
         assert_eq!(extract_punctuation("「你好」"), ("「", "」"));
         assert_eq!(extract_punctuation("你好！"), ("", "！"));
+    }
+
+    fn fix(text: &str, words: &[&str]) -> String {
+        let words: Vec<String> = words.iter().map(|w| w.to_string()).collect();
+        apply_custom_words(text, &words, 0.18)
+    }
+
+    #[test]
+    fn test_custom_words_match_before_korean_particles() {
+        let words = ["Docker", "learning rate"];
+        assert_eq!(fix("Doker를 켜고", &words), "Docker를 켜고");
+        assert_eq!(fix("(doker에서도), 끝", &words), "(Docker에서도), 끝");
+        assert_eq!(fix("learning late를 낮춰", &words), "learning rate를 낮춰");
+        // The particle ends the term: nothing after it is taken in.
+        assert_eq!(fix("learning을 late", &words), "learning을 late");
+        // Not a Latin word with a particle.
+        assert_eq!(fix("도커doker", &words), "도커doker");
+    }
+
+    #[test]
+    fn test_custom_words_leave_common_words_alone() {
+        assert_eq!(
+            fix("cloud 서버와 cloud를", &["Claude"]),
+            "cloud 서버와 cloud를"
+        );
+        assert_eq!(fix("APP 화면", &["API"]), "APP 화면");
+        assert_eq!(fix("GET 요청, get it", &["Git"]), "GET 요청, get it");
+        // A misspelling, and a common word that is the term itself.
+        assert_eq!(fix("ask Claud", &["Claude"]), "ask Claude");
+        assert_eq!(
+            fix("slack and python", &["Slack", "Python"]),
+            "Slack and Python"
+        );
     }
 
     #[test]
