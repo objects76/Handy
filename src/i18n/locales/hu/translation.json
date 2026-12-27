@@ -389,6 +389,12 @@
           "push_to_talk": "Addig rögzít, amíg nyomva tartod a billentyűparancsot",
           "toggle": "Koppints a billentyűparancsra a felvétel indításához, és újra a leállításához"
         }
+      },
+      "autoStopSilence": {
+        "title": "Leállítás szünet után",
+        "description": "Ha koppintással indítod a felvételt, a Handy leáll és beírja a szöveget, ha ennyi ideig nem beszélsz. Megvárja, amíg beszélni kezdesz. A nyomva tartásra nincs hatással.",
+        "off": "Ki",
+        "seconds": "{{value}} mp"
       }
     },
     "models": {

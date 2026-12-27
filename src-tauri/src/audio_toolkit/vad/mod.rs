@@ -52,6 +52,12 @@ pub trait VoiceActivityDetector: Send + Sync {
         None
     }
 
+    /// Frames without speech since speech was last heard. `None` until the
+    /// recording's first speech, and always for detectors without smoothing.
+    fn silent_frames(&self) -> Option<usize> {
+        None
+    }
+
     fn reset(&mut self) {}
 }
 

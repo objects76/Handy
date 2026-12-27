@@ -389,6 +389,12 @@
           "push_to_talk": "Optager, mens du holder genvejen nede",
           "toggle": "Tryk på genvejen for at starte optagelsen, tryk igen for at stoppe"
         }
+      },
+      "autoStopSilence": {
+        "title": "Stop efter en pause",
+        "description": "Når du starter optagelsen med et tryk, stopper Handy og skriver teksten, når du ikke har talt så længe. Den venter, til du begynder at tale. Det gælder ikke, når du holder genvejen nede.",
+        "off": "Fra",
+        "seconds": "{{value}} sek."
       }
     },
     "models": {

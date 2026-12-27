@@ -1,11 +1,12 @@
 use std::sync::{mpsc, Arc};
+use std::time::Duration;
 
 use handy_recorder::{AudioChunk, Sink};
 
 use crate::audio_toolkit::{
     audio::AudioVisualiser,
     constants,
-    vad::{VadFrame, VoiceActivityDetector},
+    vad::{frames_for_duration_ms, VadFrame, VoiceActivityDetector},
 };
 
 /// How 16 kHz mono frames should be filtered for one recording session.
@@ -67,6 +68,45 @@ pub type LevelCallback = Arc<dyn Fn(Vec<f32>) + Send + Sync + 'static>;
 /// order. Used to feed live streaming transcription as audio arrives.
 pub type AudioFrameCallback = Arc<dyn Fn(&[f32]) + Send + Sync + 'static>;
 
+/// Reports that the speaker has stopped talking.
+#[derive(Clone)]
+pub struct SilenceAlert {
+    /// How long the pause after speech must last.
+    pub after: Duration,
+    /// Called once the pause has lasted `after`, and again each time that much
+    /// more silence passes. Never called before the first speech.
+    pub notify: Arc<dyn Fn() + Send + Sync + 'static>,
+}
+
+/// A [`SilenceAlert`] in detector frames.
+struct SilenceWatch {
+    alert: SilenceAlert,
+    every_frames: usize,
+    next_at: usize,
+}
+
+impl SilenceWatch {
+    fn new(alert: SilenceAlert, frame_samples: usize) -> Self {
+        let every_frames =
+            frames_for_duration_ms(alert.after.as_millis() as u64, frame_samples).max(1);
+        Self {
+            alert,
+            every_frames,
+            next_at: every_frames,
+        }
+    }
+
+    fn update(&mut self, silent_frames: Option<usize>) {
+        let silent_frames = silent_frames.unwrap_or(0);
+        if silent_frames < self.every_frames {
+            self.next_at = self.every_frames;
+        } else if silent_frames >= self.next_at {
+            self.next_at += self.every_frames;
+            (self.alert.notify)();
+        }
+    }
+}
+
 /// What a finished recording hands back.
 pub struct CapturedAudio {
     /// 16 kHz mono samples that passed the VAD policy.
@@ -87,6 +127,7 @@ pub struct CaptureSink {
     visualizer: AudioVisualiser,
     on_levels: LevelCallback,
     on_audio: AudioFrameCallback,
+    silence: Option<SilenceWatch>,
     /// Signalled on the first chunk: the device is delivering audio. Silence
     /// counts; readiness is not speech.
     ready: Option<mpsc::Sender<()>>,
@@ -101,14 +142,18 @@ const VISUALIZER_BUCKETS: usize = 16;
 impl CaptureSink {
     /// A sink for one recording. Resets the detector and applies the policy's
     /// hangover tail, so no state carries over from the previous recording.
+    /// With a `silence_alert` the detector also runs under
+    /// [`VadPolicy::Disabled`], only to listen: every frame is still kept.
     pub fn new(
         mut vad: CaptureVad,
         policy: VadPolicy,
         on_levels: LevelCallback,
         on_audio: AudioFrameCallback,
+        silence_alert: Option<SilenceAlert>,
         ready: mpsc::Sender<()>,
     ) -> Self {
-        if policy != VadPolicy::Disabled {
+        let silence = silence_alert.map(|alert| SilenceWatch::new(alert, vad.frame_samples()));
+        if policy != VadPolicy::Disabled || silence.is_some() {
             let hangover = vad.hangover_for(policy);
             vad.detector.set_hangover_frames(hangover);
             vad.detector.reset();
@@ -125,6 +170,7 @@ impl CaptureSink {
             ),
             on_levels,
             on_audio,
+            silence,
             ready: Some(ready),
             samples: Vec::new(),
             heard_sound: false,
@@ -186,6 +232,11 @@ impl Sink for CaptureSink {
 
         if self.policy == VadPolicy::Disabled {
             Self::emit(&mut self.samples, &self.on_audio, real);
+            if let Some(silence) = &mut self.silence {
+                if self.vad.detector.push_frame(chunk.samples).is_ok() {
+                    silence.update(self.vad.detector.silent_frames());
+                }
+            }
             return;
         }
 
@@ -199,6 +250,9 @@ impl Sink for CaptureSink {
         {
             VadFrame::Speech(frame) => Self::emit(&mut self.samples, &self.on_audio, frame),
             VadFrame::Noise => {}
+        }
+        if let Some(silence) = &mut self.silence {
+            silence.update(self.vad.detector.silent_frames());
         }
     }
 }

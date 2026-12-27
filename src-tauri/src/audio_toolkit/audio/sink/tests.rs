@@ -1,7 +1,8 @@
-use super::{AudioFrameCallback, CaptureSink, CaptureVad, LevelCallback, VadPolicy};
+use super::{AudioFrameCallback, CaptureSink, CaptureVad, LevelCallback, SilenceAlert, VadPolicy};
 use crate::audio_toolkit::vad::{VadFrame, VoiceActivityDetector};
 use handy_recorder::{AudioChunk, Sink};
 use std::sync::{mpsc, Arc, Mutex};
+use std::time::Duration;
 
 /// Keeps frames whose first sample is non-zero, and records how the sink
 /// configured it.
@@ -10,10 +11,16 @@ struct ScriptedVad {
     frame_samples: usize,
     hangover: Arc<Mutex<Option<usize>>>,
     resets: Arc<Mutex<usize>>,
+    silent_frames: Option<usize>,
 }
 
 impl VoiceActivityDetector for ScriptedVad {
     fn push_frame<'a>(&'a mut self, frame: &'a [f32]) -> anyhow::Result<VadFrame<'a>> {
+        self.silent_frames = if frame[0] != 0.0 {
+            Some(0)
+        } else {
+            self.silent_frames.map(|n| n + 1)
+        };
         Ok(if frame[0] != 0.0 {
             VadFrame::Speech(frame)
         } else {
@@ -29,6 +36,10 @@ impl VoiceActivityDetector for ScriptedVad {
         *self.hangover.lock().unwrap() = Some(frames);
     }
 
+    fn silent_frames(&self) -> Option<usize> {
+        self.silent_frames
+    }
+
     fn reset(&mut self) {
         *self.resets.lock().unwrap() += 1;
     }
@@ -42,9 +53,15 @@ struct Harness {
     fed: Arc<Mutex<Vec<f32>>>,
     hangover: Arc<Mutex<Option<usize>>>,
     resets: Arc<Mutex<usize>>,
+    /// Silence alerts so far.
+    alerts: Arc<Mutex<usize>>,
 }
 
 fn harness(policy: VadPolicy) -> Harness {
+    harness_with_alert(policy, None)
+}
+
+fn harness_with_alert(policy: VadPolicy, alert_after: Option<Duration>) -> Harness {
     let vad = ScriptedVad {
         frame_samples: FRAME,
         ..Default::default()
@@ -57,12 +74,21 @@ fn harness(policy: VadPolicy) -> Harness {
         Arc::new(move |frame: &[f32]| fed.lock().unwrap().extend_from_slice(frame))
     };
     let on_levels: LevelCallback = Arc::new(|_| {});
+    let alerts = Arc::new(Mutex::new(0));
+    let silence_alert = alert_after.map(|after| SilenceAlert {
+        after,
+        notify: {
+            let alerts = Arc::clone(&alerts);
+            Arc::new(move || *alerts.lock().unwrap() += 1)
+        },
+    });
     let (ready_tx, ready) = mpsc::channel();
     let sink = CaptureSink::new(
         CaptureVad::new(Box::new(vad), 10, 20),
         policy,
         on_levels,
         on_audio,
+        silence_alert,
         ready_tx,
     );
     Harness {
@@ -71,6 +97,7 @@ fn harness(policy: VadPolicy) -> Harness {
         fed,
         hangover,
         resets,
+        alerts,
     }
 }
 
@@ -175,4 +202,40 @@ fn finish_returns_the_detector_for_the_next_recording() {
     let captured = h.sink.finish();
     assert_eq!(captured.vad.frame_samples(), FRAME);
     assert_eq!(captured.vad.hangover_for(VadPolicy::Streaming), 20);
+}
+
+#[test]
+fn silence_alert_waits_for_speech_then_a_full_pause() {
+    for policy in [VadPolicy::Offline, VadPolicy::Disabled] {
+        let mut h = harness_with_alert(policy, Some(Duration::from_millis(1)));
+        let mut push = |value: f32, frames: usize| {
+            for _ in 0..frames {
+                h.sink.process_chunk(chunk(&[value; FRAME], FRAME));
+            }
+            *h.alerts.lock().unwrap()
+        };
+        // 1 ms is four frames.
+        assert_eq!(push(0.0, 20), 0, "nobody has spoken yet ({policy:?})");
+        assert_eq!(push(1.0, 2), 0);
+        assert_eq!(push(0.0, 3), 0, "a short pause");
+        assert_eq!(push(1.0, 1), 0);
+        assert_eq!(push(0.0, 3), 0, "speech restarts the count");
+        assert_eq!(push(0.0, 1), 1);
+        assert_eq!(push(0.0, 3), 1);
+        assert_eq!(push(0.0, 1), 2, "repeats while the silence goes on");
+        assert_eq!(push(1.0, 1), 2);
+        assert_eq!(push(0.0, 4), 3, "a new pause counts from zero");
+    }
+}
+
+#[test]
+fn silence_alert_keeps_every_frame_when_vad_is_disabled() {
+    let mut h = harness_with_alert(VadPolicy::Disabled, Some(Duration::from_millis(1)));
+    h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[0.0; FRAME], FRAME));
+    assert_eq!(*h.resets.lock().unwrap(), 1);
+    assert_eq!(
+        h.sink.finish().samples,
+        [[1.0; FRAME], [0.0; FRAME]].concat()
+    );
 }

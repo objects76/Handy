@@ -389,6 +389,12 @@
           "push_to_talk": "Registra finché tieni premuta la scorciatoia",
           "toggle": "Tocca la scorciatoia per avviare la registrazione, tocca di nuovo per fermarla"
         }
+      },
+      "autoStopSilence": {
+        "title": "Interrompi dopo una pausa",
+        "description": "Quando avvii la registrazione con un tocco, Handy si ferma e scrive il testo se non parli per questo tempo. Aspetta che inizi a parlare. Non riguarda la scorciatoia tenuta premuta.",
+        "off": "Disattivato",
+        "seconds": "{{value}} s"
       }
     },
     "models": {

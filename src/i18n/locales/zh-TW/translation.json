@@ -389,6 +389,12 @@
           "push_to_talk": "按住快捷鍵期間錄音",
           "toggle": "輕按快捷鍵開始錄音，再次輕按停止"
         }
+      },
+      "autoStopSilence": {
+        "title": "停頓後自動停止",
+        "description": "輕按開始錄音後，如果您在這段時間內沒有說話，Handy 會停止並輸入文字。在您開始說話之前不會停止。按住快捷鍵時不受影響。",
+        "off": "關閉",
+        "seconds": "{{value}} 秒"
       }
     },
     "models": {

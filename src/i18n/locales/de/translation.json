@@ -389,6 +389,12 @@
           "push_to_talk": "Nimmt auf, solange die Tastenkombination gedrückt bleibt",
           "toggle": "Tastenkombination antippen, um die Aufnahme zu starten, erneut antippen zum Stoppen"
         }
+      },
+      "autoStopSilence": {
+        "title": "Nach Sprechpause stoppen",
+        "description": "Wenn du die Aufnahme durch Antippen startest, stoppt Handy und fügt den Text ein, sobald du so lange nicht gesprochen hast. Es wartet, bis du zu sprechen beginnst. Das Halten der Tastenkombination ist nicht betroffen.",
+        "off": "Aus",
+        "seconds": "{{value}} s"
       }
     },
     "models": {
