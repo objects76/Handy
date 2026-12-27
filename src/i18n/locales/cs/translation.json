@@ -390,9 +390,9 @@
           "toggle": "Klepněte na zkratku pro zahájení nahrávání, klepněte znovu pro zastavení"
         }
       },
-      "autoStopSilence": {
-        "title": "Zastavit po odmlce",
-        "description": "Když nahrávání spustíte klepnutím, Handy ho po takto dlouhé odmlce zastaví a vloží text. Čeká, dokud nezačnete mluvit. Podržení zkratky to neovlivňuje.",
+      "typeOnPause": {
+        "title": "Psát při odmlkách",
+        "description": "Když nahrávání spustíte klepnutím, Handy při každé takto dlouhé odmlce vloží, co jste řekli, a poslouchá dál. Dalším klepnutím na zkratku skončíte. V Linuxu s X11 ukončí nahrávání i Enter. Po 30 sekundách ticha se zastaví samo. Podržení zkratky to neovlivňuje.",
         "off": "Vypnuto",
         "seconds": "{{value}} s"
       }

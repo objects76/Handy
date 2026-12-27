@@ -1,6 +1,7 @@
 use crate::actions::ACTION_MAP;
+use crate::enter_watch::EnterWatch;
 use crate::managers::audio::AudioRecordingManager;
-use crate::settings::ShortcutActivation;
+use crate::settings::{get_settings, ShortcutActivation};
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -13,9 +14,9 @@ use tauri_specta::Event;
 
 const DEBOUNCE: Duration = Duration::from_millis(30);
 const RELEASE_GRACE: Duration = Duration::from_millis(50);
-/// A press this soon after a pause ended the recording was meant to end it
-/// too, not to start another one.
-const AUTO_STOP_PRESS_GUARD: Duration = Duration::from_millis(500);
+/// Typing at pauses keeps the microphone on until the user ends the session.
+/// This much silence ends it for someone who walked away.
+const END_AFTER_SILENCE: Duration = Duration::from_secs(30);
 
 /// Recording phase events for windows that follow along (onboarding's Try it).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -205,6 +206,8 @@ enum Effect {
         binding_id: String,
         hotkey_string: String,
     },
+    /// Type what was said so far; the recording goes on.
+    TypeSoFar { binding_id: String },
 }
 
 /// Commands processed sequentially by the coordinator thread.
@@ -213,10 +216,10 @@ enum Command {
     Cancel {
         recording_was_active: bool,
     },
-    /// The speaker has paused for the configured time.
-    Silence {
-        heard_at: Instant,
-    },
+    /// The speaker has been silent for this long.
+    Silence(Duration),
+    /// Enter was pressed in any app.
+    EnterPressed,
     ProcessingFinished,
 }
 
@@ -263,16 +266,13 @@ fn classify_ptt_event(
 /// * hold-or-toggle — a release after a long hold stops; a release after a
 ///   short tap locks the session, and the next press stops
 ///
-/// A locked session also ends when the speaker pauses, see
-/// [`CoordinatorState::on_silence`].
+/// With typing at pauses on, Enter or a long silence also ends a locked session.
 struct CoordinatorState {
     stage: Stage,
     hold: Option<Hold>,
     last_press: Option<Instant>,
     pending_release: Option<PendingRelease>,
     pending_press: Option<PendingPress>,
-    /// When a pause ended the last recording, until a press uses it up.
-    auto_stopped_at: Option<Instant>,
 }
 
 impl CoordinatorState {
@@ -283,7 +283,6 @@ impl CoordinatorState {
             last_press: None,
             pending_release: None,
             pending_press: None,
-            auto_stopped_at: None,
         }
     }
 
@@ -301,7 +300,15 @@ impl CoordinatorState {
 
     /// A recording is running and outlives its key (a tap, or toggle mode).
     fn is_recording_locked(&self) -> bool {
-        matches!(self.stage, Stage::Recording(_)) && self.hold.as_ref().is_some_and(|h| h.locked)
+        self.locked_recording().is_some()
+    }
+
+    /// The binding of the recording [`Self::is_recording_locked`] is about.
+    fn locked_recording(&self) -> Option<&str> {
+        match &self.stage {
+            Stage::Recording(id) if self.hold.as_ref().is_some_and(|h| h.locked) => Some(id),
+            _ => None,
+        }
     }
 
     fn on_input(&mut self, input: InputEvent, now: Instant) -> Option<Effect> {
@@ -353,19 +360,6 @@ impl CoordinatorState {
                 return None;
             }
             self.last_press = Some(now);
-        }
-
-        if input.is_pressed
-            && self
-                .auto_stopped_at
-                .take()
-                .is_some_and(|t| now.saturating_duration_since(t) < AUTO_STOP_PRESS_GUARD)
-        {
-            debug!(
-                "Ignoring press for '{}': a pause just ended the recording",
-                input.binding_id
-            );
-            return None;
         }
 
         // A busy pipeline can't accept lifecycle changes now: classify the
@@ -528,20 +522,25 @@ impl CoordinatorState {
         None
     }
 
-    /// The speaker has paused. Ends a locked session like the next press would.
-    /// A held key is still in charge, so its session goes on; if the key turns
-    /// out to be a tap, the next alert of the same pause ends it.
-    fn on_silence(&mut self, now: Instant) -> Option<Effect> {
-        if !self.is_recording_locked() {
-            return None;
+    /// The speaker has been silent for `silence`. In a locked session that
+    /// types what was said so far, and after [`END_AFTER_SILENCE`] ends the
+    /// session. A held key is still in charge, so its session just goes on; if
+    /// the key turns out to be a tap, the next alert of the pause acts.
+    fn on_silence(&mut self, silence: Duration) -> Option<Effect> {
+        let binding_id = self.locked_recording()?.to_string();
+        if silence < END_AFTER_SILENCE {
+            return Some(Effect::TypeSoFar { binding_id });
         }
-        let Stage::Recording(binding_id) = &self.stage else {
-            return None;
-        };
-        let binding_id = binding_id.clone();
-        debug!("Speaker paused; stopping '{binding_id}'");
-        self.auto_stopped_at = Some(now);
+        debug!("Silent for {silence:?}; stopping '{binding_id}'");
         Some(self.begin_processing(binding_id, "silence".to_string()))
+    }
+
+    /// The user pressed Enter in whatever app they dictate into, so they are
+    /// done: ends a locked session like the next press would.
+    fn on_enter(&mut self) -> Option<Effect> {
+        let binding_id = self.locked_recording()?.to_string();
+        debug!("Enter pressed; stopping '{binding_id}'");
+        Some(self.begin_processing(binding_id, "enter".to_string()))
     }
 
     fn on_cancel(&mut self, recording_was_active: bool) {
@@ -627,12 +626,24 @@ pub fn is_transcribe_binding(id: &str) -> bool {
 impl TranscriptionCoordinator {
     pub fn new(app: AppHandle) -> Self {
         let (tx, rx) = mpsc::channel();
+        let enter_tx = tx.clone();
 
         thread::spawn(move || {
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let mut state = CoordinatorState::new();
+                // Watches for Enter while a locked session types at pauses.
+                let mut enter_watch: Option<EnterWatch> = None;
 
                 loop {
+                    if !state.is_recording_locked() {
+                        enter_watch = None;
+                    } else if enter_watch.is_none() && get_settings(&app).type_on_pause_ms > 0 {
+                        let tx = enter_tx.clone();
+                        enter_watch = Some(EnterWatch::start(move || {
+                            let _ = tx.send(Command::EnterPressed);
+                        }));
+                    }
+
                     let cmd = if let Some(deadline) = state.grace_deadline() {
                         match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
                             Ok(cmd) => cmd,
@@ -678,8 +689,13 @@ impl TranscriptionCoordinator {
                                 emit_recording_phase(&app, RecordingPhase::Cancelled);
                             }
                         }
-                        Command::Silence { heard_at } => {
-                            if let Some(effect) = state.on_silence(heard_at) {
+                        Command::Silence(silence) => {
+                            if let Some(effect) = state.on_silence(silence) {
+                                run_effect(&app, &mut state, effect);
+                            }
+                        }
+                        Command::EnterPressed => {
+                            if let Some(effect) = state.on_enter() {
                                 run_effect(&app, &mut state, effect);
                             }
                         }
@@ -774,11 +790,10 @@ impl TranscriptionCoordinator {
         }
     }
 
-    /// The speaker has paused for the configured time. Called from the audio
+    /// The speaker has been silent for `silence`. Called from the audio
     /// delivery thread, so it only queues the command.
-    pub fn notify_silence(&self) {
-        let heard_at = Instant::now();
-        if self.tx.send(Command::Silence { heard_at }).is_err() {
+    pub fn notify_silence(&self, silence: Duration) {
+        if self.tx.send(Command::Silence(silence)).is_err() {
             warn!("Transcription coordinator channel closed");
         }
     }
@@ -808,6 +823,11 @@ fn run_effect(app: &AppHandle, state: &mut CoordinatorState, effect: Effect) {
         } => {
             stop(app, &binding_id, &hotkey_string);
             emit_recording_phase(app, RecordingPhase::Stopped);
+        }
+        Effect::TypeSoFar { binding_id } => {
+            if let Some(action) = ACTION_MAP.get(&binding_id) {
+                action.type_so_far(app, &binding_id);
+            }
         }
     }
 }
@@ -1049,7 +1069,7 @@ mod tests {
             match effect {
                 Some(Effect::Start { .. }) => starts += 1,
                 Some(Effect::Stop { .. }) => stops += 1,
-                None => {}
+                Some(Effect::TypeSoFar { .. }) | None => {}
             }
         }
 
@@ -1412,11 +1432,8 @@ mod tests {
         assert_eq!(state.stage, Stage::Idle);
     }
 
-    /// A pause ends a tapped session, in either mode a tap can start one.
-    #[test]
-    fn silence_stops_a_locked_session() {
-        let t0 = Instant::now();
-
+    /// Tapped and toggled sessions, which outlive the key.
+    fn locked_sessions(t0: Instant) -> [CoordinatorState; 2] {
         let mut tapped = CoordinatorState::new();
         tapped.on_input(input(ShortcutActivation::HoldOrToggle, true), t0);
         tapped.on_input(input(ShortcutActivation::HoldOrToggle, false), t0 + ms(100));
@@ -1425,23 +1442,49 @@ mod tests {
         let mut toggled = CoordinatorState::new();
         toggled.on_input(input(ShortcutActivation::Toggle, true), t0);
 
-        for mut state in [tapped, toggled] {
+        [tapped, toggled]
+    }
+
+    /// Each pause types what was said and the session goes on; only a long
+    /// silence ends it.
+    #[test]
+    fn silence_types_and_a_long_silence_ends_a_locked_session() {
+        for mut state in locked_sessions(Instant::now()) {
+            for _ in 0..3 {
+                assert_eq!(
+                    state.on_silence(ms(2000)),
+                    Some(Effect::TypeSoFar {
+                        binding_id: BINDING.to_string()
+                    })
+                );
+                assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
+            }
             assert!(matches!(
-                state.on_silence(t0 + ms(4000)),
-                Some(Effect::Stop { binding_id, .. }) if binding_id == BINDING
+                state.on_silence(END_AFTER_SILENCE),
+                Some(Effect::Stop { .. })
             ));
             assert_eq!(state.stage, Stage::Processing);
-            // The pause goes on until the microphone closes.
-            assert!(state.on_silence(t0 + ms(6000)).is_none());
+            assert!(state.on_silence(ms(2000)).is_none());
             assert!(state.on_processing_finished().is_none());
-            assert!(state.on_silence(t0 + ms(8000)).is_none());
+            assert!(state.on_silence(ms(2000)).is_none());
+        }
+    }
+
+    #[test]
+    fn enter_ends_a_locked_session_once() {
+        for mut state in locked_sessions(Instant::now()) {
+            assert!(matches!(state.on_enter(), Some(Effect::Stop { .. })));
+            assert_eq!(state.stage, Stage::Processing);
+            assert!(state.on_enter().is_none());
+            assert!(state.on_processing_finished().is_none());
+            assert!(state.on_enter().is_none(), "Enter never starts anything");
             assert_eq!(state.stage, Stage::Idle);
         }
     }
 
     /// While the key is held, only its release ends the session.
     #[test]
-    fn silence_does_not_stop_a_held_session() {
+    fn silence_and_enter_leave_a_held_session_alone() {
         for mode in [
             ShortcutActivation::HoldOrToggle,
             ShortcutActivation::PushToTalk,
@@ -1449,44 +1492,15 @@ mod tests {
             let mut state = CoordinatorState::new();
             let t0 = Instant::now();
             state.on_input(input(mode, true), t0);
-            assert!(state.on_silence(t0 + ms(4000)).is_none());
+            assert!(state.on_silence(ms(2000)).is_none());
+            assert!(state.on_silence(END_AFTER_SILENCE).is_none());
+            assert!(state.on_enter().is_none());
             assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
 
             state.on_input(input(mode, false), t0 + ms(5000));
             assert!(matches!(
                 state.on_grace_expired(),
                 Some(Effect::Stop { .. })
-            ));
-        }
-    }
-
-    /// The user reaches for the key to stop just as the pause stops it. That
-    /// press must not start a recording nobody asked for.
-    #[test]
-    fn press_right_after_a_silence_stop_is_ignored_once() {
-        for finished_first in [false, true] {
-            let mode = ShortcutActivation::HoldOrToggle;
-            let mut state = CoordinatorState::new();
-            let t0 = Instant::now();
-            state.on_input(input(mode, true), t0);
-            state.on_input(input(mode, false), t0 + ms(100));
-            state.on_grace_expired();
-            assert!(state.on_silence(t0 + ms(4000)).is_some());
-
-            if finished_first {
-                assert!(state.on_processing_finished().is_none());
-            }
-            assert!(state.on_input(input(mode, true), t0 + ms(4200)).is_none());
-            assert!(state.on_input(input(mode, false), t0 + ms(4300)).is_none());
-            assert!(state.on_grace_expired().is_none());
-            if !finished_first {
-                assert!(state.on_processing_finished().is_none());
-            }
-            assert_eq!(state.stage, Stage::Idle);
-
-            assert!(matches!(
-                state.on_input(input(mode, true), t0 + ms(4450)),
-                Some(Effect::Start { .. })
             ));
         }
     }

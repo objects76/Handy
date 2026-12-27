@@ -390,9 +390,9 @@
           "toggle": "Kaydı başlatmak için kısayola dokunun, durdurmak için tekrar dokunun"
         }
       },
-      "autoStopSilence": {
-        "title": "Duraklamadan sonra durdur",
-        "description": "Kaydı dokunarak başlattığınızda, bu süre boyunca konuşmazsanız Handy durur ve metni yazar. Konuşmaya başlamanızı bekler. Kısayolu basılı tutmayı etkilemez.",
+      "typeOnPause": {
+        "title": "Duraklamalarda yaz",
+        "description": "Kaydı dokunarak başlattığınızda Handy, bu kadar her duraklamanızda söylediklerinizi yazar ve dinlemeyi sürdürür. Bitirmek için kısayola tekrar dokunun. X11 kullanan Linux'ta Enter da kaydı bitirir. 30 saniyelik sessizlikten sonra kendiliğinden durur. Kısayolu basılı tutmayı etkilemez.",
         "off": "Kapalı",
         "seconds": "{{value}} sn"
       }

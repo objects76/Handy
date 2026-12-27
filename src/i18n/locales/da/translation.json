@@ -390,9 +390,9 @@
           "toggle": "Tryk på genvejen for at starte optagelsen, tryk igen for at stoppe"
         }
       },
-      "autoStopSilence": {
-        "title": "Stop efter en pause",
-        "description": "Når du starter optagelsen med et tryk, stopper Handy og skriver teksten, når du ikke har talt så længe. Den venter, til du begynder at tale. Det gælder ikke, når du holder genvejen nede.",
+      "typeOnPause": {
+        "title": "Skriv ved pauser",
+        "description": "Når du starter optagelsen med et tryk, skriver Handy det, du har sagt, hver gang du holder så lang en pause, og lytter videre. Tryk på genvejen igen for at afslutte. På Linux med X11 afslutter Enter også. Den stopper selv efter 30 sekunders stilhed. Det gælder ikke, når du holder genvejen nede.",
         "off": "Fra",
         "seconds": "{{value}} sek."
       }

@@ -37,9 +37,9 @@ async changeHoldThresholdMsSetting(ms: number) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-async changeAutoStopSilenceMsSetting(ms: number) : Promise<Result<null, string>> {
+async changeTypeOnPauseMsSetting(ms: number) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("change_auto_stop_silence_ms_setting", { ms }) };
+    return { status: "ok", data: await TAURI_INVOKE("change_type_on_pause_ms_setting", { ms }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1125,11 +1125,11 @@ shortcut_activation?: ShortcutActivation;
  */
 hold_threshold_ms?: number; 
 /**
- * A recording started with a tap stops by itself after this long without
- * speech, once something has been said. 0 turns it off; holding the key
- * is never affected.
+ * In a recording started with a tap, a pause this long types what was
+ * said so far while the recording goes on. 0 turns it off; holding the
+ * key is never affected.
  */
-auto_stop_silence_ms?: number; audio_feedback?: boolean; audio_feedback_volume?: number; sound_theme?: SoundTheme; start_hidden?: boolean; autostart_enabled?: boolean; update_checks_enabled?: boolean; show_whats_new_on_update?: boolean; 
+type_on_pause_ms?: number; audio_feedback?: boolean; audio_feedback_volume?: number; sound_theme?: SoundTheme; start_hidden?: boolean; autostart_enabled?: boolean; update_checks_enabled?: boolean; show_whats_new_on_update?: boolean; 
 /**
  * The app version whose What's New the user has already seen. Fresh installs
  * default to the current version (nothing is "new" to them). Existing users

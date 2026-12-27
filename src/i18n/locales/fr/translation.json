@@ -390,9 +390,9 @@
           "toggle": "Appuyez sur le raccourci pour démarrer l'enregistrement, appuyez à nouveau pour arrêter"
         }
       },
-      "autoStopSilence": {
-        "title": "Arrêter après une pause",
-        "description": "Quand vous démarrez l'enregistrement par un appui bref, Handy s'arrête et saisit le texte si vous ne parlez pas pendant cette durée. Il attend que vous commenciez à parler. Le maintien du raccourci n'est pas concerné.",
+      "typeOnPause": {
+        "title": "Saisir pendant les pauses",
+        "description": "Quand vous démarrez l'enregistrement par un appui bref, Handy saisit ce que vous avez dit à chaque pause de cette durée et continue d'écouter. Appuyez à nouveau sur le raccourci pour terminer. Sous Linux avec X11, la touche Entrée termine aussi. Il s'arrête seul après 30 secondes de silence. Le maintien du raccourci n'est pas concerné.",
         "off": "Désactivé",
         "seconds": "{{value}} s"
       }
