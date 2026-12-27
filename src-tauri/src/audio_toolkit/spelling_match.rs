@@ -12,49 +12,80 @@
 /// A spelling with fewer letters than this is replaced only on an exact match.
 const MIN_FUZZY_LETTERS: usize = 8;
 
-/// Endings a Korean word can carry after the term, tried in this order.
+/// Particles that can follow a term, alone or in a row: 에서도, 까지는.
 const PARTICLES: &[&str] = &[
-    "",
-    "을",
-    "를",
-    "이",
-    "가",
-    "은",
-    "는",
-    "과",
-    "와",
-    "으로",
-    "로",
-    "에",
-    "에서",
-    "에는",
-    "에서는",
-    "의",
-    "도",
-    "만",
-    "부터",
-    "까지",
-    "보다",
-    "처럼",
-    "이랑",
-    "랑",
-    "하고",
-    "이나",
-    "나",
-    "이라",
-    "라",
-    "으로는",
-    "로는",
-    "이고",
-    "고",
-    "입니다",
+    "을", "를", "이", "가", "은", "는", "과", "와", "으로", "로", "에", "에서", "에게", "한테",
+    "의", "도", "만", "부터", "까지", "보다", "처럼", "마다", "밖에", "조차", "마저", "이랑", "랑",
+    "이나", "나", "이든", "든", "용", "들",
+];
+
+/// Korean stacks no more than a few. The limit also bounds the work: "이나" reads
+/// as one particle or two, so a long repetition has countless splits.
+const MAX_PARTICLES: usize = 3;
+
+/// How 하다, 되다, 시키다 and 이다 begin when they follow a noun: 푸시했어요,
+/// 배포된, 도커인데. The conjugation after them is not checked. 인 and 일 alone
+/// are left out, or 로그인 would read as 로그 + 인.
+const VERB_STARTS: &[&str] = &[
+    "하",
+    "한",
+    "할",
+    "함",
+    "합",
+    "해",
+    "했",
+    "되",
+    "된",
+    "될",
+    "됨",
+    "됩",
+    "돼",
+    "됐",
+    "시키",
+    "시켜",
+    "시켰",
+    "시킨",
+    "시킬",
+    "인데",
+    "인지",
+    "인가",
     "이에요",
     "예요",
-    "용",
-    "들",
-    "들이",
-    "들을",
+    "이었",
+    "였",
+    "이라",
+    "이니",
+    "이면",
+    "이며",
+    "이고",
+    "이지",
+    "이죠",
+    "이야",
+    "입니",
+    "라고",
+    "라는",
+    "라서",
+    "라면",
+    "니까",
+    "지만",
+    "죠",
 ];
+
+/// Whether `text`, the rest of a word after a term, is something Korean
+/// attaches to a noun rather than part of a longer word.
+fn is_ending(text: &str) -> bool {
+    text.is_empty()
+        || VERB_STARTS.iter().any(|v| text.starts_with(v))
+        || is_particles(text, MAX_PARTICLES)
+}
+
+fn is_particles(text: &str, most: usize) -> bool {
+    most > 0
+        && PARTICLES.iter().any(|p| {
+            text.strip_prefix(p)
+                .is_some_and(|rest| rest.is_empty() || is_particles(rest, most - 1))
+        })
+}
 
 /// Splits a custom word entry into the term to write and the spellings to look
 /// for. An entry without spellings is just the term.
@@ -238,7 +269,7 @@ impl<'a> Spelling<'a> {
     }
 
     /// The form of `particle` that follows this spelling: "파이프라인을" but "레이트를".
-    fn particle(&self, particle: &'static str) -> &'static str {
+    fn particle<'t>(&self, particle: &'t str) -> &'t str {
         let Some(consonant) = self.final_consonant else {
             return particle;
         };
@@ -336,10 +367,12 @@ fn best_match(words: &[&str], spellings: &[Spelling], threshold: Option<f64>) ->
         let core = last.trim_end_matches(is_mark);
         let suffix = &last[core.len()..];
         let leading = letters(&words[..count - 1].concat());
-        for &particle in PARTICLES {
-            let Some(stem) = core.strip_suffix(particle).filter(|s| !s.is_empty()) else {
+        // Longest term first, so an equally close match keeps the shorter ending.
+        let ends = core.char_indices().map(|(at, c)| at + c.len_utf8()).rev();
+        for (stem, ending) in ends.map(|at| core.split_at(at)) {
+            if !is_ending(ending) {
                 continue;
-            };
+            }
             let candidate = [leading.as_slice(), &letters(stem)].concat();
             for spelling in spellings {
                 let Some(score) = spelling.score(&candidate, count, threshold) else {
@@ -348,8 +381,8 @@ fn best_match(words: &[&str], spellings: &[Spelling], threshold: Option<f64>) ->
                 if best.as_ref().is_none_or(|best| {
                     score < best.score || (score == best.score && count > best.words)
                 }) {
-                    let particle = spelling.particle(particle);
-                    let replacement = format!("{prefix}{}{particle}{suffix}", spelling.term);
+                    let ending = spelling.particle(ending);
+                    let replacement = format!("{prefix}{}{ending}{suffix}", spelling.term);
                     best = Some(Match {
                         score,
                         words: count,
@@ -393,6 +426,32 @@ mod tests {
         assert_eq!(fix("도커 이미지를 빌드", &words), "Docker 이미지를 빌드");
         assert_eq!(fix("다커 이미지를 빌드", &words), "Docker 이미지를 빌드");
         assert_eq!(fix("(다커를) 켰어요.", &words), "(Docker를) 켰어요.");
+    }
+
+    #[test]
+    fn endings_after_a_spelling_are_kept() {
+        let words = ["Docker = 도커", "push = 푸시", "log = 로그", "Jira = 지라"];
+        for (text, expected) in [
+            ("푸시했어요", "push했어요"),
+            ("푸시하고", "push하고"),
+            ("도커인데", "Docker인데"),
+            ("도커에서도", "Docker에서도"),
+            ("도커까지는요", "도커까지는요"),
+            ("도커입니다.", "Docker입니다."),
+        ] {
+            assert_eq!(fix(text, &words), expected);
+        }
+        // Longer words that only start like a spelling.
+        for text in ["로그인을", "푸시킨의", "의무를 지라고"] {
+            assert_eq!(fix(text, &words), text);
+        }
+    }
+
+    #[test]
+    fn repeated_particles_are_not_an_ending() {
+        // Took seconds when every way to split it was tried.
+        let text = format!("도커{}끝", "이나".repeat(100));
+        assert_eq!(fix(&text, &["Docker = 도커"]), text);
     }
 
     #[test]
