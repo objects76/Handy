@@ -19,6 +19,10 @@ const PARTICLES: &[&str] = &[
     "이나", "나", "이든", "든", "용", "들",
 ];
 
+/// Korean stacks no more than a few. The limit also bounds the work: "이나" reads
+/// as one particle or two, so a long repetition has countless splits.
+const MAX_PARTICLES: usize = 3;
+
 /// How 하다, 되다, 시키다 and 이다 begin when they follow a noun: 푸시했어요,
 /// 배포된, 도커인데. The conjugation after them is not checked. 인 and 일 alone
 /// are left out, or 로그인 would read as 로그 + 인.
@@ -70,14 +74,17 @@ const VERB_STARTS: &[&str] = &[
 /// Whether `text`, the rest of a word after a term, is something Korean
 /// attaches to a noun rather than part of a longer word.
 fn is_ending(text: &str) -> bool {
-    text.is_empty() || VERB_STARTS.iter().any(|v| text.starts_with(v)) || is_particles(text)
+    text.is_empty()
+        || VERB_STARTS.iter().any(|v| text.starts_with(v))
+        || is_particles(text, MAX_PARTICLES)
 }
 
-fn is_particles(text: &str) -> bool {
-    PARTICLES.iter().any(|p| {
-        text.strip_prefix(p)
-            .is_some_and(|rest| rest.is_empty() || is_particles(rest))
-    })
+fn is_particles(text: &str, most: usize) -> bool {
+    most > 0
+        && PARTICLES.iter().any(|p| {
+            text.strip_prefix(p)
+                .is_some_and(|rest| rest.is_empty() || is_particles(rest, most - 1))
+        })
 }
 
 /// Splits a custom word entry into the term to write and the spellings to look
@@ -438,6 +445,13 @@ mod tests {
         for text in ["로그인을", "푸시킨의", "의무를 지라고"] {
             assert_eq!(fix(text, &words), text);
         }
+    }
+
+    #[test]
+    fn repeated_particles_are_not_an_ending() {
+        // Took seconds when every way to split it was tried.
+        let text = format!("도커{}끝", "이나".repeat(100));
+        assert_eq!(fix(&text, &["Docker = 도커"]), text);
     }
 
     #[test]
