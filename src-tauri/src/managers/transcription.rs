@@ -1,7 +1,7 @@
 use crate::audio_toolkit::chunking;
 use crate::audio_toolkit::{
-    apply_custom_words, detect_output_language, normalize_transcription_output,
-    remove_filler_words, OutputLanguageEvidence,
+    apply_custom_words, apply_spellings, detect_output_language, normalize_transcription_output,
+    parse_custom_word, remove_filler_words, OutputLanguageEvidence,
 };
 use crate::chinese_script::{chinese_variety_for_text, convert_chinese_script};
 use crate::engine_supervisor::{
@@ -1611,15 +1611,23 @@ fn with_model_detected_language(
     }
 }
 
-/// Custom words for transcribe-cpp's `vocabulary` slot, in priority order.
+/// Custom words for transcribe-cpp's `vocabulary` slot, in priority order. Only
+/// the terms: the spellings listed with them are often mistakes to correct.
 /// Empty for models without Feature::Vocabulary, which would warn on every run
 /// and rely on fuzzy correction instead.
 fn vocabulary_for_model(supports_vocabulary: bool, custom_words: &[String]) -> Vec<String> {
     if supports_vocabulary {
-        custom_words.to_vec()
+        custom_word_terms(custom_words)
     } else {
         Vec::new()
     }
+}
+
+fn custom_word_terms(custom_words: &[String]) -> Vec<String> {
+    custom_words
+        .iter()
+        .map(|entry| parse_custom_word(entry).0.to_string())
+        .collect()
 }
 
 /// Whether `text` is the custom words read back instead of a transcript. A
@@ -1721,14 +1729,17 @@ fn post_process_transcription_text(
             None => raw,
         };
 
-        let corrected = if !settings.custom_words.is_empty() && !custom_words_already_prompted {
-            apply_custom_words(
-                &raw,
-                &settings.custom_words,
-                settings.word_correction_threshold,
-            )
-        } else {
+        // A model that was given the terms gets no fuzzy correction, but a
+        // spelling the user listed is still replaced.
+        let corrected = if settings.custom_words.is_empty() {
             raw
+        } else if custom_words_already_prompted {
+            apply_spellings(&raw, &settings.custom_words, None)
+        } else {
+            let threshold = settings.word_correction_threshold;
+            let terms = custom_word_terms(&settings.custom_words);
+            let corrected = apply_custom_words(&raw, &terms, threshold);
+            apply_spellings(&corrected, &settings.custom_words, Some(threshold))
         };
 
         let without_fillers = remove_filler_words(
@@ -2439,6 +2450,38 @@ mod tests {
             &supported,
         );
         assert_eq!(corrected, "i use Handy every day");
+    }
+
+    #[test]
+    fn listed_spellings_are_replaced_with_or_without_vocabulary() {
+        let settings = AppSettings {
+            selected_language: "ko".to_string(),
+            custom_words: vec!["Docker = 도커, 다커".to_string()],
+            ..Default::default()
+        };
+        assert_eq!(
+            vocabulary_for_model(true, &settings.custom_words),
+            ["Docker"]
+        );
+        for prompted in [true, false] {
+            let text = post_process_transcription_text(
+                "다커 이미지를 다시 빌드했습니다.".to_string(),
+                &settings,
+                prompted,
+                &OutputLanguageEvidence::UserSelected("ko".to_string()),
+                &languages(&["ko"]),
+            );
+            assert_eq!(text, "Docker 이미지를 다시 빌드했습니다.");
+        }
+        // The term itself still gets the ASCII correction.
+        let text = post_process_transcription_text(
+            "docer 이미지".to_string(),
+            &settings,
+            false,
+            &OutputLanguageEvidence::UserSelected("ko".to_string()),
+            &languages(&["ko"]),
+        );
+        assert_eq!(text, "Docker 이미지");
     }
 
     #[test]

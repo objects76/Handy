@@ -12,6 +12,9 @@ interface CustomWordsProps {
   grouped?: boolean;
 }
 
+// Room for a term and a few spellings: "Docker = 도커, 다커".
+const MAX_LENGTH = 100;
+
 const normalizeCustomWord = (word: string) =>
   word
     .replace(/[<>"']/g, "")
@@ -27,7 +30,7 @@ export const CustomWords: React.FC<CustomWordsProps> = React.memo(
     const normalizedWord = normalizeCustomWord(newWord);
 
     const handleAddWord = () => {
-      if (normalizedWord && normalizedWord.length <= 50) {
+      if (normalizedWord && normalizedWord.length <= MAX_LENGTH) {
         if (customWords.includes(normalizedWord)) {
           notify({
             title: t("settings.advanced.customWords.duplicate", {
@@ -79,7 +82,7 @@ export const CustomWords: React.FC<CustomWordsProps> = React.memo(
               onClick={handleAddWord}
               disabled={
                 !normalizedWord ||
-                normalizedWord.length > 50 ||
+                normalizedWord.length > MAX_LENGTH ||
                 isUpdating("custom_words")
               }
               variant="primary"

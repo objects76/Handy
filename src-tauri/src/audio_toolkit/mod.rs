@@ -3,6 +3,7 @@ pub mod chunking;
 pub mod constants;
 pub(crate) mod cpu_engine;
 pub mod lang_id;
+pub mod spelling_match;
 pub mod text;
 pub mod utils;
 pub mod vad;
@@ -12,6 +13,7 @@ pub use audio::{
     CaptureSink, CaptureVad, VadPolicy,
 };
 pub use lang_id::detect_output_language;
+pub use spelling_match::{apply_spellings, parse_custom_word};
 pub use text::{
     apply_custom_words, normalize_transcription_output, remove_filler_words, OutputLanguageEvidence,
 };

@@ -586,7 +586,7 @@
       },
       "customWords": {
         "title": "Custom Words",
-        "description": "Help supported models recognize names and specialized terms. Fuzzy correction is currently limited to words using A–Z and numbers.",
+        "description": "Help supported models recognize names and specialized terms. Other models get similar English words corrected afterwards. To correct how a term comes out in Korean, list the spellings after it: Docker = 도커, 다커. Short ones need an exact match; longer ones also match near misses.",
         "placeholder": "Add a word",
         "add": "Add",
         "remove": "Remove {{word}}",
