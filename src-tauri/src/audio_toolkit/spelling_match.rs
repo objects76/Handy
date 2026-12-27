@@ -283,10 +283,18 @@ pub fn apply_spellings(text: &str, custom_words: &[String], threshold: Option<f6
     let mut result = Vec::new();
     let mut i = 0;
     while i < words.len() {
-        match best_match(&words[i..], &spellings, threshold) {
-            Some((used, replacement)) => {
-                result.push(replacement);
-                i += used;
+        // A near miss can take in the word in front of a term ("그 파이프라인").
+        // Leave that word alone when a closer match starts right after it.
+        let found = best_match(&words[i..], &spellings, threshold).filter(|found| {
+            (i + 1..i + found.words).all(|next| {
+                best_match(&words[next..], &spellings, threshold)
+                    .is_none_or(|later| later.score >= found.score)
+            })
+        });
+        match found {
+            Some(found) => {
+                result.push(found.replacement);
+                i += found.words;
             }
             None => {
                 result.push(words[i].to_string());
@@ -297,19 +305,23 @@ pub fn apply_spellings(text: &str, custom_words: &[String], threshold: Option<f6
     result.join(" ")
 }
 
-/// The closest spelling at the start of `words`: how many words it takes up and
-/// what to write instead, with punctuation and particle kept.
-fn best_match(
-    words: &[&str],
-    spellings: &[Spelling],
-    threshold: Option<f64>,
-) -> Option<(usize, String)> {
+struct Match {
+    score: f64,
+    /// How many words it takes up.
+    words: usize,
+    /// What to write instead, with punctuation and particle kept.
+    replacement: String,
+}
+
+/// The closest spelling at the start of `words`. Of equally close ones the
+/// longest wins, so "배치 사이즈" isn't read as "배치".
+fn best_match(words: &[&str], spellings: &[Spelling], threshold: Option<f64>) -> Option<Match> {
     let is_mark = |c: char| !c.is_alphanumeric();
     let longest = spellings.iter().map(|s| s.words + 1).max().unwrap_or(1);
     let first = words[0].trim_start_matches(is_mark);
     let prefix = &words[0][..words[0].len() - first.len()];
 
-    let mut best: Option<(f64, usize, String)> = None;
+    let mut best: Option<Match> = None;
     for count in 1..=longest.min(words.len()) {
         // Don't join words across punctuation.
         if count > 1
@@ -330,15 +342,21 @@ fn best_match(
                 let Some(score) = spelling.score(&candidate, count, threshold) else {
                     continue;
                 };
-                if best.as_ref().is_none_or(|(lowest, ..)| score < *lowest) {
+                if best.as_ref().is_none_or(|best| {
+                    score < best.score || (score == best.score && count > best.words)
+                }) {
                     let particle = spelling.particle(particle);
                     let replacement = format!("{prefix}{}{particle}{suffix}", spelling.term);
-                    best = Some((score, count, replacement));
+                    best = Some(Match {
+                        score,
+                        words: count,
+                        replacement,
+                    });
                 }
             }
         }
     }
-    best.map(|(_, count, replacement)| (count, replacement))
+    best
 }
 
 #[cfg(test)]
@@ -405,6 +423,27 @@ mod tests {
             "pipeline을 고쳤다"
         );
         assert_eq!(fix("러닝, 레이트", &words), "러닝, 레이트");
+    }
+
+    #[test]
+    fn neighbouring_words_are_kept() {
+        let words = ["pipeline = 파이프라인", "learning rate = 러닝 레이트"];
+        assert_eq!(
+            fix("그 파이프라인을 고쳤다", &words),
+            "그 pipeline을 고쳤다"
+        );
+        assert_eq!(
+            fix("이 러닝 레이스를 낮춰", &words),
+            "이 learning rate를 낮춰"
+        );
+        assert_eq!(fix("파이프라인 더 줘", &words), "pipeline 더 줘");
+    }
+
+    #[test]
+    fn the_longer_of_two_exact_matches_wins() {
+        let words = ["batch = 배치", "batch size = 배치 사이즈"];
+        assert_eq!(fix("배치 사이즈를 줄여", &words), "batch size를 줄여");
+        assert_eq!(fix("배치를 줄여", &words), "batch를 줄여");
     }
 
     #[test]
