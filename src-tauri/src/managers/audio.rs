@@ -10,6 +10,7 @@ use crate::audio_toolkit::{
 use crate::helpers::clamshell;
 use crate::managers::transcription::StreamRouter;
 use crate::notices::NoticeCode;
+use crate::own_voice;
 use crate::settings::{get_settings, write_settings, AppSettings, VadBackend};
 use crate::utils;
 use handy_recorder::{Channels, EndReason, ErrorKind, Recorder, RecorderConfig, StartError};
@@ -479,6 +480,11 @@ fn create_capture_vad(
 ) -> Result<CaptureVad, anyhow::Error> {
     let smoothed_vad = create_smoothed_detector(backend, app_handle)?;
     let frame_samples = smoothed_vad.frame_samples();
+    let detector: Box<dyn VoiceActivityDetector> = if get_settings(app_handle).own_voice_only {
+        Box::new(own_voice::filter(app_handle, Box::new(smoothed_vad))?)
+    } else {
+        Box::new(smoothed_vad)
+    };
     let offline_hangover_frames = frames_for_duration_ms(VAD_OFFLINE_HANGOVER_MS, frame_samples);
     let streaming_hangover_frames =
         frames_for_duration_ms(VAD_STREAMING_HANGOVER_MS, frame_samples);
@@ -489,7 +495,7 @@ fn create_capture_vad(
     );
 
     Ok(CaptureVad::new(
-        Box::new(smoothed_vad),
+        detector,
         offline_hangover_frames,
         streaming_hangover_frames,
     ))
@@ -626,6 +632,8 @@ pub struct AudioRecordingManager {
     kept_audio: Arc<Mutex<Option<KeptAudio>>>,
     /// The last recording was all-zero samples, not just audio without speech.
     last_input_silent: Arc<AtomicBool>,
+    /// People talked during the last recording, but not the registered voice.
+    last_only_other_voices: Arc<AtomicBool>,
 }
 
 impl AudioRecordingManager {
@@ -669,6 +677,7 @@ impl AudioRecordingManager {
             cached_device: Arc::new(Mutex::new(None)),
             kept_audio: Arc::new(Mutex::new(None)),
             last_input_silent: Arc::new(AtomicBool::new(false)),
+            last_only_other_voices: Arc::new(AtomicBool::new(false)),
         };
 
         // Always-on?  Open immediately.
@@ -1093,6 +1102,8 @@ impl AudioRecordingManager {
                 self.return_vad(captured.vad);
                 self.last_input_silent
                     .store(captured.input_silent, Ordering::Release);
+                self.last_only_other_voices
+                    .store(captured.only_other_voices, Ordering::Release);
                 captured.samples
             }
             Err(e) => {
@@ -1267,6 +1278,20 @@ impl AudioRecordingManager {
         Ok(())
     }
 
+    /// Rebuilds the detector after the registered voice, or whether it is used,
+    /// changed. The frame size stays, so an open microphone is unaffected.
+    pub fn refresh_vad(&self) -> Result<(), anyhow::Error> {
+        let state = self.state.lock().unwrap();
+        if !matches!(*state, RecordingState::Idle) {
+            return Err(anyhow::anyhow!("Cannot change this while recording"));
+        }
+        let backend = get_settings(&self.app_handle).vad_backend;
+        let replacement = create_capture_vad(backend, &self.app_handle)?;
+        *self.vad.lock().unwrap() = VadSlot::Idle(replacement);
+        drop(state);
+        Ok(())
+    }
+
     pub fn update_selected_device(&self) -> Result<(), anyhow::Error> {
         // Device settings changed; re-enumerate the device and restart capture.
         self.invalidate_device_cache();
@@ -1354,6 +1379,12 @@ impl AudioRecordingManager {
     /// Whether the last stopped recording's device sent only digital silence.
     pub fn last_input_silent(&self) -> bool {
         self.last_input_silent.load(Ordering::Acquire)
+    }
+
+    /// Whether the last stopped recording had speech, but none by the
+    /// registered voice.
+    pub fn last_only_other_voices(&self) -> bool {
+        self.last_only_other_voices.load(Ordering::Acquire)
     }
 
     pub fn was_cancelled_since(&self, generation: u64) -> bool {

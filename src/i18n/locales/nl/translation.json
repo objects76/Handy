@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "Stoppen na een verzoek",
         "description": "Bij typen tijdens pauzes stopt de opname ook als wat je hebt gezegd eindigt met een vraag of verzoek. Vragen worden in elke taal herkend aan het vraagteken en in het Koreaans ook aan het einde van de zin. Na elke andere zin blijft Handy luisteren."
+      },
+      "ownVoice": {
+        "title": "Alleen mijn stem",
+        "description": "Typt wat jij zegt en laat anderen die bij de microfoon praten weg. Registreer eerst je stem. Mensen die tegelijk met jou praten kunnen niet worden gescheiden en heel korte woorden kunnen ontbreken.",
+        "register": "Stem registreren",
+        "registerAgain": "Opnieuw registreren",
+        "remove": "Geregistreerde stem verwijderen",
+        "preparing": "Voorbereiden (eerste keer 28 MB downloaden)…",
+        "speak": "Praat 20 seconden achter elkaar met je gewone stem, op een rustige plek. Het maakt niet uit wat je zegt.",
+        "tooShort": "Er was te weinig spraak te horen. Probeer het opnieuw en blijf praten tot de balk vol is.",
+        "failed": "Stem niet geregistreerd"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "Er is geen audio-invoerapparaat gedetecteerd. Sluit een microfoon of headset aan en probeer het opnieuw.",
     "microphoneSilentTitle": "Microfoon is stil",
     "microphoneSilent": "Je microfoon stuurde alleen stilte. Controleer of hij niet gedempt is, of kies een andere microfoon via Instellingen.",
+    "onlyOtherVoicesTitle": "Je stem was niet te horen",
+    "onlyOtherVoices": "Er waren alleen andere stemmen te horen, dus er is niets getypt. Was jij het wel, registreer je stem dan opnieuw via Instellingen → Algemeen.",
     "recordingFailedTitle": "Opname starten mislukt",
     "modelLoadFailed": "Handy kon dit model niet laden. Probeer het opnieuw of kies een ander model.",
     "modelLoadFailedTitle": "Model laden mislukt",

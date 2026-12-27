@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "Acaba després d'una petició",
         "description": "Amb l'escriptura a les pauses, l'enregistrament també acaba quan el que heu dit acaba en una pregunta o una petició. Les preguntes es reconeixen pel signe d'interrogació en qualsevol idioma i, en coreà, també pel final de la frase. Després de qualsevol altra frase, Handy continua escoltant."
+      },
+      "ownVoice": {
+        "title": "Només la meva veu",
+        "description": "Escriu el que dius i omet altres persones que parlen a prop del micròfon. Primer registra la teva veu. No pot separar qui parla alhora que tu, i poden faltar paraules molt curtes.",
+        "register": "Registra la veu",
+        "registerAgain": "Torna a registrar",
+        "remove": "Elimina la veu registrada",
+        "preparing": "S'està preparant (baixada de 28 MB el primer cop)…",
+        "speak": "Parla sense parar durant 20 segons amb la teva veu habitual, en un lloc tranquil. Digues el que vulguis.",
+        "tooShort": "No s'ha sentit prou veu. Torna-ho a provar i parla fins que la barra s'ompli.",
+        "failed": "Veu no registrada"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "No s'ha detectat cap dispositiu d'entrada d'àudio. Connecteu un micròfon o uns auriculars amb micròfon i torneu-ho a provar.",
     "microphoneSilentTitle": "El micròfon està en silenci",
     "microphoneSilent": "El micròfon només ha enviat silenci. Comprova que no estigui silenciat o tria un altre micròfon a Configuració.",
+    "onlyOtherVoicesTitle": "No s'ha sentit la teva veu",
+    "onlyOtherVoices": "Només s'han sentit altres veus, així que no s'ha escrit res. Si eres tu, torna a registrar la veu a Configuració → General.",
     "recordingFailedTitle": "No s'ha pogut iniciar l'enregistrament",
     "modelLoadFailed": "Handy no ha pogut carregar aquest model. Torna-ho a provar o tria'n un altre.",
     "modelLoadFailedTitle": "No s'ha pogut carregar el model",

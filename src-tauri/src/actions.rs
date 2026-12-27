@@ -83,14 +83,22 @@ fn empty_outcome(input_silent: bool, parts_typed: bool) -> TranscriptionOutcome 
 
 /// Ends a dictation that has nothing to type. A microphone that sent only
 /// digital silence (muted, or the wrong default device) gets a notice, so it
-/// doesn't look like the model missed the speech (#1899).
+/// doesn't look like the model missed the speech (#1899). So does speech that
+/// was left out because it wasn't the registered voice.
 fn finish_without_text(
     app: &AppHandle,
     outcome: TranscriptionOutcome,
+    only_other_voices: bool,
     sample_count: usize,
     stop_time: Instant,
 ) {
-    if outcome == TranscriptionOutcome::Silent {
+    if only_other_voices {
+        warn!("Only voices other than the registered one were heard");
+        notices::raise(
+            app,
+            Notice::new(NoticeCode::OnlyOtherVoices, NoticeSource::Dictation),
+        );
+    } else if outcome == TranscriptionOutcome::Silent {
         warn!("The microphone sent only digital silence; nothing was transcribed");
         notices::raise(
             app,
@@ -584,7 +592,8 @@ impl ShortcutAction for TranscribeAction {
             .as_ref()
             .map(|m| m.supports_streaming)
             .unwrap_or(false);
-        let vad_policy = if !settings.vad_enabled {
+        // Telling voices apart needs VAD, so that setting counts as on.
+        let vad_policy = if !settings.vad_enabled && !settings.own_voice_only {
             VadPolicy::Disabled
         } else if model_supports_streaming {
             VadPolicy::Streaming
@@ -773,6 +782,7 @@ impl ShortcutAction for TranscribeAction {
                 // Read now: by the time transcribing ends, another take may
                 // have replaced it.
                 let input_silent = rm.last_input_silent();
+                let only_other_voices = rm.last_only_other_voices();
                 // The microphone is off by now; parts typed at a pause may
                 // still be on their way.
                 turn.wait().await;
@@ -798,6 +808,7 @@ impl ShortcutAction for TranscribeAction {
                     finish_without_text(
                         &ah,
                         empty_outcome(input_silent, turn.follows_text()),
+                        only_other_voices,
                         0,
                         stop_time,
                     );
@@ -919,6 +930,7 @@ impl ShortcutAction for TranscribeAction {
                                 finish_without_text(
                                     &ah,
                                     empty_outcome(input_silent, turn.follows_text()),
+                                    false,
                                     sample_count,
                                     stop_time,
                                 );

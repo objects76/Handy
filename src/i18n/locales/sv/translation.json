@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "Avsluta efter en begäran",
         "description": "När text skrivs vid pauser avslutas inspelningen också när det du har sagt slutar med en fråga eller en begäran. Frågor känns igen på frågetecknet på alla språk och på koreanska även på hur meningen slutar. Efter andra meningar fortsätter Handy lyssna."
+      },
+      "ownVoice": {
+        "title": "Bara min röst",
+        "description": "Skriver det du säger och utelämnar andra som pratar nära mikrofonen. Registrera din röst först. Personer som pratar samtidigt som du kan inte skiljas åt, och mycket korta ord kan saknas.",
+        "register": "Registrera röst",
+        "registerAgain": "Registrera igen",
+        "remove": "Ta bort registrerad röst",
+        "preparing": "Förbereder (28 MB hämtas första gången)…",
+        "speak": "Prata utan uppehåll i 20 sekunder med din vanliga röst på en tyst plats. Säg vad som helst.",
+        "tooShort": "För lite tal hördes. Försök igen och prata tills stapeln är full.",
+        "failed": "Rösten registrerades inte"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "Ingen ljudenhet hittades. Anslut en mikrofon eller ett headset och försök igen.",
     "microphoneSilentTitle": "Mikrofonen är tyst",
     "microphoneSilent": "Mikrofonen skickade bara tystnad. Kontrollera att den inte är avstängd, eller välj en annan mikrofon under Inställningar.",
+    "onlyOtherVoicesTitle": "Din röst hördes inte",
+    "onlyOtherVoices": "Bara andra röster hördes, så inget skrevs. Om det var du, registrera din röst igen under Inställningar → Allmänt.",
     "recordingFailedTitle": "Inspelningen kunde inte starta",
     "modelLoadFailed": "Handy kunde inte läsa in den här modellen. Försök igen eller välj en annan.",
     "modelLoadFailedTitle": "Misslyckades med att ladda modell",

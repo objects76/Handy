@@ -20,6 +20,7 @@ mod managers;
 mod memory;
 mod notices;
 mod overlay;
+mod own_voice;
 mod paste_tx;
 pub mod portable;
 #[cfg(target_os = "linux")]
@@ -699,6 +700,11 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_hold_threshold_ms_setting,
             shortcut::change_type_on_pause_ms_setting,
             shortcut::change_end_on_request_setting,
+            own_voice::register_own_voice,
+            own_voice::cancel_own_voice_registration,
+            own_voice::is_own_voice_registered,
+            own_voice::delete_own_voice,
+            own_voice::change_own_voice_only_setting,
             shortcut::change_audio_feedback_setting,
             shortcut::change_audio_feedback_volume_setting,
             shortcut::change_sound_theme_setting,
@@ -838,6 +844,7 @@ pub fn run(cli_args: CliArgs) {
             transcription_coordinator::RecordingStateEvent,
             actions::TranscriptionCompleteEvent,
             notices::NoticesChanged,
+            own_voice::OwnVoiceProgress,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds

@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "Zakończ po prośbie",
         "description": "Przy wpisywaniu podczas pauz nagrywanie kończy się także wtedy, gdy wypowiedź kończy się pytaniem lub prośbą. Pytania są rozpoznawane po znaku zapytania w każdym języku, a po koreańsku także po końcówce zdania. Po każdym innym zdaniu Handy słucha dalej."
+      },
+      "ownVoice": {
+        "title": "Tylko mój głos",
+        "description": "Wpisuje to, co mówisz, i pomija inne osoby mówiące w pobliżu mikrofonu. Najpierw zarejestruj swój głos. Nie rozdziela osób mówiących jednocześnie z Tobą, a bardzo krótkie słowa mogą zostać pominięte.",
+        "register": "Zarejestruj głos",
+        "registerAgain": "Zarejestruj ponownie",
+        "remove": "Usuń zarejestrowany głos",
+        "preparing": "Przygotowywanie (za pierwszym razem pobieranie 28 MB)…",
+        "speak": "Mów bez przerwy przez 20 sekund swoim zwykłym głosem w cichym miejscu. Treść jest dowolna.",
+        "tooShort": "Usłyszano za mało mowy. Spróbuj ponownie i mów, aż pasek się wypełni.",
+        "failed": "Głos niezarejestrowany"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "Nie wykryto żadnego urządzenia wejściowego audio. Podłącz mikrofon lub słuchawki i spróbuj ponownie.",
     "microphoneSilentTitle": "Mikrofon milczy",
     "microphoneSilent": "Mikrofon przesyła tylko ciszę. Sprawdź, czy nie jest wyciszony, lub wybierz inny mikrofon w Ustawieniach.",
+    "onlyOtherVoicesTitle": "Nie usłyszano Twojego głosu",
+    "onlyOtherVoices": "Słychać było tylko inne głosy, więc nic nie wpisano. Jeśli to Ty mówisz, zarejestruj głos ponownie w Ustawienia → Ogólne.",
     "recordingFailedTitle": "Nie udało się rozpocząć nagrywania",
     "modelLoadFailed": "Handy nie mógł załadować tego modelu. Spróbuj ponownie lub wybierz inny.",
     "modelLoadFailedTitle": "Nie udało się załadować modelu",

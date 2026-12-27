@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "İstekten sonra bitir",
         "description": "Duraklamalarda yazarken, söyledikleriniz bir soru veya istekle bittiğinde kayıt da sona erer. Sorular her dilde soru işaretinden, Korecede ayrıca cümlenin sonundan anlaşılır. Diğer cümlelerden sonra Handy dinlemeyi sürdürür."
+      },
+      "ownVoice": {
+        "title": "Yalnızca Benim Sesim",
+        "description": "Sizin söylediklerinizi yazar, mikrofonun yakınında konuşan diğer kişileri atlar. Önce sesinizi kaydedin. Sizinle aynı anda konuşanları ayıramaz ve çok kısa sözcükler atlanabilir.",
+        "register": "Sesi Kaydet",
+        "registerAgain": "Yeniden Kaydet",
+        "remove": "Kayıtlı Sesi Sil",
+        "preparing": "Hazırlanıyor (ilk seferde 28 MB indirilir)…",
+        "speak": "Sessiz bir yerde, her zamanki sesinizle 20 saniye boyunca durmadan konuşun. Ne söylediğiniz önemli değil.",
+        "tooShort": "Yeterince konuşma duyulmadı. Yeniden deneyin ve çubuk dolana kadar konuşun.",
+        "failed": "Ses Kaydedilemedi"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "Ses giriş aygıtı algılanamadı. Lütfen bir mikrofon veya kulaklık bağlayın ve tekrar deneyin.",
     "microphoneSilentTitle": "Mikrofon sessiz",
     "microphoneSilent": "Mikrofonunuz yalnızca sessizlik gönderdi. Sesinin kapalı olmadığını kontrol edin veya Ayarlar'dan başka bir mikrofon seçin.",
+    "onlyOtherVoicesTitle": "Sesiniz Duyulmadı",
+    "onlyOtherVoices": "Yalnızca başka sesler duyulduğu için hiçbir şey yazılmadı. Konuşan sizseniz Ayarlar → Genel bölümünden sesinizi yeniden kaydedin.",
     "recordingFailedTitle": "Kayıt başlatılamadı",
     "modelLoadFailed": "Handy bu modeli yükleyemedi. Yeniden deneyin veya başka bir model seçin.",
     "modelLoadFailedTitle": "Model yüklenemedi",

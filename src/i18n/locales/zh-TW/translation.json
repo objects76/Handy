@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "提問或請求後結束",
         "description": "使用停頓時輸入時，如果您說的話以提問或請求結尾，錄音也會結束。任何語言都透過問號辨識提問，韓語還會根據句尾判斷。說完其他句子後，Handy 會繼續聆聽。"
+      },
+      "ownVoice": {
+        "title": "僅輸入我的聲音",
+        "description": "只輸入您說的話，忽略麥克風附近其他人的聲音。請先註冊您的聲音。無法分離與您同時說話的人，很短的詞可能會漏掉。",
+        "register": "註冊聲音",
+        "registerAgain": "重新註冊",
+        "remove": "刪除已註冊的聲音",
+        "preparing": "正在準備（首次需下載 28 MB）…",
+        "speak": "請在安靜的地方用平常的聲音連續說 20 秒，內容不限。",
+        "tooShort": "聽到的語音不足。請重試，並一直說到進度條填滿。",
+        "failed": "聲音未註冊"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "未偵測到音訊輸入裝置。請連接麥克風或耳機後重試。",
     "microphoneSilentTitle": "麥克風沒有聲音",
     "microphoneSilent": "麥克風只傳來靜音。請檢查是否已靜音，或在 設定 中選擇其他麥克風。",
+    "onlyOtherVoicesTitle": "未聽到您的聲音",
+    "onlyOtherVoices": "只聽到其他人的聲音，因此沒有輸入任何內容。如果是您在說話，請在設定 → 一般中重新註冊聲音。",
     "recordingFailedTitle": "錄音啟動失敗",
     "modelLoadFailed": "Handy 無法載入此模型。請再試一次或選擇其他模型。",
     "modelLoadFailedTitle": "載入模型失敗",

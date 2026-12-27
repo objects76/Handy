@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "Befejezés kérés után",
         "description": "Szünetekben való beírásnál a felvétel akkor is véget ér, ha az elmondottak kérdéssel vagy kéréssel zárulnak. A kérdéseket minden nyelven a kérdőjelről, koreaiul a mondat végéről is felismeri. Más mondat után a Handy tovább figyel."
+      },
+      "ownVoice": {
+        "title": "Csak az én hangom",
+        "description": "Csak azt írja be, amit te mondasz, és kihagyja a mikrofon közelében beszélő többi embert. Először regisztráld a hangodat. A veled egyszerre beszélőket nem tudja szétválasztani, és a nagyon rövid szavak kimaradhatnak.",
+        "register": "Hang regisztrálása",
+        "registerAgain": "Újraregisztrálás",
+        "remove": "Regisztrált hang törlése",
+        "preparing": "Előkészítés (első alkalommal 28 MB letöltés)…",
+        "speak": "Beszélj 20 másodpercig folyamatosan, a szokásos hangodon, csendes helyen. Bármit mondhatsz.",
+        "tooShort": "Túl kevés beszéd hallatszott. Próbáld újra, és beszélj, amíg a sáv megtelik.",
+        "failed": "A hang nincs regisztrálva"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "Nem található hangbemeneti eszköz. Csatlakoztass mikrofont vagy headsetet, és próbáld újra.",
     "microphoneSilentTitle": "A mikrofon néma",
     "microphoneSilent": "A mikrofonod csak csendet küldött. Ellenőrizd, hogy nincs-e némítva, vagy válassz másik mikrofont a Beállításokban.",
+    "onlyOtherVoicesTitle": "A hangod nem hallatszott",
+    "onlyOtherVoices": "Csak más hangok hallatszottak, ezért semmi sem lett beírva. Ha te beszéltél, regisztráld újra a hangodat a Beállítások → Általános részben.",
     "recordingFailedTitle": "A felvétel indítása sikertelen",
     "modelLoadFailed": "A Handy nem tudta betölteni ezt a modellt. Próbáld újra, vagy válassz másikat.",
     "modelLoadFailedTitle": "A modell betöltése sikertelen",

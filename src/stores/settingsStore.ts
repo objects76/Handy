@@ -112,6 +112,14 @@ const settingUpdaters: {
     commands.changeHoldThresholdMsSetting(value as number),
   type_on_pause_ms: (value) =>
     commands.changeTypeOnPauseMsSetting(value as number),
+  own_voice_only: async (value) => {
+    const result = await commands.changeOwnVoiceOnlySetting(value as boolean);
+    if (result.status === "error") {
+      // Refused while recording; the throw rolls the switch back.
+      notify({ title: result.error });
+      throw new Error(result.error);
+    }
+  },
   end_on_request: (value) =>
     commands.changeEndOnRequestSetting(value as boolean),
   selected_microphone: (value) =>

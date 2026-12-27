@@ -399,6 +399,17 @@
       "endOnRequest": {
         "title": "Terminar tras una petición",
         "description": "Al escribir en las pausas, la grabación también termina cuando lo que has dicho acaba en una pregunta o una petición. Las preguntas se reconocen por el signo de interrogación en cualquier idioma y, en coreano, también por el final de la frase. Tras cualquier otra frase, Handy sigue escuchando."
+      },
+      "ownVoice": {
+        "title": "Solo mi voz",
+        "description": "Escribe lo que dices y omite a otras personas que hablan cerca del micrófono. Registra primero tu voz. No puede separar a quienes hablan al mismo tiempo que tú, y pueden faltar palabras muy cortas.",
+        "register": "Registrar voz",
+        "registerAgain": "Registrar de nuevo",
+        "remove": "Eliminar la voz registrada",
+        "preparing": "Preparando (descarga de 28 MB la primera vez)…",
+        "speak": "Habla sin parar durante 20 segundos con tu voz habitual, en un lugar tranquilo. Di lo que quieras.",
+        "tooShort": "No se oyó suficiente voz. Inténtalo de nuevo y habla hasta que se llene la barra.",
+        "failed": "Voz no registrada"
       }
     },
     "models": {
@@ -954,6 +965,8 @@
     "noInputDevice": "No se detectó ningún dispositivo de entrada de audio. Conecta un micrófono o auriculares e inténtalo de nuevo.",
     "microphoneSilentTitle": "El micrófono está en silencio",
     "microphoneSilent": "Tu micrófono solo envió silencio. Comprueba que no esté silenciado o elige otro micrófono en Configuración.",
+    "onlyOtherVoicesTitle": "No se oyó tu voz",
+    "onlyOtherVoices": "Solo se oyeron otras voces, así que no se escribió nada. Si eras tú, registra tu voz de nuevo en Ajustes → General.",
     "recordingFailedTitle": "Error al iniciar la grabación",
     "modelLoadFailed": "Handy no pudo cargar este modelo. Inténtalo de nuevo o elige otro.",
     "modelLoadFailedTitle": "Error al cargar el modelo",
