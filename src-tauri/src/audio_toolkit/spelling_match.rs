@@ -1,0 +1,472 @@
+//! Custom words as they come out in Hangul.
+//!
+//! Korean speech recognition writes English terms the way they sound, often
+//! slightly wrong: "Docker" comes back as "도커" or "다커". The fuzzy matcher in
+//! [`super::text`] compares ASCII spellings and can't reach those, so a custom
+//! word can list the spellings to look for: `Docker = 도커, 다커`.
+//!
+//! Hangul is compared letter by letter (jamo) with similar sounds costing less.
+//! Short spellings sit one letter away from everyday words, so those are
+//! replaced only on an exact match.
+
+/// A spelling with fewer letters than this is replaced only on an exact match.
+const MIN_FUZZY_LETTERS: usize = 8;
+
+/// Endings a Korean word can carry after the term, tried in this order.
+const PARTICLES: &[&str] = &[
+    "",
+    "을",
+    "를",
+    "이",
+    "가",
+    "은",
+    "는",
+    "과",
+    "와",
+    "으로",
+    "로",
+    "에",
+    "에서",
+    "에는",
+    "에서는",
+    "의",
+    "도",
+    "만",
+    "부터",
+    "까지",
+    "보다",
+    "처럼",
+    "이랑",
+    "랑",
+    "하고",
+    "이나",
+    "나",
+    "이라",
+    "라",
+    "으로는",
+    "로는",
+    "이고",
+    "고",
+    "입니다",
+    "이에요",
+    "예요",
+    "용",
+    "들",
+    "들이",
+    "들을",
+];
+
+/// Splits a custom word entry into the term to write and the spellings to look
+/// for. An entry without spellings is just the term.
+pub fn parse_custom_word(entry: &str) -> (&str, Vec<&str>) {
+    if let Some((term, spellings)) = entry.split_once('=') {
+        let term = term.trim();
+        let spellings: Vec<&str> = spellings
+            .split(',')
+            .map(str::trim)
+            .filter(|spelling| spelling.chars().any(char::is_alphanumeric))
+            .collect();
+        if !term.is_empty() && !spellings.is_empty() {
+            return (term, spellings);
+        }
+    }
+    (entry, Vec::new())
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Letter {
+    Initial(u8),
+    Vowel(u8),
+    Final(u8),
+    Other(char),
+}
+
+const SILENT_INITIAL: Letter = Letter::Initial(11);
+const FINAL_S: Letter = Letter::Final(19);
+
+fn is_hangul_syllable(c: char) -> bool {
+    ('가'..='힣').contains(&c)
+}
+
+/// The letters of `text`, ignoring case, spaces and punctuation.
+fn letters(text: &str) -> Vec<Letter> {
+    let mut result = Vec::new();
+    for c in text.chars().filter(|c| c.is_alphanumeric()) {
+        if is_hangul_syllable(c) {
+            let index = c as u32 - '가' as u32;
+            result.push(Letter::Initial((index / 588) as u8));
+            result.push(Letter::Vowel((index % 588 / 28) as u8));
+            if !index.is_multiple_of(28) {
+                result.push(Letter::Final((index % 28) as u8));
+            }
+        } else {
+            result.extend(c.to_lowercase().map(Letter::Other));
+        }
+    }
+    result
+}
+
+/// Groups consonants that are easily heard as each other, whether they open or
+/// close the syllable: ㄱ ㄷ ㅂ ㅅ/ㅈ ㄴ/ㅁ/ㅇ ㄹ ㅎ.
+fn consonant_group(letter: Letter) -> Option<u8> {
+    let group = match letter {
+        Letter::Initial(0 | 1 | 15) | Letter::Final(1..=3 | 24) => 1,
+        Letter::Initial(3 | 4 | 16) | Letter::Final(7 | 25) => 2,
+        Letter::Initial(7 | 8 | 17) | Letter::Final(17 | 18 | 26) => 3,
+        Letter::Initial(9 | 10 | 12..=14) | Letter::Final(19 | 20 | 22 | 23) => 4,
+        Letter::Initial(2 | 6) | Letter::Final(4 | 16 | 21) => 5,
+        Letter::Initial(5) | Letter::Final(8) => 6,
+        Letter::Initial(18) | Letter::Final(27) => 7,
+        _ => return None,
+    };
+    Some(group)
+}
+
+/// Vowels that sound the same to most speakers: ㅐ/ㅔ, ㅒ/ㅖ, ㅙ/ㅚ/ㅞ.
+const SAME_VOWELS: &[&[u8]] = &[&[1, 5], &[3, 7], &[10, 11, 15]];
+
+/// Vowel pairs that are close: ㅗㅜ ㅗㅓ ㅓㅏ ㅓㅡ ㅜㅡ ㅡㅣ ㅏㅐ ㅣㅔ ㅢㅣ ㅏㅑ ㅓㅕ ㅗㅛ ㅜㅠ ㅐㅒ ㅔㅖ.
+const CLOSE_VOWELS: &[&[u8]] = &[
+    &[8, 13],
+    &[8, 4],
+    &[4, 0],
+    &[4, 18],
+    &[13, 18],
+    &[18, 20],
+    &[0, 1],
+    &[20, 5],
+    &[19, 20],
+    &[0, 2],
+    &[4, 6],
+    &[8, 12],
+    &[13, 17],
+    &[1, 3],
+    &[5, 7],
+];
+
+fn substitution_cost(a: Letter, b: Letter) -> f64 {
+    if a == b {
+        return 0.0;
+    }
+    if let (Letter::Vowel(a), Letter::Vowel(b)) = (a, b) {
+        let paired = |groups: &[&[u8]]| groups.iter().any(|g| g.contains(&a) && g.contains(&b));
+        return if paired(SAME_VOWELS) {
+            0.1
+        } else if paired(CLOSE_VOWELS) {
+            0.4
+        } else {
+            0.7
+        };
+    }
+    match (consonant_group(a), consonant_group(b)) {
+        (Some(a), Some(b)) if a == b => 0.4,
+        _ => 1.0,
+    }
+}
+
+/// An initial ㅇ is silent, and a final ㅅ comes and goes in loanwords
+/// ("레잇" / "레이트").
+fn gap_cost(letter: Letter) -> f64 {
+    if letter == SILENT_INITIAL || letter == FINAL_S {
+        0.5
+    } else {
+        1.0
+    }
+}
+
+/// Weighted edit distance divided by the longer length.
+fn distance(a: &[Letter], b: &[Letter]) -> f64 {
+    let mut row = vec![0.0; b.len() + 1];
+    for (j, &y) in b.iter().enumerate() {
+        row[j + 1] = row[j] + gap_cost(y);
+    }
+    for &x in a {
+        let mut diagonal = row[0];
+        row[0] += gap_cost(x);
+        for (j, &y) in b.iter().enumerate() {
+            let cost = (diagonal + substitution_cost(x, y))
+                .min(row[j + 1] + gap_cost(x))
+                .min(row[j] + gap_cost(y));
+            diagonal = std::mem::replace(&mut row[j + 1], cost);
+        }
+    }
+    row[b.len()] / a.len().max(b.len()).max(1) as f64
+}
+
+struct Spelling<'a> {
+    term: &'a str,
+    letters: Vec<Letter>,
+    words: usize,
+    /// The final consonant it ends in (0 for none), or `None` when it doesn't
+    /// end in Hangul. Decides which form of a particle follows.
+    final_consonant: Option<u32>,
+}
+
+impl<'a> Spelling<'a> {
+    fn new(term: &'a str, spelling: &str) -> Self {
+        Self {
+            term,
+            letters: letters(spelling),
+            words: spelling.split_whitespace().count(),
+            final_consonant: spelling
+                .chars()
+                .last()
+                .filter(|&c| is_hangul_syllable(c))
+                .map(|c| (c as u32 - '가' as u32) % 28),
+        }
+    }
+
+    /// How far `candidate`, written as `words` words, is from this spelling;
+    /// `None` when it isn't a match.
+    fn score(&self, candidate: &[Letter], words: usize, threshold: Option<f64>) -> Option<f64> {
+        // A long spelling may be split into one more word than it was listed with.
+        let fuzzy = self.letters.len() >= MIN_FUZZY_LETTERS;
+        if words > self.words + usize::from(fuzzy) {
+            return None;
+        }
+        if candidate == self.letters {
+            return Some(0.0);
+        }
+        let threshold = threshold.filter(|_| fuzzy)?;
+        // Each letter one side lacks costs at least half: skip the hopeless ones.
+        let (a, b) = (candidate.len(), self.letters.len());
+        if a.abs_diff(b) as f64 * 0.5 >= threshold * a.max(b) as f64 {
+            return None;
+        }
+        let score = distance(candidate, &self.letters);
+        (score < threshold).then_some(score)
+    }
+
+    /// The form of `particle` that follows this spelling: "파이프라인을" but "레이트를".
+    fn particle(&self, particle: &'static str) -> &'static str {
+        let Some(consonant) = self.final_consonant else {
+            return particle;
+        };
+        let (closed, open) = match particle {
+            "을" | "를" => ("을", "를"),
+            "이" | "가" => ("이", "가"),
+            "은" | "는" => ("은", "는"),
+            "과" | "와" => ("과", "와"),
+            // ㄹ takes 로 as an open syllable does.
+            "으로" | "로" if consonant == 8 => return "로",
+            "으로" | "로" => ("으로", "로"),
+            _ => return particle,
+        };
+        if consonant == 0 {
+            open
+        } else {
+            closed
+        }
+    }
+}
+
+/// Replaces the listed spellings of custom words, and near misses of longer
+/// ones, with the term. A term that is itself Hangul, such as a name, is looked
+/// for as it is written.
+///
+/// `threshold` is the highest score a near miss may have; `None` replaces exact
+/// matches only.
+pub fn apply_spellings(text: &str, custom_words: &[String], threshold: Option<f64>) -> String {
+    let mut spellings = Vec::new();
+    for entry in custom_words {
+        let (term, listed) = parse_custom_word(entry);
+        if term.chars().any(is_hangul_syllable) {
+            spellings.push(Spelling::new(term, term));
+        }
+        spellings.extend(listed.into_iter().map(|s| Spelling::new(term, s)));
+    }
+    if spellings.is_empty() {
+        return text.to_string();
+    }
+
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let mut result = Vec::new();
+    let mut i = 0;
+    while i < words.len() {
+        // A near miss can take in the word in front of a term ("그 파이프라인").
+        // Leave that word alone when a closer match starts right after it.
+        let found = best_match(&words[i..], &spellings, threshold).filter(|found| {
+            (i + 1..i + found.words).all(|next| {
+                best_match(&words[next..], &spellings, threshold)
+                    .is_none_or(|later| later.score >= found.score)
+            })
+        });
+        match found {
+            Some(found) => {
+                result.push(found.replacement);
+                i += found.words;
+            }
+            None => {
+                result.push(words[i].to_string());
+                i += 1;
+            }
+        }
+    }
+    result.join(" ")
+}
+
+struct Match {
+    score: f64,
+    /// How many words it takes up.
+    words: usize,
+    /// What to write instead, with punctuation and particle kept.
+    replacement: String,
+}
+
+/// The closest spelling at the start of `words`. Of equally close ones the
+/// longest wins, so "배치 사이즈" isn't read as "배치".
+fn best_match(words: &[&str], spellings: &[Spelling], threshold: Option<f64>) -> Option<Match> {
+    let is_mark = |c: char| !c.is_alphanumeric();
+    let longest = spellings.iter().map(|s| s.words + 1).max().unwrap_or(1);
+    let first = words[0].trim_start_matches(is_mark);
+    let prefix = &words[0][..words[0].len() - first.len()];
+
+    let mut best: Option<Match> = None;
+    for count in 1..=longest.min(words.len()) {
+        // Don't join words across punctuation.
+        if count > 1
+            && (words[count - 2].ends_with(is_mark) || words[count - 1].starts_with(is_mark))
+        {
+            break;
+        }
+        let last = if count == 1 { first } else { words[count - 1] };
+        let core = last.trim_end_matches(is_mark);
+        let suffix = &last[core.len()..];
+        let leading = letters(&words[..count - 1].concat());
+        for &particle in PARTICLES {
+            let Some(stem) = core.strip_suffix(particle).filter(|s| !s.is_empty()) else {
+                continue;
+            };
+            let candidate = [leading.as_slice(), &letters(stem)].concat();
+            for spelling in spellings {
+                let Some(score) = spelling.score(&candidate, count, threshold) else {
+                    continue;
+                };
+                if best.as_ref().is_none_or(|best| {
+                    score < best.score || (score == best.score && count > best.words)
+                }) {
+                    let particle = spelling.particle(particle);
+                    let replacement = format!("{prefix}{}{particle}{suffix}", spelling.term);
+                    best = Some(Match {
+                        score,
+                        words: count,
+                        replacement,
+                    });
+                }
+            }
+        }
+    }
+    best
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fix(text: &str, entries: &[&str]) -> String {
+        let entries: Vec<String> = entries.iter().map(|e| e.to_string()).collect();
+        apply_spellings(text, &entries, Some(0.18))
+    }
+
+    #[test]
+    fn entries_split_into_term_and_spellings() {
+        assert_eq!(
+            parse_custom_word("Docker = 도커, 다커"),
+            ("Docker", vec!["도커", "다커"])
+        );
+        assert_eq!(
+            parse_custom_word("pull request=풀 리퀘스트,"),
+            ("pull request", vec!["풀 리퀘스트"])
+        );
+        // Not a term with spellings: kept as written.
+        for entry in ["Docker", "=", "Docker =", "= 도커", "a = ,"] {
+            assert_eq!(parse_custom_word(entry), (entry, vec![]));
+        }
+    }
+
+    #[test]
+    fn every_listed_spelling_becomes_the_term() {
+        let words = ["Docker = 도커, 다커"];
+        assert_eq!(fix("도커 이미지를 빌드", &words), "Docker 이미지를 빌드");
+        assert_eq!(fix("다커 이미지를 빌드", &words), "Docker 이미지를 빌드");
+        assert_eq!(fix("(다커를) 켰어요.", &words), "(Docker를) 켰어요.");
+    }
+
+    #[test]
+    fn short_spellings_need_an_exact_match() {
+        let words = ["Docker = 도커", "push = 푸시"];
+        for text in ["다커 이미지", "도쿄에 갔다", "표시를 무시했다"] {
+            assert_eq!(fix(text, &words), text);
+        }
+        assert_eq!(
+            fix("푸시하고 도커로 실행", &words),
+            "push하고 Docker로 실행"
+        );
+    }
+
+    #[test]
+    fn long_spellings_match_near_misses() {
+        let words = [
+            "learning rate = 러닝 레이트",
+            "validation loss = 밸리데이션 로스",
+        ];
+        assert_eq!(
+            fix(
+                "러닝 레이스를 낮추니까 벨리데이션 로스가 내려갑니다.",
+                &words
+            ),
+            "learning rate를 낮추니까 validation loss가 내려갑니다."
+        );
+        // The particle follows the spelling, not what was heard.
+        assert_eq!(
+            fix("파이프라이를 고쳤다", &["pipeline = 파이프라인"]),
+            "pipeline을 고쳤다"
+        );
+        assert_eq!(fix("러닝, 레이트", &words), "러닝, 레이트");
+    }
+
+    #[test]
+    fn neighbouring_words_are_kept() {
+        let words = ["pipeline = 파이프라인", "learning rate = 러닝 레이트"];
+        assert_eq!(
+            fix("그 파이프라인을 고쳤다", &words),
+            "그 pipeline을 고쳤다"
+        );
+        assert_eq!(
+            fix("이 러닝 레이스를 낮춰", &words),
+            "이 learning rate를 낮춰"
+        );
+        assert_eq!(fix("파이프라인 더 줘", &words), "pipeline 더 줘");
+    }
+
+    #[test]
+    fn the_longer_of_two_exact_matches_wins() {
+        let words = ["batch = 배치", "batch size = 배치 사이즈"];
+        assert_eq!(fix("배치 사이즈를 줄여", &words), "batch size를 줄여");
+        assert_eq!(fix("배치를 줄여", &words), "batch를 줄여");
+    }
+
+    #[test]
+    fn hangul_terms_are_looked_for_as_written() {
+        assert_eq!(fix("박서현 씨가", &["박서연"]), "박서연 씨가");
+        // Listing the other name too keeps both apart.
+        assert_eq!(fix("박서현 씨가", &["박서연", "박서현"]), "박서현 씨가");
+    }
+
+    #[test]
+    fn without_a_threshold_only_exact_matches_change() {
+        let words = [
+            "Docker = 다커".to_string(),
+            "learning rate = 러닝 레이트".to_string(),
+        ];
+        assert_eq!(
+            apply_spellings("다커 러닝 레이스 러닝 레이트", &words, None),
+            "Docker 러닝 레이스 learning rate"
+        );
+    }
+
+    #[test]
+    fn words_without_spellings_leave_text_alone() {
+        assert_eq!(fix("두  칸\n그대로", &["Docker"]), "두  칸\n그대로");
+    }
+}
