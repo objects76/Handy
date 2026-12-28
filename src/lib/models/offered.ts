@@ -1,6 +1,6 @@
 /**
- * The models this build offers: Cohere's from @handy-computer/models, and
- * TinyASR's from the file the Rust app compiles in. Import `catalog` from here,
+ * The models this build offers: Cohere Transcribe 2 from @handy-computer/models,
+ * and TinyASR's from the file the Rust app compiles in. Import `catalog` from here,
  * not from the package, or models Handy doesn't offer show up in the picks,
  * the languages and the grades. Makes the same cut as
  * `transcription_models` in src-tauri/src/catalog/mod.rs.
@@ -15,7 +15,7 @@ import tinyasr from "../../../src-tauri/src/catalog/tinyasr.json";
 
 const isOffered = (model: CatalogModel) =>
   // The other roles (the language detector) aren't models a user picks.
-  model.role !== "asr" || model.family.startsWith("cohere");
+  model.role !== "asr" || model.family === "cohere_v2";
 
 export const catalog = createCatalog({
   ...published.data,
