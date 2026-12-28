@@ -4,12 +4,10 @@ import { RefreshCcw } from "lucide-react";
 import { commands, type PostProcessApiFormat } from "@/bindings";
 
 import { Alert } from "../../ui/Alert";
-import {
-  Dropdown,
-  SettingContainer,
-  SettingsGroup,
-  Textarea,
-} from "@/components/ui";
+import { Dropdown } from "../../ui/Dropdown";
+import { SettingContainer } from "../../ui/SettingContainer";
+import { SettingsGroup } from "../../ui/SettingsGroup";
+import { Textarea } from "../../ui/Textarea";
 import { Button } from "../../ui/Button";
 import { ResetButton } from "../../ui/ResetButton";
 import { Input } from "../../ui/Input";
@@ -22,7 +20,7 @@ import { usePostProcessProviderState } from "../PostProcessingSettingsApi/usePos
 import { ShortcutInput } from "../ShortcutInput";
 import { useSettings } from "../../../hooks/useSettings";
 
-const PostProcessingSettingsApiComponent: React.FC = () => {
+const PostProcessingApi: React.FC = () => {
   const { t } = useTranslation();
   const state = usePostProcessProviderState();
 
@@ -31,9 +29,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
       <SettingContainer
         title={t("settings.postProcessing.api.provider.title")}
         description={t("settings.postProcessing.api.provider.description")}
-        descriptionMode="tooltip"
         layout="horizontal"
-        grouped={true}
       >
         <div className="flex items-center gap-2">
           <ProviderSelect
@@ -58,9 +54,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
               description={t(
                 "settings.postProcessing.api.apiFormat.description",
               )}
-              descriptionMode="tooltip"
               layout="horizontal"
-              grouped={true}
             >
               <Dropdown
                 options={[
@@ -90,9 +84,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
             <SettingContainer
               title={t("settings.postProcessing.api.baseUrl.title")}
               description={t("settings.postProcessing.api.baseUrl.description")}
-              descriptionMode="tooltip"
               layout="horizontal"
-              grouped={true}
             >
               <div className="flex items-center gap-2">
                 <BaseUrlField
@@ -115,9 +107,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
           <SettingContainer
             title={t("settings.postProcessing.api.apiKey.title")}
             description={t("settings.postProcessing.api.apiKey.description")}
-            descriptionMode="tooltip"
             layout="horizontal"
-            grouped={true}
           >
             <div className="flex items-center gap-2">
               <ApiKeyField
@@ -142,9 +132,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
               ? t("settings.postProcessing.api.model.descriptionCustom")
               : t("settings.postProcessing.api.model.descriptionDefault")
           }
-          descriptionMode="tooltip"
           layout="stacked"
-          grouped={true}
         >
           <div className="flex items-center gap-2">
             <ModelSelect
@@ -181,7 +169,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
   );
 };
 
-const PostProcessingSettingsPromptsComponent: React.FC = () => {
+const PostProcessingPrompts: React.FC = () => {
   const { t } = useTranslation();
   const { getSetting, updateSetting, isUpdating, refreshSettings } =
     useSettings();
@@ -264,13 +252,6 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
 
   const handleCancelCreate = () => {
     setIsCreating(false);
-    if (selectedPrompt) {
-      setDraftName(selectedPrompt.name);
-      setDraftText(selectedPrompt.prompt);
-    } else {
-      setDraftName("");
-      setDraftText("");
-    }
   };
 
   const handleStartCreate = () => {
@@ -291,9 +272,7 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
       description={t(
         "settings.postProcessing.prompts.selectedPrompt.description",
       )}
-      descriptionMode="tooltip"
       layout="stacked"
-      grouped={true}
     >
       <div className="space-y-3">
         <div className="flex gap-2 min-w-0">
@@ -325,7 +304,7 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
           </Button>
         </div>
 
-        {!isCreating && hasPrompts && selectedPrompt && (
+        {(isCreating || selectedPrompt) && (
           <div className="space-y-3">
             <div className="space-y-2 flex flex-col">
               <label className="text-sm font-semibold">
@@ -362,22 +341,46 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
             </div>
 
             <div className="flex gap-2 pt-2">
-              <Button
-                onClick={handleUpdatePrompt}
-                variant="primary"
-                size="md"
-                disabled={!draftName.trim() || !draftText.trim() || !isDirty}
-              >
-                {t("settings.postProcessing.prompts.updatePrompt")}
-              </Button>
-              <Button
-                onClick={() => handleDeletePrompt(selectedPromptId)}
-                variant="secondary"
-                size="md"
-                disabled={!selectedPromptId || prompts.length <= 1}
-              >
-                {t("settings.postProcessing.prompts.deletePrompt")}
-              </Button>
+              {isCreating ? (
+                <>
+                  <Button
+                    onClick={handleCreatePrompt}
+                    variant="primary"
+                    size="md"
+                    disabled={!draftName.trim() || !draftText.trim()}
+                  >
+                    {t("settings.postProcessing.prompts.createPrompt")}
+                  </Button>
+                  <Button
+                    onClick={handleCancelCreate}
+                    variant="secondary"
+                    size="md"
+                  >
+                    {t("settings.postProcessing.prompts.cancel")}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    onClick={handleUpdatePrompt}
+                    variant="primary"
+                    size="md"
+                    disabled={
+                      !draftName.trim() || !draftText.trim() || !isDirty
+                    }
+                  >
+                    {t("settings.postProcessing.prompts.updatePrompt")}
+                  </Button>
+                  <Button
+                    onClick={() => handleDeletePrompt(selectedPromptId)}
+                    variant="secondary"
+                    size="md"
+                    disabled={!selectedPromptId || prompts.length <= 1}
+                  >
+                    {t("settings.postProcessing.prompts.deletePrompt")}
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -391,76 +394,10 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
             </p>
           </div>
         )}
-
-        {isCreating && (
-          <div className="space-y-3">
-            <div className="space-y-2 block flex flex-col">
-              <label className="text-sm font-semibold text-text">
-                {t("settings.postProcessing.prompts.promptLabel")}
-              </label>
-              <Input
-                type="text"
-                value={draftName}
-                onChange={(e) => setDraftName(e.target.value)}
-                placeholder={t(
-                  "settings.postProcessing.prompts.promptLabelPlaceholder",
-                )}
-                variant="compact"
-              />
-            </div>
-
-            <div className="space-y-2 flex flex-col">
-              <label className="text-sm font-semibold">
-                {t("settings.postProcessing.prompts.promptInstructions")}
-              </label>
-              <Textarea
-                value={draftText}
-                onChange={(e) => setDraftText(e.target.value)}
-                placeholder={t(
-                  "settings.postProcessing.prompts.promptInstructionsPlaceholder",
-                )}
-              />
-              <p className="text-xs text-ink-3">
-                <Trans
-                  i18nKey="settings.postProcessing.prompts.promptTip"
-                  components={{ code: <code /> }}
-                />
-              </p>
-            </div>
-
-            <div className="flex gap-2 pt-2">
-              <Button
-                onClick={handleCreatePrompt}
-                variant="primary"
-                size="md"
-                disabled={!draftName.trim() || !draftText.trim()}
-              >
-                {t("settings.postProcessing.prompts.createPrompt")}
-              </Button>
-              <Button
-                onClick={handleCancelCreate}
-                variant="secondary"
-                size="md"
-              >
-                {t("settings.postProcessing.prompts.cancel")}
-              </Button>
-            </div>
-          </div>
-        )}
       </div>
     </SettingContainer>
   );
 };
-
-export const PostProcessingSettingsApi = React.memo(
-  PostProcessingSettingsApiComponent,
-);
-PostProcessingSettingsApi.displayName = "PostProcessingSettingsApi";
-
-export const PostProcessingSettingsPrompts = React.memo(
-  PostProcessingSettingsPromptsComponent,
-);
-PostProcessingSettingsPrompts.displayName = "PostProcessingSettingsPrompts";
 
 export const PostProcessingSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -468,19 +405,15 @@ export const PostProcessingSettings: React.FC = () => {
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
       <SettingsGroup title={t("settings.postProcessing.hotkey.title")}>
-        <ShortcutInput
-          shortcutId="transcribe_with_post_process"
-          descriptionMode="tooltip"
-          grouped={true}
-        />
+        <ShortcutInput shortcutId="transcribe_with_post_process" />
       </SettingsGroup>
 
       <SettingsGroup title={t("settings.postProcessing.api.title")}>
-        <PostProcessingSettingsApi />
+        <PostProcessingApi />
       </SettingsGroup>
 
       <SettingsGroup title={t("settings.postProcessing.prompts.title")}>
-        <PostProcessingSettingsPrompts />
+        <PostProcessingPrompts />
       </SettingsGroup>
     </div>
   );

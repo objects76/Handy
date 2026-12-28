@@ -9,8 +9,6 @@ import { useShortcutCapture } from "../../hooks/useShortcutCapture";
 import { usePressAway } from "../../hooks/usePressAway";
 
 interface ShortcutInputProps {
-  descriptionMode?: "inline" | "tooltip";
-  grouped?: boolean;
   shortcutId: string;
   disabled?: boolean;
 }
@@ -20,8 +18,6 @@ interface ShortcutInputProps {
  * Escape is recorded like any key (Cancel's default is Escape).
  */
 export const ShortcutInput: React.FC<ShortcutInputProps> = ({
-  descriptionMode = "tooltip",
-  grouped = false,
   shortcutId,
   disabled = false,
 }) => {
@@ -44,8 +40,6 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
       <SettingContainer
         title={t("settings.general.shortcut.title")}
         description={t("settings.general.shortcut.description")}
-        descriptionMode={descriptionMode}
-        grouped={grouped}
       >
         <div className="text-sm text-ink-3">
           {t("settings.general.shortcut.loading")}
@@ -60,8 +54,6 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
       <SettingContainer
         title={t("settings.general.shortcut.title")}
         description={t("settings.general.shortcut.description")}
-        descriptionMode={descriptionMode}
-        grouped={grouped}
       >
         <div className="text-sm text-ink-3">
           {t("settings.general.shortcut.none")}
@@ -76,8 +68,6 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
       <SettingContainer
         title={t("settings.general.shortcut.title")}
         description={t("settings.general.shortcut.notFound")}
-        descriptionMode={descriptionMode}
-        grouped={grouped}
       >
         <div className="text-sm text-ink-3">
           {t("settings.general.shortcut.none")}
@@ -100,8 +90,6 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
     <SettingContainer
       title={translatedName}
       description={translatedDescription}
-      descriptionMode={descriptionMode}
-      grouped={grouped}
       disabled={disabled}
       layout="horizontal"
     >

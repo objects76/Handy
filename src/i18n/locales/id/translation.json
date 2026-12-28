@@ -427,7 +427,6 @@
         "deleteFailed": "Beberapa model lama tidak dapat dihapus. Periksa log untuk detailnya."
       },
       "rescan": {
-        "label": "Pindai Ulang",
         "tooltip": "Pindai ulang model yang ditambahkan ke folder model atau cache Hugging Face dari luar Handy"
       }
     },
@@ -803,8 +802,7 @@
         "preserveLimit": "Simpan {{count}} terbaru",
         "days3": "Setelah 3 hari",
         "weeks2": "Setelah 2 minggu",
-        "months3": "Setelah 3 bulan",
-        "placeholder": "Pilih masa penyimpanan..."
+        "months3": "Setelah 3 bulan"
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon Selalu Aktif",

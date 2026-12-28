@@ -6,16 +6,8 @@ import { SettingContainer } from "@/components/ui/SettingContainer";
 import { Switch } from "@/components/ui/Switch";
 import { LanguageDetectorDownload } from "./LanguageDetectorDownload";
 
-interface LanguageDetectionProps {
-  descriptionMode?: "tooltip" | "inline";
-  grouped?: boolean;
-}
-
 /** Use the language detector for every model, so Auto only picks from their languages. */
-export const LanguageDetection: React.FC<LanguageDetectionProps> = ({
-  descriptionMode = "tooltip",
-  grouped = false,
-}) => {
+export const LanguageDetection: React.FC = () => {
   const { t } = useTranslation();
   const { getSetting, updateSetting, isUpdating } = useSettings();
   const mode = getSetting("language_detection") ?? "when_needed";
@@ -42,8 +34,6 @@ export const LanguageDetection: React.FC<LanguageDetectionProps> = ({
     <SettingContainer
       title={label}
       description={t("settings.advanced.languageDetection.description")}
-      descriptionMode={descriptionMode}
-      grouped={grouped}
     >
       <div className="flex items-center gap-3">
         {missing && (

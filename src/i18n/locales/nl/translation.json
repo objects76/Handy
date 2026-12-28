@@ -427,7 +427,6 @@
         "deleteFailed": "Sommige oude modellen konden niet worden verwijderd. Bekijk het logboek voor details."
       },
       "rescan": {
-        "label": "Opnieuw scannen",
         "tooltip": "Scannen naar modellen die buiten Handy om zijn toegevoegd aan de modellenmap of Hugging Face-cache"
       }
     },
@@ -803,8 +802,7 @@
         "preserveLimit": "Bewaar de nieuwste {{count}}",
         "days3": "Na 3 dagen",
         "weeks2": "Na 2 weken",
-        "months3": "Na 3 maanden",
-        "placeholder": "Selecteer bewaarperiode..."
+        "months3": "Na 3 maanden"
       },
       "alwaysOnMicrophone": {
         "label": "Microfoon altijd aan",

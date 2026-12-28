@@ -1,14 +1,25 @@
 pub mod audio;
 pub mod history;
 pub mod models;
+pub mod settings;
 pub mod transcription;
 
 use crate::settings::{
-    get_settings, update_checks_forced_disabled, write_settings, AppSettings, LogLevel,
+    get_settings, update_checks_forced_disabled, update_settings, AppSettings, LogLevel,
 };
 use crate::utils::cancel_current_operation;
+use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
+
+fn app_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    crate::portable::app_data_dir(app)
+        .map_err(|e| format!("Failed to get app data directory: {}", e))
+}
+
+fn log_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    crate::portable::app_log_dir(app).map_err(|e| format!("Failed to get log directory: {}", e))
+}
 
 #[tauri::command]
 #[specta::specta]
@@ -31,10 +42,7 @@ pub fn is_update_checks_locked() -> bool {
 #[tauri::command]
 #[specta::specta]
 pub fn get_app_dir_path(app: AppHandle) -> Result<String, String> {
-    let app_data_dir = crate::portable::app_data_dir(&app)
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
-
-    Ok(app_data_dir.to_string_lossy().to_string())
+    Ok(app_data_dir(&app)?.to_string_lossy().to_string())
 }
 
 #[tauri::command]
@@ -52,10 +60,7 @@ pub fn get_default_settings() -> Result<AppSettings, String> {
 #[tauri::command]
 #[specta::specta]
 pub fn get_log_dir_path(app: AppHandle) -> Result<String, String> {
-    let log_dir = crate::portable::app_log_dir(&app)
-        .map_err(|e| format!("Failed to get log directory: {}", e))?;
-
-    Ok(log_dir.to_string_lossy().to_string())
+    Ok(log_dir(&app)?.to_string_lossy().to_string())
 }
 
 #[specta::specta]
@@ -69,55 +74,34 @@ pub fn set_log_level(app: AppHandle, level: LogLevel) -> Result<(), String> {
         std::sync::atomic::Ordering::Relaxed,
     );
 
-    let mut settings = get_settings(&app);
-    settings.log_level = level;
-    write_settings(&app, settings);
+    update_settings(&app, |settings| settings.log_level = level);
 
     Ok(())
+}
+
+fn open_folder(app: &AppHandle, folder: &Path, what: &str) -> Result<(), String> {
+    app.opener()
+        .open_path(folder.to_string_lossy(), None::<String>)
+        .map_err(|e| format!("Failed to open {}: {}", what, e))
 }
 
 #[specta::specta]
 #[tauri::command]
 pub fn open_recordings_folder(app: AppHandle) -> Result<(), String> {
-    let app_data_dir = crate::portable::app_data_dir(&app)
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
-
-    let recordings_dir = app_data_dir.join("recordings");
-
-    let path = recordings_dir.to_string_lossy().as_ref().to_string();
-    app.opener()
-        .open_path(path, None::<String>)
-        .map_err(|e| format!("Failed to open recordings folder: {}", e))?;
-
-    Ok(())
+    let app_data_dir = app_data_dir(&app)?;
+    open_folder(&app, &app_data_dir.join("recordings"), "recordings folder")
 }
 
 #[specta::specta]
 #[tauri::command]
 pub fn open_log_dir(app: AppHandle) -> Result<(), String> {
-    let log_dir = crate::portable::app_log_dir(&app)
-        .map_err(|e| format!("Failed to get log directory: {}", e))?;
-
-    let path = log_dir.to_string_lossy().as_ref().to_string();
-    app.opener()
-        .open_path(path, None::<String>)
-        .map_err(|e| format!("Failed to open log directory: {}", e))?;
-
-    Ok(())
+    open_folder(&app, &log_dir(&app)?, "log directory")
 }
 
 #[specta::specta]
 #[tauri::command]
 pub fn open_app_data_dir(app: AppHandle) -> Result<(), String> {
-    let app_data_dir = crate::portable::app_data_dir(&app)
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
-
-    let path = app_data_dir.to_string_lossy().as_ref().to_string();
-    app.opener()
-        .open_path(path, None::<String>)
-        .map_err(|e| format!("Failed to open app data directory: {}", e))?;
-
-    Ok(())
+    open_folder(&app, &app_data_dir(&app)?, "app data directory")
 }
 
 /// Check if Apple Intelligence is available on this device.
@@ -200,8 +184,6 @@ pub fn initialize_shortcuts(app: AppHandle) -> Result<(), String> {
 #[specta::specta]
 #[tauri::command]
 pub fn complete_onboarding(app: AppHandle) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.onboarding_completed = true;
-    crate::settings::write_settings(&app, settings);
+    update_settings(&app, |settings| settings.onboarding_completed = true);
     Ok(())
 }

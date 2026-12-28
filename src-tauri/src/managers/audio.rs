@@ -1,5 +1,6 @@
 use crate::audio_toolkit::{
     audio::{AudioFrameCallback, LevelCallback},
+    constants::WHISPER_SAMPLE_RATE,
     vad::{
         frames_for_duration_ms, EarshotVad, SmoothedVad, VAD_OFFLINE_HANGOVER_MS, VAD_ONSET_MS,
         VAD_PREFILL_MS, VAD_STREAMING_HANGOVER_MS,
@@ -336,7 +337,7 @@ fn restore_mute(prev_muted: Option<bool>) {
     }
 }
 
-const WHISPER_SAMPLE_RATE: usize = 16000;
+const SAMPLE_RATE: usize = WHISPER_SAMPLE_RATE as usize;
 
 /* ──────────────────────────────────────────────────────────────── */
 
@@ -561,8 +562,8 @@ fn open_microphone_on_channel(
 
 /// Pads a recording of less than a second with silence.
 fn pad_short_recording(mut samples: Vec<f32>) -> Vec<f32> {
-    if !samples.is_empty() && samples.len() < WHISPER_SAMPLE_RATE {
-        samples.resize(WHISPER_SAMPLE_RATE * 5 / 4, 0.0);
+    if !samples.is_empty() && samples.len() < SAMPLE_RATE {
+        samples.resize(SAMPLE_RATE * 5 / 4, 0.0);
     }
     samples
 }

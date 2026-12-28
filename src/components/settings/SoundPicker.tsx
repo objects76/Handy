@@ -47,7 +47,6 @@ export const SoundPicker: React.FC<SoundPickerProps> = ({
     <SettingContainer
       title={label}
       description={description}
-      grouped
       layout="horizontal"
     >
       <div className="flex items-center gap-2">

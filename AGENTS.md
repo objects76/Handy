@@ -40,6 +40,13 @@ bun run format:frontend   # Prettier only
 bun run format:backend    # cargo fmt only
 ```
 
+**Behavior tests (run before and after a refactoring):**
+
+```bash
+bun run test:commands     # Every settings command, in the real app (Linux; see tests/app/commands.ts)
+bun run test:playwright   # Every settings page and the commands its controls send
+```
+
 **Model Setup (Required for Development):**
 
 ```bash
@@ -66,6 +73,7 @@ Handy is a cross-platform desktop speech-to-text application built with Tauri 2.
   - `vad/` - Voice Activity Detection (Silero VAD)
   - `speaker.rs` - Voice embeddings; `vad/own_voice.rs` uses them to keep only the registered voice
 - `commands/` - Tauri command handlers for frontend communication
+  - `settings.rs` - One command per setting. Save with `update_settings`, never by reading and writing the settings yourself
 - `cli.rs` - CLI argument definitions (clap derive)
 - `shortcut.rs` - Global keyboard shortcut handling
 - `settings.rs` - Application settings management
@@ -79,7 +87,7 @@ Handy is a cross-platform desktop speech-to-text application built with Tauri 2.
 
 - `App.tsx` - Main component with onboarding flow
 - `components/` - React UI components:
-  - `settings/` - Settings UI
+  - `settings/` - Settings UI; `SettingControls.tsx` has the toggle, slider and dropdown that show and save one setting
   - `model-selector/` - Model management interface
   - `onboarding/` - First-run experience
   - `overlay/` - Recording overlay UI
@@ -112,7 +120,7 @@ Handy is a cross-platform desktop speech-to-text application built with Tauri 2.
 - `tinyasr` (vendored, GPL-3.0) - Runs the TinyASR models on the CPU. Only these two families are offered: `transcription_models` in `src-tauri/src/catalog/mod.rs` and `src/lib/models/offered.ts` make the cut, and must agree
 - `handy-recorder` - Microphone capture: device selection, resampling to 16 kHz, failure detection
 - `transcribe-cpp` (Silero VAD v6, CPU-only, in-process) / `earshot` - Voice Activity Detection
-- `rdev` - Global keyboard shortcuts
+- `handy-keys` / `tauri-plugin-global-shortcut` - Global keyboard shortcuts
 - `rodio` - Audio playback for feedback sounds
 
 ### Application Flow

@@ -74,7 +74,7 @@ const SLOT_SIZES = {
 };
 
 /** Placeholder key shown while a shortcut is being captured. */
-export const KeySlot: React.FC<
+const KeySlot: React.FC<
   React.HTMLAttributes<HTMLSpanElement> & { size?: "sm" | "line" }
 > = ({ size = "sm", className = "", children, ...rest }) => (
   <span

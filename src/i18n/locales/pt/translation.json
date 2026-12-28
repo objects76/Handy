@@ -427,7 +427,6 @@
         "deleteFailed": "Não foi possível excluir alguns modelos antigos. Verifique o log para mais detalhes."
       },
       "rescan": {
-        "label": "Reescanear",
         "tooltip": "Reescaneia em busca de modelos adicionados à pasta de modelos ou ao cache do Hugging Face fora do Handy"
       }
     },
@@ -803,8 +802,7 @@
         "preserveLimit": "Manter as últimas {{count}}",
         "days3": "Após 3 dias",
         "weeks2": "Após 2 semanas",
-        "months3": "Após 3 meses",
-        "placeholder": "Selecionar período de retenção..."
+        "months3": "Após 3 meses"
       },
       "alwaysOnMicrophone": {
         "label": "Microfone Sempre Ativo",

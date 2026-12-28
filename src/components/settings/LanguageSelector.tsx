@@ -24,16 +24,12 @@ import {
 } from "../../lib/constants/languages";
 
 interface LanguageSelectorProps {
-  descriptionMode?: "inline" | "tooltip";
-  grouped?: boolean;
   /** The model whose language status is shown. */
   modelId: string;
   supportedLanguages?: string[];
 }
 
 export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
-  descriptionMode = "tooltip",
-  grouped = false,
   modelId,
   supportedLanguages,
 }) => {
@@ -203,8 +199,6 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     <SettingContainer
       title={t("settings.general.language.title")}
       description={t("settings.general.language.description")}
-      descriptionMode={descriptionMode}
-      grouped={grouped}
     >
       <div className="flex items-center space-x-1">
         <div className="relative" ref={dropdownRef}>

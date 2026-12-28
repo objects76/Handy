@@ -16,7 +16,7 @@ export const ROLE_KEYS: Record<PickRole, string> = {
   accurate: "accurate",
 };
 
-export interface RowDownload {
+interface RowDownload {
   state: "downloading" | "checking";
   /** 0–100. */
   percent: number;

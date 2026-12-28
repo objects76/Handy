@@ -91,7 +91,7 @@ export const useShortcutCapture = (
       // Refused while macOS Secure Input is on (no key events would arrive);
       // the backend also shows the warning banner the notice points at.
       const result = await commands
-        .startHandyKeysRecording(bindingId)
+        .startHandyKeysRecording()
         .catch((error) => ({ status: "error" as const, error: String(error) }));
       if (result.status === "error") {
         if (String(result.error).includes("secure-input-active")) {

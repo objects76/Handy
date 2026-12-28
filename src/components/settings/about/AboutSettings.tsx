@@ -7,9 +7,9 @@ import { SettingContainer } from "../../ui/SettingContainer";
 import { Button } from "../../ui/Button";
 import { AppDataDirectory } from "../AppDataDirectory";
 import { AppLanguageSelector } from "../AppLanguageSelector";
-import { ShowWhatsNewOnUpdate } from "../ShowWhatsNewOnUpdate";
+import { SettingToggle } from "../SettingControls";
 import { ThemeSelector } from "../ThemeSelector";
-import { LogDirectory } from "../debug";
+import { LogDirectory } from "../debug/LogDirectory";
 
 export const AboutSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -40,23 +40,26 @@ export const AboutSettings: React.FC = () => {
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
       <SettingsGroup title={t("settings.about.title")}>
-        <AppLanguageSelector descriptionMode="tooltip" grouped={true} />
-        <ThemeSelector descriptionMode="tooltip" grouped={true} />
+        <AppLanguageSelector />
+        <ThemeSelector />
         <SettingContainer
           title={t("settings.about.version.title")}
           description={t("settings.about.version.description")}
-          grouped={true}
         >
           {/* eslint-disable-next-line i18next/no-literal-string */}
           <span className="text-sm font-mono">v{version}</span>
         </SettingContainer>
 
-        <ShowWhatsNewOnUpdate descriptionMode="tooltip" grouped={true} />
+        <SettingToggle
+          setting="show_whats_new_on_update"
+          fallback={true}
+          label={t("settings.about.whatsNewUpdates.label")}
+          description={t("settings.about.whatsNewUpdates.description")}
+        />
 
         <SettingContainer
           title={t("settings.about.supportDevelopment.title")}
           description={t("settings.about.supportDevelopment.description")}
-          grouped={true}
         >
           <Button variant="primary" size="md" onClick={handleDonateClick}>
             {t("settings.about.supportDevelopment.button")}
@@ -66,7 +69,6 @@ export const AboutSettings: React.FC = () => {
         <SettingContainer
           title={t("settings.about.sourceCode.title")}
           description={t("settings.about.sourceCode.description")}
-          grouped={true}
         >
           <Button
             variant="secondary"
@@ -77,15 +79,14 @@ export const AboutSettings: React.FC = () => {
           </Button>
         </SettingContainer>
 
-        <AppDataDirectory descriptionMode="tooltip" grouped={true} />
-        <LogDirectory grouped={true} />
+        <AppDataDirectory />
+        <LogDirectory />
       </SettingsGroup>
 
       <SettingsGroup title={t("settings.about.acknowledgments.title")}>
         <SettingContainer
           title={t("settings.about.acknowledgments.ggml.title")}
           description={t("settings.about.acknowledgments.ggml.description")}
-          grouped={true}
           layout="stacked"
         >
           <div className="text-sm text-ink-3">

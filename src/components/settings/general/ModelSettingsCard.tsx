@@ -2,7 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { LanguageSelector } from "../LanguageSelector";
-import { TranslateToEnglish } from "../TranslateToEnglish";
+import { SettingToggle } from "../SettingControls";
 import { useModelStore } from "../../../stores/modelStore";
 import type { ModelInfo } from "@/bindings";
 
@@ -30,14 +30,17 @@ export const ModelSettingsCard: React.FC = () => {
     >
       {showLanguageSelector && (
         <LanguageSelector
-          descriptionMode="tooltip"
-          grouped={true}
           modelId={currentModelInfo.id}
           supportedLanguages={currentModelInfo.supported_languages}
         />
       )}
       {supportsTranslation && (
-        <TranslateToEnglish descriptionMode="tooltip" grouped={true} />
+        <SettingToggle
+          setting="translate_to_english"
+          fallback={false}
+          label={t("settings.advanced.translateToEnglish.label")}
+          description={t("settings.advanced.translateToEnglish.description")}
+        />
       )}
     </SettingsGroup>
   );

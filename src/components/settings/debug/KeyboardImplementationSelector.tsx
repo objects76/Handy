@@ -4,7 +4,7 @@ import { type } from "@tauri-apps/plugin-os";
 import { SettingContainer } from "../../ui/SettingContainer";
 import { Dropdown, type DropdownOption } from "../../ui/Dropdown";
 import { useSettings } from "../../../hooks/useSettings";
-import { commands } from "@/bindings";
+import { commands, type KeyboardImplementation } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
 
 const KEYBOARD_IMPLEMENTATION_OPTIONS: DropdownOption[] = [
@@ -15,14 +15,7 @@ const KEYBOARD_IMPLEMENTATION_OPTIONS: DropdownOption[] = [
   ...(type() === "linux" ? [{ value: "none", label: "None" }] : []),
 ];
 
-interface KeyboardImplementationSelectorProps {
-  descriptionMode?: "tooltip" | "inline";
-  grouped?: boolean;
-}
-
-export const KeyboardImplementationSelector: React.FC<
-  KeyboardImplementationSelectorProps
-> = ({ descriptionMode = "tooltip", grouped = false }) => {
+export const KeyboardImplementationSelector: React.FC = () => {
   const { t } = useTranslation();
   const { getSetting, isUpdating, refreshSettings } = useSettings();
   const currentImplementation =
@@ -32,7 +25,9 @@ export const KeyboardImplementationSelector: React.FC<
     if (value === currentImplementation) return;
 
     try {
-      const result = await commands.changeKeyboardImplementationSetting(value);
+      const result = await commands.changeKeyboardImplementationSetting(
+        value as KeyboardImplementation,
+      );
 
       if (result.status === "error") {
         console.error(
@@ -62,8 +57,6 @@ export const KeyboardImplementationSelector: React.FC<
     <SettingContainer
       title={t("settings.debug.keyboardImplementation.title")}
       description={t("settings.debug.keyboardImplementation.description")}
-      descriptionMode={descriptionMode}
-      grouped={grouped}
       layout="horizontal"
     >
       <Dropdown

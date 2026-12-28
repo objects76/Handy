@@ -8,7 +8,7 @@ import type {
   StylesConfig,
 } from "react-select";
 
-export type SelectOption = {
+type SelectOption = {
   value: string;
   label: string;
   isDisabled?: boolean;

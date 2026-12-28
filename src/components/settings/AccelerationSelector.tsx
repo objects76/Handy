@@ -6,11 +6,6 @@ import { useSettings } from "../../hooks/useSettings";
 import { commands } from "@/bindings";
 import type { TranscribeAcceleratorSetting } from "@/bindings";
 
-interface AccelerationSelectorProps {
-  descriptionMode?: "tooltip" | "inline";
-  grouped?: boolean;
-}
-
 /**
  * transcribe.cpp dropdown encodes accelerator + device in a single value:
  *   "auto"       → accelerator=auto, gpu_device=null
@@ -37,10 +32,7 @@ function decodeTranscribeValue(value: string): {
   return { accelerator: "auto", gpuDevice: null };
 }
 
-export const AccelerationSelector: FC<AccelerationSelectorProps> = ({
-  descriptionMode = "tooltip",
-  grouped = false,
-}) => {
+export const AccelerationSelector: FC = () => {
   const { t } = useTranslation();
   const { getSetting, updateSetting, isUpdating } = useSettings();
 
@@ -102,8 +94,6 @@ export const AccelerationSelector: FC<AccelerationSelectorProps> = ({
     <SettingContainer
       title={t("settings.advanced.acceleration.transcribe.title")}
       description={t("settings.advanced.acceleration.transcribe.description")}
-      descriptionMode={descriptionMode}
-      grouped={grouped}
       layout="horizontal"
     >
       <Dropdown

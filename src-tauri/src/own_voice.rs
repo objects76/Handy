@@ -23,7 +23,7 @@ use crate::audio_toolkit::speaker::{SpeakerModel, VoiceProfile, WINDOW_SAMPLES};
 use crate::audio_toolkit::vad::{OwnVoiceVad, VadFrame, VoiceActivityDetector, VoiceScorer};
 use crate::audio_toolkit::VadPolicy;
 use crate::managers::audio::{create_smoothed_detector, AudioRecordingManager};
-use crate::settings::{get_settings, write_settings};
+use crate::settings::{get_settings, update_settings};
 
 /// CAM++ from 3D-Speaker (Apache-2.0), as converted by sherpa-onnx.
 const MODEL_ID: &str = "3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced";
@@ -232,14 +232,12 @@ fn save_profile(app: &AppHandle, model: PathBuf, recording: &[f32]) -> Result<bo
 
 /// Saves the setting and puts it in effect, or leaves both as they were.
 fn set_enabled(app: &AppHandle, enabled: bool) -> Result<()> {
-    let mut settings = get_settings(app);
-    let previous = std::mem::replace(&mut settings.own_voice_only, enabled);
-    write_settings(app, settings);
+    let previous = update_settings(app, |settings| {
+        std::mem::replace(&mut settings.own_voice_only, enabled)
+    });
     let recorder = Arc::clone(&app.state::<Arc<AudioRecordingManager>>());
     recorder.refresh_vad().inspect_err(|_| {
-        let mut settings = get_settings(app);
-        settings.own_voice_only = previous;
-        write_settings(app, settings);
+        update_settings(app, |settings| settings.own_voice_only = previous);
     })
 }
 

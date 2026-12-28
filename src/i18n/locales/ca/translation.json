@@ -427,7 +427,6 @@
         "deleteFailed": "No s'han pogut suprimir alguns models antics. Consulteu el registre per a més detalls."
       },
       "rescan": {
-        "label": "Torna a cercar",
         "tooltip": "Torna a cercar models afegits a la carpeta de models o a la memòria cau de Hugging Face des de fora del Handy"
       }
     },
@@ -803,8 +802,7 @@
         "preserveLimit": "Conserva els últims {{count}}",
         "days3": "Al cap de 3 dies",
         "weeks2": "Al cap de 2 setmanes",
-        "months3": "Al cap de 3 mesos",
-        "placeholder": "Selecciona el període de conservació..."
+        "months3": "Al cap de 3 mesos"
       },
       "alwaysOnMicrophone": {
         "label": "Micròfon sempre actiu",

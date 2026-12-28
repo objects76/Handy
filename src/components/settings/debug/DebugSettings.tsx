@@ -1,22 +1,19 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { WordCorrectionThreshold } from "./WordCorrectionThreshold";
 import { LogLevelSelector } from "./LogLevelSelector";
 import { LiveLogViewer } from "./LiveLogViewer";
-import { PasteDelay } from "./PasteDelay";
-import { HoldThreshold } from "./HoldThreshold";
-import { ReliablePasteToggle } from "./ReliablePaste";
-import { RecordingBuffer } from "./RecordingBuffer";
-import { LanguageDetectionWindow } from "./LanguageDetectionWindow";
 import { SettingsGroup } from "../../ui/SettingsGroup";
-import { AlwaysOnMicrophone } from "../AlwaysOnMicrophone";
+import { SettingSlider, SettingToggle } from "../SettingControls";
+import { useOsType } from "../../../hooks/useOsType";
+import { useSettings } from "../../../hooks/useSettings";
 import { SoundPicker } from "../SoundPicker";
 import { ClamshellMicrophoneSelector } from "../ClamshellMicrophoneSelector";
-import { UpdateChecksToggle } from "../UpdateChecksToggle";
 import { WhatsNewPreview } from "./WhatsNewPreview";
 import { KeyboardDiagnostic } from "./KeyboardDiagnostic";
 import { DebugRun, OnboardingPreview } from "./OnboardingPreview";
 import type { OnboardingStep } from "../../onboarding/onboardingStore";
+
+const formatMs = (value: number) => `${value}ms`;
 
 interface DebugSettingsProps {
   onPreviewOnboarding: (step: OnboardingStep) => void;
@@ -30,51 +27,109 @@ export const DebugSettings: React.FC<DebugSettingsProps> = ({
   onRunModelMigration,
 }) => {
   const { t } = useTranslation();
+  const osType = useOsType();
+  const { updateChecksLocked } = useSettings();
 
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
       <SettingsGroup title={t("settings.debug.title")}>
-        <LogLevelSelector grouped={true} />
-        <WhatsNewPreview descriptionMode="tooltip" grouped={true} />
-        <OnboardingPreview
-          onPreview={onPreviewOnboarding}
-          descriptionMode="tooltip"
-          grouped={true}
+        <LogLevelSelector />
+        <WhatsNewPreview />
+        <OnboardingPreview onPreview={onPreviewOnboarding} />
+        <DebugRun run="onboardingRun" onRun={onRunOnboarding} />
+        <DebugRun run="modelMigration" onRun={onRunModelMigration} />
+        <SettingToggle
+          setting="update_checks_enabled"
+          fallback={true}
+          disabled={updateChecksLocked !== false}
+          forceOff={updateChecksLocked === true}
+          label={t("settings.debug.updateChecks.label")}
+          description={
+            updateChecksLocked
+              ? t("settings.debug.updateChecks.lockedDescription")
+              : t("settings.debug.updateChecks.description")
+          }
         />
-        <DebugRun
-          run="onboardingRun"
-          onRun={onRunOnboarding}
-          descriptionMode="tooltip"
-          grouped={true}
-        />
-        <DebugRun
-          run="modelMigration"
-          onRun={onRunModelMigration}
-          descriptionMode="tooltip"
-          grouped={true}
-        />
-        <UpdateChecksToggle descriptionMode="tooltip" grouped={true} />
         <SoundPicker
           label={t("settings.debug.soundTheme.label")}
           description={t("settings.debug.soundTheme.description")}
         />
-        <WordCorrectionThreshold descriptionMode="tooltip" grouped={true} />
-        <PasteDelay descriptionMode="tooltip" grouped={true} />
-        <PasteDelay
-          descriptionMode="tooltip"
-          grouped={true}
-          settingKey="paste_delay_after_ms"
-          labelKey="settings.debug.pasteDelayAfter.title"
-          descriptionKey="settings.debug.pasteDelayAfter.description"
+        <SettingSlider
+          setting="word_correction_threshold"
+          fallback={0.18}
+          label={t("settings.debug.wordCorrectionThreshold.title")}
+          description={t("settings.debug.wordCorrectionThreshold.description")}
+          min={0}
+          max={1}
         />
-        <ReliablePasteToggle descriptionMode="tooltip" grouped={true} />
-        <HoldThreshold descriptionMode="tooltip" grouped={true} />
-        <RecordingBuffer descriptionMode="tooltip" grouped={true} />
-        <LanguageDetectionWindow descriptionMode="tooltip" grouped={true} />
-        <AlwaysOnMicrophone descriptionMode="tooltip" grouped={true} />
-        <ClamshellMicrophoneSelector descriptionMode="tooltip" grouped={true} />
+        <SettingSlider
+          setting="paste_delay_ms"
+          fallback={60}
+          label={t("settings.debug.pasteDelay.title")}
+          description={t("settings.debug.pasteDelay.description")}
+          min={10}
+          max={5000}
+          step={10}
+          formatValue={formatMs}
+        />
+        <SettingSlider
+          setting="paste_delay_after_ms"
+          fallback={60}
+          label={t("settings.debug.pasteDelayAfter.title")}
+          description={t("settings.debug.pasteDelayAfter.description")}
+          min={10}
+          max={5000}
+          step={10}
+          formatValue={formatMs}
+        />
+        {/* The receipt-sequenced paste path is implemented for macOS and Windows. */}
+        {(osType === "macos" || osType === "windows") && (
+          <SettingToggle
+            setting="reliable_paste"
+            fallback={false}
+            label={t("settings.debug.reliablePaste.title")}
+            description={t("settings.debug.reliablePaste.description")}
+          />
+        )}
+        <SettingSlider
+          setting="hold_threshold_ms"
+          fallback={300}
+          label={t("settings.debug.holdThreshold.title")}
+          description={t("settings.debug.holdThreshold.description")}
+          min={100}
+          max={1000}
+          step={50}
+          formatValue={formatMs}
+        />
+        <SettingSlider
+          setting="extra_recording_buffer_ms"
+          fallback={0}
+          label={t("settings.debug.recordingBuffer.title")}
+          description={t("settings.debug.recordingBuffer.description")}
+          min={0}
+          max={1500}
+          step={50}
+          formatValue={formatMs}
+        />
+        <SettingSlider
+          setting="language_detection_window_secs"
+          fallback={5}
+          label={t("settings.debug.languageDetectionWindow.title")}
+          description={t("settings.debug.languageDetectionWindow.description")}
+          min={2}
+          max={30}
+          step={1}
+          formatValue={(value) => `${value}s`}
+        />
+        <SettingToggle
+          setting="always_on_microphone"
+          fallback={false}
+          label={t("settings.debug.alwaysOnMicrophone.label")}
+          description={t("settings.debug.alwaysOnMicrophone.description")}
+        />
+        <ClamshellMicrophoneSelector />
         <KeyboardDiagnostic />
-        <LiveLogViewer descriptionMode="tooltip" grouped={true} />
+        <LiveLogViewer />
       </SettingsGroup>
     </div>
   );

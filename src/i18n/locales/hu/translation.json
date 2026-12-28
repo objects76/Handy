@@ -427,7 +427,6 @@
         "deleteFailed": "Néhány régi modellt nem sikerült törölni. A részleteket a naplóban találod."
       },
       "rescan": {
-        "label": "Újrakeresés",
         "tooltip": "A modellek mappájába vagy a Hugging Face gyorsítótárába a Handyn kívül hozzáadott modellek keresése"
       }
     },
@@ -803,8 +802,7 @@
         "preserveLimit": "A legutóbbi {{count}} megtartása",
         "days3": "3 nap után",
         "weeks2": "2 hét után",
-        "months3": "3 hónap után",
-        "placeholder": "Megőrzési idő kiválasztása..."
+        "months3": "3 hónap után"
       },
       "alwaysOnMicrophone": {
         "label": "Mindig bekapcsolt mikrofon",

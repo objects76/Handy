@@ -4,15 +4,7 @@ import { useSettings } from "../../hooks/useSettings";
 import { Input } from "../ui/Input";
 import { SettingContainer } from "../ui/SettingContainer";
 
-interface HistoryLimitProps {
-  descriptionMode?: "tooltip" | "inline";
-  grouped?: boolean;
-}
-
-export const HistoryLimit: React.FC<HistoryLimitProps> = ({
-  descriptionMode = "inline",
-  grouped = false,
-}) => {
+export const HistoryLimit: React.FC = () => {
   const { t } = useTranslation();
   const { getSetting, updateSetting, isUpdating } = useSettings();
 
@@ -29,8 +21,6 @@ export const HistoryLimit: React.FC<HistoryLimitProps> = ({
     <SettingContainer
       title={t("settings.debug.historyLimit.title")}
       description={t("settings.debug.historyLimit.description")}
-      descriptionMode={descriptionMode}
-      grouped={grouped}
       layout="horizontal"
     >
       <div className="flex items-center space-x-2">

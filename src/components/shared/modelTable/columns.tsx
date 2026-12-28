@@ -15,20 +15,20 @@ import type { Grading } from "@/lib/models/grading";
 const MAX_COLUMNS = 5;
 const MAX_ROOMY = 3;
 
-export const gradeMode = (langs: string[]) =>
+const gradeMode = (langs: string[]) =>
   langs.length > MAX_COLUMNS ? "overall" : "each";
-export const isDense = (langs: string[]) =>
+const isDense = (langs: string[]) =>
   langs.length > MAX_ROOMY && langs.length <= MAX_COLUMNS;
 
 /** The grade, speed and size columns: the same grid in heads and rows. */
-export const columnsClass = (langs: string[]) =>
+const columnsClass = (langs: string[]) =>
   gradeMode(langs) === "overall"
     ? "grid-cols-[44px_42px_52px] gap-x-[6px]"
     : isDense(langs)
       ? "grid-cols-[repeat(var(--n),26px)_42px_50px] gap-x-[3px]"
       : "grid-cols-[repeat(var(--n),32px)_42px_52px] gap-x-[6px]";
 
-export const columnsStyle = (langs: string[]) =>
+const columnsStyle = (langs: string[]) =>
   ({ "--n": langs.length }) as React.CSSProperties;
 
 /** A row's grid: mark, name, columns, and the delete/stop slot if any. */

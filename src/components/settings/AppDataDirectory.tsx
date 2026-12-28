@@ -4,15 +4,7 @@ import { commands } from "@/bindings";
 import { SettingContainer } from "../ui/SettingContainer";
 import { PathDisplay } from "../ui/PathDisplay";
 
-interface AppDataDirectoryProps {
-  descriptionMode?: "tooltip" | "inline";
-  grouped?: boolean;
-}
-
-export const AppDataDirectory: React.FC<AppDataDirectoryProps> = ({
-  descriptionMode = "inline",
-  grouped = false,
-}) => {
+export const AppDataDirectory: React.FC = () => {
   const { t } = useTranslation();
   const [appDirPath, setAppDirPath] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -71,8 +63,6 @@ export const AppDataDirectory: React.FC<AppDataDirectoryProps> = ({
     <SettingContainer
       title={t("settings.about.appDataDirectory.title")}
       description={t("settings.about.appDataDirectory.description")}
-      descriptionMode={descriptionMode}
-      grouped={grouped}
       layout="stacked"
     >
       <PathDisplay

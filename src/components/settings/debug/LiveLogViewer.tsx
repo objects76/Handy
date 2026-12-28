@@ -72,15 +72,7 @@ const formatTime = (date: Date): string => {
   )}`;
 };
 
-interface LiveLogViewerProps {
-  descriptionMode?: "tooltip" | "inline";
-  grouped?: boolean;
-}
-
-export const LiveLogViewer: React.FC<LiveLogViewerProps> = ({
-  descriptionMode = "tooltip",
-  grouped = false,
-}) => {
+export const LiveLogViewer: React.FC = () => {
   const { t } = useTranslation();
   const [logs, setLogs] = useState<LogLine[]>([]);
   const [paused, setPaused] = useState(false);
@@ -172,8 +164,6 @@ export const LiveLogViewer: React.FC<LiveLogViewerProps> = ({
     <SettingContainer
       title={t("settings.debug.liveLogs.title")}
       description={t("settings.debug.liveLogs.description")}
-      descriptionMode={descriptionMode}
-      grouped={grouped}
       layout="stacked"
     >
       <div className="flex items-center justify-between mb-2 gap-2">

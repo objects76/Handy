@@ -2,6 +2,7 @@ use crate::managers::{
     history::{HistoryEntry, HistoryManager, PaginatedHistory},
     transcription_jobs::TranscriptionJobManager,
 };
+use crate::settings::{update_settings, RecordingRetentionPeriod};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tauri::{AppHandle, State};
@@ -9,7 +10,6 @@ use tauri::{AppHandle, State};
 #[tauri::command]
 #[specta::specta]
 pub async fn get_history_entries(
-    _app: AppHandle,
     history_manager: State<'_, Arc<HistoryManager>>,
     cursor: Option<i64>,
     limit: Option<usize>,
@@ -23,7 +23,6 @@ pub async fn get_history_entries(
 #[tauri::command]
 #[specta::specta]
 pub async fn toggle_history_entry_saved(
-    _app: AppHandle,
     history_manager: State<'_, Arc<HistoryManager>>,
     id: i64,
 ) -> Result<(), String> {
@@ -36,7 +35,6 @@ pub async fn toggle_history_entry_saved(
 #[tauri::command]
 #[specta::specta]
 pub async fn get_audio_file_path(
-    _app: AppHandle,
     history_manager: State<'_, Arc<HistoryManager>>,
     file_name: String,
 ) -> Result<String, String> {
@@ -49,7 +47,6 @@ pub async fn get_audio_file_path(
 #[tauri::command]
 #[specta::specta]
 pub async fn delete_history_entry(
-    _app: AppHandle,
     history_manager: State<'_, Arc<HistoryManager>>,
     jobs: State<'_, Arc<TranscriptionJobManager>>,
     id: i64,
@@ -100,15 +97,11 @@ pub async fn update_history_limit(
     history_manager: State<'_, Arc<HistoryManager>>,
     limit: usize,
 ) -> Result<(), String> {
-    let mut settings = crate::settings::get_settings(&app);
-    settings.history_limit = limit;
-    crate::settings::write_settings(&app, settings);
+    update_settings(&app, |settings| settings.history_limit = limit);
 
     history_manager
         .cleanup_old_entries()
-        .map_err(|e| e.to_string())?;
-
-    Ok(())
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -116,26 +109,13 @@ pub async fn update_history_limit(
 pub async fn update_recording_retention_period(
     app: AppHandle,
     history_manager: State<'_, Arc<HistoryManager>>,
-    period: String,
+    period: RecordingRetentionPeriod,
 ) -> Result<(), String> {
-    use crate::settings::RecordingRetentionPeriod;
-
-    let retention_period = match period.as_str() {
-        "never" => RecordingRetentionPeriod::Never,
-        "preserve_limit" => RecordingRetentionPeriod::PreserveLimit,
-        "days3" => RecordingRetentionPeriod::Days3,
-        "weeks2" => RecordingRetentionPeriod::Weeks2,
-        "months3" => RecordingRetentionPeriod::Months3,
-        _ => return Err(format!("Invalid retention period: {}", period)),
-    };
-
-    let mut settings = crate::settings::get_settings(&app);
-    settings.recording_retention_period = retention_period;
-    crate::settings::write_settings(&app, settings);
+    update_settings(&app, |settings| {
+        settings.recording_retention_period = period
+    });
 
     history_manager
         .cleanup_old_entries()
-        .map_err(|e| e.to_string())?;
-
-    Ok(())
+        .map_err(|e| e.to_string())
 }

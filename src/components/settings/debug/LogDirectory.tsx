@@ -4,15 +4,7 @@ import { commands } from "@/bindings";
 import { SettingContainer } from "../../ui/SettingContainer";
 import { PathDisplay } from "../../ui/PathDisplay";
 
-interface LogDirectoryProps {
-  descriptionMode?: "tooltip" | "inline";
-  grouped?: boolean;
-}
-
-export const LogDirectory: React.FC<LogDirectoryProps> = ({
-  descriptionMode = "tooltip",
-  grouped = false,
-}) => {
+export const LogDirectory: React.FC = () => {
   const { t } = useTranslation();
   const [logDir, setLogDir] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -54,8 +46,6 @@ export const LogDirectory: React.FC<LogDirectoryProps> = ({
     <SettingContainer
       title={t("settings.debug.logDirectory.title")}
       description={t("settings.debug.logDirectory.description")}
-      descriptionMode={descriptionMode}
-      grouped={grouped}
       layout="stacked"
     >
       {loading ? (

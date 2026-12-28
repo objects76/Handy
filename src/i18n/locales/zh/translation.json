@@ -427,7 +427,6 @@
         "deleteFailed": "部分旧模型无法删除。请查看日志了解详情。"
       },
       "rescan": {
-        "label": "重新扫描",
         "tooltip": "重新扫描在 Handy 之外添加到模型文件夹或 Hugging Face 缓存中的模型"
       }
     },
@@ -803,8 +802,7 @@
         "preserveLimit": "保留最新 {{count}} 条",
         "days3": "3 天后",
         "weeks2": "2 周后",
-        "months3": "3 个月后",
-        "placeholder": "选择保留期限..."
+        "months3": "3 个月后"
       },
       "alwaysOnMicrophone": {
         "label": "麦克风常开",
