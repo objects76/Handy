@@ -427,7 +427,6 @@
         "deleteFailed": "Nogle gamle modeller kunne ikke slettes. Se loggen for detaljer."
       },
       "rescan": {
-        "label": "Søg igen",
         "tooltip": "Søg igen efter modeller, der er tilføjet til modelmappen eller Hugging Face-cachen uden for Handy"
       }
     },
@@ -803,8 +802,7 @@
         "preserveLimit": "Behold de seneste {{count}}",
         "days3": "Efter 3 dage",
         "weeks2": "Efter 2 uger",
-        "months3": "Efter 3 måneder",
-        "placeholder": "Vælg opbevaringsperiode..."
+        "months3": "Efter 3 måneder"
       },
       "alwaysOnMicrophone": {
         "label": "Altid aktiv mikrofon",

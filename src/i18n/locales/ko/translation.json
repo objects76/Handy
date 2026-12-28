@@ -427,7 +427,6 @@
         "deleteFailed": "일부 이전 모델을 삭제할 수 없습니다. 자세한 내용은 로그를 확인하세요."
       },
       "rescan": {
-        "label": "다시 스캔",
         "tooltip": "Handy 외부에서 모델 폴더 또는 Hugging Face 캐시에 추가된 모델을 다시 스캔합니다"
       }
     },
@@ -803,8 +802,7 @@
         "preserveLimit": "최근 {{count}}개 유지",
         "days3": "3일 후",
         "weeks2": "2주 후",
-        "months3": "3개월 후",
-        "placeholder": "보관 기간 선택..."
+        "months3": "3개월 후"
       },
       "alwaysOnMicrophone": {
         "label": "항상 켜진 마이크",

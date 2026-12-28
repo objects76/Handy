@@ -427,7 +427,6 @@
         "deleteFailed": "一部の古いモデルを削除できませんでした。詳細はログを確認してください。"
       },
       "rescan": {
-        "label": "再スキャン",
         "tooltip": "Handy を使わずに models フォルダーまたは Hugging Face キャッシュに追加されたモデルを再スキャンします"
       }
     },
@@ -803,8 +802,7 @@
         "preserveLimit": "最新{{count}}件を保持",
         "days3": "3日後",
         "weeks2": "2週間後",
-        "months3": "3ヶ月後",
-        "placeholder": "保持期間を選択…"
+        "months3": "3ヶ月後"
       },
       "alwaysOnMicrophone": {
         "label": "マイク常時オン",

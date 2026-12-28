@@ -9,11 +9,6 @@ import { isComposingKeyEvent } from "@/lib/utils/keyboard";
 import { cjkSubsetFont } from "@/lib/utils/cjkFont";
 import { languageList } from "../../lib/constants/languages";
 
-interface PreferredLanguagesProps {
-  descriptionMode?: "inline" | "tooltip";
-  grouped?: boolean;
-}
-
 type Picker = ReturnType<typeof useLanguagePicker>;
 
 const PlusIcon = () => (
@@ -206,10 +201,7 @@ const LanguageMenu: React.FC<{
  * like its neighbours: as many chips as fit, "+N" for the rest, and + to
  * open the menu that adds and removes.
  */
-export const PreferredLanguages: React.FC<PreferredLanguagesProps> = ({
-  descriptionMode = "tooltip",
-  grouped = false,
-}) => {
+export const PreferredLanguages: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { getSetting, updateSetting } = useSettings();
   const languages = getSetting("spoken_languages") ?? [];
@@ -278,8 +270,6 @@ export const PreferredLanguages: React.FC<PreferredLanguagesProps> = ({
       <SettingContainer
         title={t("settings.general.preferredLanguages.title")}
         description={t("settings.general.preferredLanguages.description")}
-        descriptionMode={descriptionMode}
-        grouped={grouped}
         grow
       >
         <div

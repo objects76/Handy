@@ -5,16 +5,18 @@ import type {
   AppSettings as Settings,
   AudioDevice,
   PostProcessApiFormat,
-  ChineseScript,
-  TranscribeAcceleratorSetting,
-  ShortcutActivation,
-  VadBackend,
-  LanguageDetectionMode,
+  Result,
 } from "@/bindings";
 import { commands } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
 
-interface SettingsStore {
+/** A setting to save. `undefined` only means the backend left it out. */
+export type SettingValue<K extends keyof Settings> = Exclude<
+  Settings[K],
+  undefined
+>;
+
+export interface SettingsStore {
   settings: Settings | null;
   defaultSettings: Settings | null;
   isLoading: boolean;
@@ -32,7 +34,7 @@ interface SettingsStore {
   loadUpdateChecksLocked: () => Promise<void>;
   updateSetting: <K extends keyof Settings>(
     key: K,
-    value: Settings[K],
+    value: SettingValue<K>,
   ) => Promise<void>;
   resetSetting: (key: keyof Settings) => Promise<void>;
   refreshSettings: () => Promise<void>;
@@ -46,7 +48,7 @@ interface SettingsStore {
   checkCustomSounds: () => Promise<void>;
   setPostProcessProvider: (providerId: string) => Promise<void>;
   updatePostProcessSetting: (
-    settingType: "base_url" | "api_key" | "model",
+    settingType: "api_key" | "model",
     providerId: string,
     value: string,
   ) => Promise<void>;
@@ -66,14 +68,7 @@ interface SettingsStore {
   fetchPostProcessModels: (providerId: string) => Promise<string[]>;
   setPostProcessModelOptions: (providerId: string, models: string[]) => void;
 
-  // Internal state setters
-  setSettings: (settings: Settings | null) => void;
-  setDefaultSettings: (defaultSettings: Settings | null) => void;
-  setLoading: (loading: boolean) => void;
   setUpdating: (key: string, updating: boolean) => void;
-  setAudioDevices: (devices: AudioDevice[]) => void;
-  setOutputDevices: (devices: AudioDevice[]) => void;
-  setCustomSounds: (sounds: { start: boolean; stop: boolean }) => void;
 }
 
 // Note: Default settings are now fetched from Rust via commands.getDefaultSettings()
@@ -85,152 +80,116 @@ const DEFAULT_AUDIO_DEVICE: AudioDevice = {
   is_default: true,
 };
 
+/** The devices to choose from: the system default first, then the real ones. */
+const listDevices = async (
+  kind: string,
+  load: () => Promise<Result<AudioDevice[], string>>,
+): Promise<AudioDevice[]> => {
+  try {
+    const result = await load();
+    if (result.status === "ok") {
+      return [
+        DEFAULT_AUDIO_DEVICE,
+        ...result.data.filter(
+          (d) => d.name !== "Default" && d.name !== "default",
+        ),
+      ];
+    }
+  } catch (error) {
+    console.error(`Failed to load ${kind} devices:`, error);
+  }
+  return [DEFAULT_AUDIO_DEVICE];
+};
+
+/** The backend's name for a device: it spells the default in lower case. */
+const deviceId = (name: string | null) =>
+  name === null || name === "Default" ? "default" : name;
+
+/** Throws when the backend refused, so `updateSetting` rolls the control back. */
+const orThrow = async (command: Promise<Result<unknown, string>>) => {
+  const result = await command;
+  if (result.status === "error") {
+    throw new Error(result.error);
+  }
+};
+
+/** Like `orThrow`, and tells the user why, such as a change during a recording. */
+const orNotify = async (command: Promise<Result<unknown, string>>) => {
+  const result = await command;
+  if (result.status === "error") {
+    notify({ title: result.error });
+    throw new Error(result.error);
+  }
+};
+
 const settingUpdaters: {
-  [K in keyof Settings]?: (value: Settings[K]) => Promise<unknown>;
+  [K in keyof Settings]?: (value: SettingValue<K>) => Promise<unknown>;
 } = {
-  always_on_microphone: (value) =>
-    commands.updateMicrophoneMode(value as boolean),
-  audio_feedback: (value) =>
-    commands.changeAudioFeedbackSetting(value as boolean),
-  audio_feedback_volume: (value) =>
-    commands.changeAudioFeedbackVolumeSetting(value as number),
-  sound_theme: (value) => commands.changeSoundThemeSetting(value as string),
-  start_hidden: (value) => commands.changeStartHiddenSetting(value as boolean),
-  autostart_enabled: (value) =>
-    commands.changeAutostartSetting(value as boolean),
-  spoken_languages: (value) =>
-    commands.changeSpokenLanguagesSetting(value as string[]),
-  update_checks_enabled: (value) =>
-    commands.changeUpdateChecksSetting(value as boolean),
-  show_whats_new_on_update: (value) =>
-    commands.changeShowWhatsNewOnUpdateSetting(value as boolean),
-  whats_new_last_seen_version: (value) =>
-    commands.changeWhatsNewLastSeenVersionSetting(value as string),
-  shortcut_activation: (value) =>
-    commands.changeShortcutActivationSetting(value as ShortcutActivation),
-  hold_threshold_ms: (value) =>
-    commands.changeHoldThresholdMsSetting(value as number),
-  type_on_pause_ms: (value) =>
-    commands.changeTypeOnPauseMsSetting(value as number),
-  own_voice_only: async (value) => {
-    const result = await commands.changeOwnVoiceOnlySetting(value as boolean);
-    if (result.status === "error") {
-      // Refused while recording; the throw rolls the switch back.
-      notify({ title: result.error });
-      throw new Error(result.error);
-    }
-  },
-  end_on_request: (value) =>
-    commands.changeEndOnRequestSetting(value as boolean),
+  always_on_microphone: commands.updateMicrophoneMode,
+  audio_feedback: commands.changeAudioFeedbackSetting,
+  audio_feedback_volume: commands.changeAudioFeedbackVolumeSetting,
+  sound_theme: commands.changeSoundThemeSetting,
+  start_hidden: commands.changeStartHiddenSetting,
+  autostart_enabled: commands.changeAutostartSetting,
+  spoken_languages: commands.changeSpokenLanguagesSetting,
+  update_checks_enabled: commands.changeUpdateChecksSetting,
+  show_whats_new_on_update: commands.changeShowWhatsNewOnUpdateSetting,
+  whats_new_last_seen_version: commands.changeWhatsNewLastSeenVersionSetting,
+  shortcut_activation: commands.changeShortcutActivationSetting,
+  hold_threshold_ms: commands.changeHoldThresholdMsSetting,
+  type_on_pause_ms: commands.changeTypeOnPauseMsSetting,
+  own_voice_only: (value) =>
+    orNotify(commands.changeOwnVoiceOnlySetting(value)),
+  end_on_request: commands.changeEndOnRequestSetting,
   selected_microphone: (value) =>
-    commands.setSelectedMicrophone(
-      (value as string) === "Default" || value === null
-        ? "default"
-        : (value as string),
-    ),
-  selected_channel: async (value) => {
-    const result = await commands.setSelectedChannel(
-      (value as number | null | undefined) ?? null,
-    );
-    if (result.status === "error") {
-      throw new Error(result.error);
-    }
-  },
+    commands.setSelectedMicrophone(deviceId(value)),
+  selected_channel: (value) => orThrow(commands.setSelectedChannel(value)),
   clamshell_microphone: (value) =>
-    commands.setClamshellMicrophone(
-      (value as string) === "Default" ? "default" : (value as string),
-    ),
+    commands.setClamshellMicrophone(deviceId(value)),
   selected_output_device: (value) =>
-    commands.setSelectedOutputDevice(
-      (value as string) === "Default" || value === null
-        ? "default"
-        : (value as string),
-    ),
-  recording_retention_period: (value) =>
-    commands.updateRecordingRetentionPeriod(value as string),
-  translate_to_english: (value) =>
-    commands.changeTranslateToEnglishSetting(value as boolean),
-  selected_language: (value) =>
-    commands.changeSelectedLanguageSetting(value as string),
-  overlay_position: (value) =>
-    commands.changeOverlayPositionSetting(value as string),
-  debug_mode: (value) => commands.changeDebugModeSetting(value as boolean),
-  custom_words: (value) => commands.updateCustomWords(value as string[]),
-  word_correction_threshold: (value) =>
-    commands.changeWordCorrectionThresholdSetting(value as number),
-  paste_delay_ms: (value) =>
-    commands.changePasteDelayMsSetting(value as number),
-  paste_delay_after_ms: (value) =>
-    commands.changePasteDelayAfterMsSetting(value as number),
-  reliable_paste: (value) =>
-    commands.changeReliablePasteSetting(value as boolean),
-  paste_method: (value) => commands.changePasteMethodSetting(value as string),
-  typing_tool: (value) => commands.changeTypingToolSetting(value as string),
-  external_script_path: (value) =>
-    commands.changeExternalScriptPathSetting(value as string | null),
-  clipboard_handling: (value) =>
-    commands.changeClipboardHandlingSetting(value as string),
-  auto_submit: (value) => commands.changeAutoSubmitSetting(value as boolean),
-  auto_submit_key: (value) =>
-    commands.changeAutoSubmitKeySetting(value as string),
-  history_limit: (value) => commands.updateHistoryLimit(value as number),
-  post_process_enabled: (value) =>
-    commands.changePostProcessEnabledSetting(value as boolean),
-  post_process_selected_prompt_id: (value) =>
-    commands.setPostProcessSelectedPrompt(value as string),
-  mute_while_recording: (value) =>
-    commands.changeMuteWhileRecordingSetting(value as boolean),
-  append_trailing_space: (value) =>
-    commands.changeAppendTrailingSpaceSetting(value as boolean),
-  log_level: (value) => commands.setLogLevel(value as any),
-  app_language: (value) => commands.changeAppLanguageSetting(value as string),
-  theme: (value) => commands.changeThemeSetting(value as string),
-  experimental_enabled: (value) =>
-    commands.changeExperimentalEnabledSetting(value as boolean),
-  lazy_stream_close: (value) =>
-    commands.changeLazyStreamCloseSetting(value as boolean),
-  airpods_mode: async (value) => {
-    const result = await commands.changeAirpodsModeSetting(value as boolean);
-    if (result.status === "error") {
-      // Rejected changes (e.g. mid-recording) roll the toggle back via the
-      // throw below; the notice tells the user why.
-      notify({ title: result.error });
-      throw new Error(result.error);
-    }
-  },
-  overlay_style: (value) => commands.changeOverlayStyleSetting(value as string),
-  vad_enabled: (value) => commands.changeVadEnabledSetting(value as boolean),
-  long_form_chunking: (value) =>
-    commands.changeLongFormChunkingSetting(value as boolean),
-  vad_backend: async (value) => {
-    const result = await commands.changeVadBackendSetting(value as VadBackend);
-    if (result.status === "error") {
-      // Rejected switches (e.g. mid-recording) roll the dropdown back via the
-      // throw below; the notice tells the user why.
-      notify({ title: result.error });
-      throw new Error(result.error);
-    }
-  },
-  korean_numbers_as_digits: (value) =>
-    commands.changeKoreanNumbersAsDigitsSetting(value as boolean),
-  filler_word_removal_enabled: (value) =>
-    commands.changeFillerWordRemovalEnabledSetting(value as boolean),
-  chinese_script: (value) =>
-    commands.changeChineseScriptSetting(value as ChineseScript),
-  show_tray_icon: (value) =>
-    commands.changeShowTrayIconSetting(value as boolean),
-  transcribe_accelerator: (value) =>
-    commands.changeTranscribeAcceleratorSetting(
-      value as TranscribeAcceleratorSetting,
-    ),
-  transcribe_gpu_device: (value) =>
-    commands.changeTranscribeGpuDevice(value as string | null),
-  extra_recording_buffer_ms: (value) =>
-    commands.changeExtraRecordingBufferSetting(value as number),
-  language_detection: (value) =>
-    commands.changeLanguageDetectionSetting(value as LanguageDetectionMode),
-  language_detection_window_secs: (value) =>
-    commands.changeLanguageDetectionWindowSetting(value as number),
+    commands.setSelectedOutputDevice(deviceId(value)),
+  recording_retention_period: commands.updateRecordingRetentionPeriod,
+  translate_to_english: commands.changeTranslateToEnglishSetting,
+  selected_language: commands.changeSelectedLanguageSetting,
+  overlay_position: commands.changeOverlayPositionSetting,
+  debug_mode: commands.changeDebugModeSetting,
+  custom_words: commands.updateCustomWords,
+  word_correction_threshold: commands.changeWordCorrectionThresholdSetting,
+  paste_delay_ms: commands.changePasteDelayMsSetting,
+  paste_delay_after_ms: commands.changePasteDelayAfterMsSetting,
+  reliable_paste: commands.changeReliablePasteSetting,
+  paste_method: commands.changePasteMethodSetting,
+  typing_tool: commands.changeTypingToolSetting,
+  external_script_path: commands.changeExternalScriptPathSetting,
+  clipboard_handling: commands.changeClipboardHandlingSetting,
+  auto_submit: commands.changeAutoSubmitSetting,
+  auto_submit_key: commands.changeAutoSubmitKeySetting,
+  history_limit: commands.updateHistoryLimit,
+  post_process_enabled: commands.changePostProcessEnabledSetting,
+  post_process_selected_prompt_id: (id) =>
+    commands.setPostProcessSelectedPrompt(id ?? ""),
+  mute_while_recording: commands.changeMuteWhileRecordingSetting,
+  append_trailing_space: commands.changeAppendTrailingSpaceSetting,
+  log_level: commands.setLogLevel,
+  app_language: commands.changeAppLanguageSetting,
+  theme: commands.changeThemeSetting,
+  experimental_enabled: commands.changeExperimentalEnabledSetting,
+  lazy_stream_close: commands.changeLazyStreamCloseSetting,
+  airpods_mode: (value) => orNotify(commands.changeAirpodsModeSetting(value)),
+  overlay_style: commands.changeOverlayStyleSetting,
+  vad_enabled: commands.changeVadEnabledSetting,
+  long_form_chunking: commands.changeLongFormChunkingSetting,
+  vad_backend: (value) => orNotify(commands.changeVadBackendSetting(value)),
+  korean_numbers_as_digits: commands.changeKoreanNumbersAsDigitsSetting,
+  filler_word_removal_enabled: commands.changeFillerWordRemovalEnabledSetting,
+  chinese_script: commands.changeChineseScriptSetting,
+  show_tray_icon: commands.changeShowTrayIconSetting,
+  transcribe_accelerator: commands.changeTranscribeAcceleratorSetting,
+  transcribe_gpu_device: commands.changeTranscribeGpuDevice,
+  extra_recording_buffer_ms: commands.changeExtraRecordingBufferSetting,
+  language_detection: commands.changeLanguageDetectionSetting,
+  language_detection_window_secs: commands.changeLanguageDetectionWindowSetting,
+  model_unload_timeout: commands.setModelUnloadTimeout,
 };
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -246,16 +205,10 @@ export const useSettingsStore = create<SettingsStore>()(
     updateChecksLocked: null,
 
     // Internal setters
-    setSettings: (settings) => set({ settings }),
-    setDefaultSettings: (defaultSettings) => set({ defaultSettings }),
-    setLoading: (isLoading) => set({ isLoading }),
     setUpdating: (key, updating) =>
       set((state) => ({
         isUpdating: { ...state.isUpdating, [key]: updating },
       })),
-    setAudioDevices: (audioDevices) => set({ audioDevices }),
-    setOutputDevices: (outputDevices) => set({ outputDevices }),
-    setCustomSounds: (customSounds) => set({ customSounds }),
 
     // Getters
     getSetting: (key) => get().settings?.[key],
@@ -286,47 +239,21 @@ export const useSettingsStore = create<SettingsStore>()(
       }
     },
 
-    // Load audio devices
-    refreshAudioDevices: async () => {
-      try {
-        const result = await commands.getAvailableMicrophones();
-        if (result.status === "ok") {
-          const devicesWithDefault = [
-            DEFAULT_AUDIO_DEVICE,
-            ...result.data.filter(
-              (d) => d.name !== "Default" && d.name !== "default",
-            ),
-          ];
-          set({ audioDevices: devicesWithDefault });
-        } else {
-          set({ audioDevices: [DEFAULT_AUDIO_DEVICE] });
-        }
-      } catch (error) {
-        console.error("Failed to load audio devices:", error);
-        set({ audioDevices: [DEFAULT_AUDIO_DEVICE] });
-      }
-    },
+    refreshAudioDevices: async () =>
+      set({
+        audioDevices: await listDevices(
+          "audio",
+          commands.getAvailableMicrophones,
+        ),
+      }),
 
-    // Load output devices
-    refreshOutputDevices: async () => {
-      try {
-        const result = await commands.getAvailableOutputDevices();
-        if (result.status === "ok") {
-          const devicesWithDefault = [
-            DEFAULT_AUDIO_DEVICE,
-            ...result.data.filter(
-              (d) => d.name !== "Default" && d.name !== "default",
-            ),
-          ];
-          set({ outputDevices: devicesWithDefault });
-        } else {
-          set({ outputDevices: [DEFAULT_AUDIO_DEVICE] });
-        }
-      } catch (error) {
-        console.error("Failed to load output devices:", error);
-        set({ outputDevices: [DEFAULT_AUDIO_DEVICE] });
-      }
-    },
+    refreshOutputDevices: async () =>
+      set({
+        outputDevices: await listDevices(
+          "output",
+          commands.getAvailableOutputDevices,
+        ),
+      }),
 
     // Play a test sound
     playTestSound: async (soundType: "start" | "stop") => {
@@ -339,8 +266,7 @@ export const useSettingsStore = create<SettingsStore>()(
 
     checkCustomSounds: async () => {
       try {
-        const sounds = await commands.checkCustomSounds();
-        get().setCustomSounds(sounds);
+        set({ customSounds: await commands.checkCustomSounds() });
       } catch (error) {
         console.error("Failed to check custom sounds:", error);
       }
@@ -349,7 +275,7 @@ export const useSettingsStore = create<SettingsStore>()(
     // Update a specific setting
     updateSetting: async <K extends keyof Settings>(
       key: K,
-      value: Settings[K],
+      value: SettingValue<K>,
     ) => {
       const { settings, setUpdating } = get();
       const updateKey = String(key);
@@ -384,7 +310,7 @@ export const useSettingsStore = create<SettingsStore>()(
       if (defaultSettings) {
         const defaultValue = defaultSettings[key];
         if (defaultValue !== undefined) {
-          await get().updateSetting(key, defaultValue as any);
+          await get().updateSetting(key, defaultValue);
         }
       }
     },
@@ -513,7 +439,7 @@ export const useSettingsStore = create<SettingsStore>()(
 
     // Generic updater for post-processing provider settings
     updatePostProcessSetting: async (
-      settingType: "base_url" | "api_key" | "model",
+      settingType: "api_key" | "model",
       providerId: string,
       value: string,
     ) => {
@@ -523,11 +449,9 @@ export const useSettingsStore = create<SettingsStore>()(
       setUpdating(updateKey, true);
 
       try {
-        if (settingType === "base_url") {
-          await commands.changePostProcessBaseUrlSetting(providerId, value);
-        } else if (settingType === "api_key") {
+        if (settingType === "api_key") {
           await commands.changePostProcessApiKeySetting(providerId, value);
-        } else if (settingType === "model") {
+        } else {
           await commands.changePostProcessModelSetting(providerId, value);
         }
         await refreshSettings();
@@ -571,12 +495,7 @@ export const useSettingsStore = create<SettingsStore>()(
         }
 
         // Clear cached model options only after both backend writes succeed.
-        set((state) => ({
-          postProcessModelOptions: {
-            ...state.postProcessModelOptions,
-            [providerId]: [],
-          },
-        }));
+        get().setPostProcessModelOptions(providerId, []);
 
         // Single refresh after both backend writes.
         await refreshSettings();
@@ -593,12 +512,7 @@ export const useSettingsStore = create<SettingsStore>()(
 
       // The format decides the auth headers, so models listed under the old
       // format may not reflect this one - user should click refresh after
-      set((state) => ({
-        postProcessModelOptions: {
-          ...state.postProcessModelOptions,
-          [providerId]: [],
-        },
-      }));
+      get().setPostProcessModelOptions(providerId, []);
       setUpdating(updateKey, true);
 
       try {
@@ -620,12 +534,7 @@ export const useSettingsStore = create<SettingsStore>()(
 
     updatePostProcessApiKey: async (providerId, apiKey) => {
       // Clear cached models when API key changes - user should click refresh after
-      set((state) => ({
-        postProcessModelOptions: {
-          ...state.postProcessModelOptions,
-          [providerId]: [],
-        },
-      }));
+      get().setPostProcessModelOptions(providerId, []);
       return get().updatePostProcessSetting("api_key", providerId, apiKey);
     },
 

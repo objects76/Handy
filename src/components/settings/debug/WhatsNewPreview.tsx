@@ -6,15 +6,7 @@ import { WhatsNewModal } from "../../whats-new/WhatsNewModal";
 import { findLatestReleaseNote } from "../../whats-new/releaseNotes";
 import type { ReleaseNote } from "../../whats-new/releaseNotes";
 
-interface WhatsNewPreviewProps {
-  descriptionMode?: "inline" | "tooltip";
-  grouped?: boolean;
-}
-
-export const WhatsNewPreview: React.FC<WhatsNewPreviewProps> = ({
-  descriptionMode = "tooltip",
-  grouped = false,
-}) => {
+export const WhatsNewPreview: React.FC = () => {
   const { t } = useTranslation();
   const [note, setNote] = useState<ReleaseNote | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -43,8 +35,6 @@ export const WhatsNewPreview: React.FC<WhatsNewPreviewProps> = ({
       <SettingContainer
         title={t("settings.debug.whatsNewPreview.title")}
         description={t("settings.debug.whatsNewPreview.description")}
-        descriptionMode={descriptionMode}
-        grouped={grouped}
       >
         <Button
           variant="secondary"

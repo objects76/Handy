@@ -5,11 +5,6 @@ import { SettingContainer } from "../ui/SettingContainer";
 import { ResetButton } from "../ui/ResetButton";
 import { useSettings } from "../../hooks/useSettings";
 
-interface MicrophoneSelectorProps {
-  descriptionMode?: "inline" | "tooltip";
-  grouped?: boolean;
-}
-
 /** The microphone list, as a dropdown: Settings' selector, and Try it's. */
 export const MicrophoneDropdown: React.FC<{
   placement?: "below" | "above";
@@ -64,33 +59,29 @@ export const MicrophoneDropdown: React.FC<{
   );
 };
 
-export const MicrophoneSelector: React.FC<MicrophoneSelectorProps> = React.memo(
-  ({ descriptionMode = "tooltip", grouped = false }) => {
-    const { t } = useTranslation();
-    const { resetSetting, isUpdating, isLoading } = useSettings();
+export const MicrophoneSelector: React.FC = React.memo(() => {
+  const { t } = useTranslation();
+  const { resetSetting, isUpdating, isLoading } = useSettings();
 
-    const handleReset = async () => {
-      await resetSetting("selected_microphone");
-    };
+  const handleReset = async () => {
+    await resetSetting("selected_microphone");
+  };
 
-    return (
-      <SettingContainer
-        title={t("settings.sound.microphone.title")}
-        description={t("settings.sound.microphone.description")}
-        descriptionMode={descriptionMode}
-        grouped={grouped}
-      >
-        <div className="flex items-center space-x-1">
-          <MicrophoneDropdown />
-          <ResetButton
-            ariaLabel={t("common.resetSetting", {
-              setting: t("settings.sound.microphone.title"),
-            })}
-            onClick={handleReset}
-            disabled={isUpdating("selected_microphone") || isLoading}
-          />
-        </div>
-      </SettingContainer>
-    );
-  },
-);
+  return (
+    <SettingContainer
+      title={t("settings.sound.microphone.title")}
+      description={t("settings.sound.microphone.description")}
+    >
+      <div className="flex items-center space-x-1">
+        <MicrophoneDropdown />
+        <ResetButton
+          ariaLabel={t("common.resetSetting", {
+            setting: t("settings.sound.microphone.title"),
+          })}
+          onClick={handleReset}
+          disabled={isUpdating("selected_microphone") || isLoading}
+        />
+      </div>
+    </SettingContainer>
+  );
+});

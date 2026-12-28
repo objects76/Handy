@@ -427,7 +427,6 @@
         "deleteFailed": "Vissa gamla modeller kunde inte tas bort. Se loggen för mer information."
       },
       "rescan": {
-        "label": "Skanna om",
         "tooltip": "Skanna om efter modeller som lagts till i modellmappen eller Hugging Face-cachen utanför Handy"
       }
     },
@@ -803,8 +802,7 @@
         "preserveLimit": "Behåll de senaste {{count}}",
         "days3": "Efter 3 dagar",
         "weeks2": "Efter 2 veckor",
-        "months3": "Efter 3 månader",
-        "placeholder": "Välj lagringsperiod..."
+        "months3": "Efter 3 månader"
       },
       "alwaysOnMicrophone": {
         "label": "Alltid påslagen mikrofon",

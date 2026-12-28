@@ -106,7 +106,7 @@ interface LanguageOptionProps {
 }
 
 /** A language to add: endonym over its UI-language name (blank when equal, so cells align). */
-export const LanguageOption: React.FC<LanguageOptionProps> = ({
+const LanguageOption: React.FC<LanguageOptionProps> = ({
   language,
   name,
   highlighted = false,
@@ -134,7 +134,7 @@ export const LanguageOption: React.FC<LanguageOptionProps> = ({
 );
 
 /** Search keys: Enter adds, Backspace on empty removes the last, Escape clears. Returns true if handled. */
-export const languageSearchKeys = (
+const languageSearchKeys = (
   e: React.KeyboardEvent<HTMLInputElement>,
   {
     query,

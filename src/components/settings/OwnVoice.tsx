@@ -8,16 +8,8 @@ import { Button } from "../ui/Button";
 import { SettingContainer } from "../ui/SettingContainer";
 import { Switch } from "../ui/Switch";
 
-interface OwnVoiceProps {
-  descriptionMode?: "inline" | "tooltip";
-  grouped?: boolean;
-}
-
 /** Leaves other people's voices out of dictation, once the user's is registered. */
-export const OwnVoice: React.FC<OwnVoiceProps> = ({
-  descriptionMode = "tooltip",
-  grouped = false,
-}) => {
+export const OwnVoice: React.FC = () => {
   const { t } = useTranslation();
   const { getSetting, updateSetting, isUpdating, refreshSettings } =
     useSettings();
@@ -81,8 +73,6 @@ export const OwnVoice: React.FC<OwnVoiceProps> = ({
       <SettingContainer
         title={title}
         description={t("settings.general.ownVoice.description")}
-        descriptionMode={descriptionMode}
-        grouped={grouped}
       >
         <div className="flex items-center gap-3">
           {registering ? (

@@ -80,7 +80,7 @@ pub static FILE_LOG_LEVEL: AtomicU8 = AtomicU8::new(log::LevelFilter::Debug as u
 /// mode — the live log viewer is its only consumer and only exists in debug
 /// mode — so normal runs never broadcast log records (which can include file
 /// paths or transcribed text) onto the frontend event bus. Synced at startup
-/// and whenever debug mode is toggled (see `shortcut::change_debug_mode_setting`).
+/// and whenever debug mode is toggled (see `commands::settings::change_debug_mode_setting`).
 pub static WEBVIEW_LOG_STREAMING: AtomicBool = AtomicBool::new(false);
 
 fn level_filter_from_u8(value: u8) -> log::LevelFilter {
@@ -359,9 +359,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             }
             id if id.starts_with("language_select:") => {
                 let language = id.strip_prefix("language_select:").unwrap().to_string();
-                if let Err(e) =
-                    shortcut::change_selected_language_setting(app.clone(), language.clone())
-                {
+                if let Err(e) = commands::settings::change_selected_language_setting(
+                    app.clone(),
+                    language.clone(),
+                ) {
                     log::error!("Failed to switch language via tray: {}", e);
                     return;
                 }
@@ -406,18 +407,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     utils::create_recording_overlay(app_handle);
 }
 
-#[tauri::command]
-#[specta::specta]
-fn trigger_update_check(app: AppHandle) -> Result<(), String> {
-    let settings = settings::get_settings(&app);
-    if !settings::update_checks_effectively_enabled(&settings) {
-        return Ok(());
-    }
-    app.emit("check-for-updates", ())
-        .map_err(|e| e.to_string())?;
-    Ok(())
-}
-
 /// Whether `--no-tray` was passed; the settings page then treats the tray as off.
 #[tauri::command]
 #[specta::specta]
@@ -452,21 +441,6 @@ where
             eprintln!("error: headless transcription panicked: {message}");
             1
         }
-    }
-}
-
-#[cfg(test)]
-mod headless_guard_tests {
-    use super::run_headless_guarded;
-
-    #[test]
-    fn preserves_normal_exit_codes() {
-        assert_eq!(run_headless_guarded(|| 2), 2);
-    }
-
-    #[test]
-    fn converts_worker_panics_to_runtime_failures() {
-        assert_eq!(run_headless_guarded(|| panic!("simulated failure")), 1);
     }
 }
 
@@ -700,80 +674,78 @@ pub fn run(cli_args: CliArgs) {
         .commands(collect_commands![
             shortcut::change_binding,
             shortcut::reset_binding,
-            shortcut::change_shortcut_activation_setting,
-            shortcut::change_hold_threshold_ms_setting,
-            shortcut::change_type_on_pause_ms_setting,
-            shortcut::change_end_on_request_setting,
+            commands::settings::change_shortcut_activation_setting,
+            commands::settings::change_hold_threshold_ms_setting,
+            commands::settings::change_type_on_pause_ms_setting,
+            commands::settings::change_end_on_request_setting,
             own_voice::register_own_voice,
             own_voice::cancel_own_voice_registration,
             own_voice::is_own_voice_registered,
             own_voice::delete_own_voice,
             own_voice::change_own_voice_only_setting,
-            shortcut::change_audio_feedback_setting,
-            shortcut::change_audio_feedback_volume_setting,
-            shortcut::change_sound_theme_setting,
-            shortcut::change_theme_setting,
-            shortcut::change_start_hidden_setting,
-            shortcut::change_autostart_setting,
-            shortcut::change_translate_to_english_setting,
-            shortcut::change_selected_language_setting,
-            shortcut::change_spoken_languages_setting,
-            shortcut::change_overlay_position_setting,
-            shortcut::change_overlay_style_setting,
-            shortcut::change_debug_mode_setting,
-            shortcut::change_word_correction_threshold_setting,
-            shortcut::change_extra_recording_buffer_setting,
-            shortcut::change_language_detection_setting,
-            shortcut::change_language_detection_window_setting,
-            shortcut::change_paste_delay_ms_setting,
-            shortcut::change_paste_delay_after_ms_setting,
-            shortcut::change_reliable_paste_setting,
-            shortcut::change_paste_method_setting,
-            shortcut::get_available_typing_tools,
-            shortcut::change_typing_tool_setting,
-            shortcut::change_external_script_path_setting,
-            shortcut::change_clipboard_handling_setting,
-            shortcut::change_auto_submit_setting,
-            shortcut::change_auto_submit_key_setting,
-            shortcut::change_post_process_enabled_setting,
-            shortcut::change_experimental_enabled_setting,
-            shortcut::change_post_process_base_url_setting,
-            shortcut::change_post_process_api_format_setting,
-            shortcut::change_post_process_api_key_setting,
-            shortcut::change_post_process_model_setting,
-            shortcut::set_post_process_provider,
-            shortcut::fetch_post_process_models,
-            shortcut::add_post_process_prompt,
-            shortcut::update_post_process_prompt,
-            shortcut::delete_post_process_prompt,
-            shortcut::set_post_process_selected_prompt,
-            shortcut::update_custom_words,
+            commands::settings::change_audio_feedback_setting,
+            commands::settings::change_audio_feedback_volume_setting,
+            commands::settings::change_sound_theme_setting,
+            commands::settings::change_theme_setting,
+            commands::settings::change_start_hidden_setting,
+            commands::settings::change_autostart_setting,
+            commands::settings::change_translate_to_english_setting,
+            commands::settings::change_selected_language_setting,
+            commands::settings::change_spoken_languages_setting,
+            commands::settings::change_overlay_position_setting,
+            commands::settings::change_overlay_style_setting,
+            commands::settings::change_debug_mode_setting,
+            commands::settings::change_word_correction_threshold_setting,
+            commands::settings::change_extra_recording_buffer_setting,
+            commands::settings::change_language_detection_setting,
+            commands::settings::change_language_detection_window_setting,
+            commands::settings::change_paste_delay_ms_setting,
+            commands::settings::change_paste_delay_after_ms_setting,
+            commands::settings::change_reliable_paste_setting,
+            commands::settings::change_paste_method_setting,
+            commands::settings::get_available_typing_tools,
+            commands::settings::change_typing_tool_setting,
+            commands::settings::change_external_script_path_setting,
+            commands::settings::change_clipboard_handling_setting,
+            commands::settings::change_auto_submit_setting,
+            commands::settings::change_auto_submit_key_setting,
+            commands::settings::change_post_process_enabled_setting,
+            commands::settings::change_experimental_enabled_setting,
+            commands::settings::change_post_process_base_url_setting,
+            commands::settings::change_post_process_api_format_setting,
+            commands::settings::change_post_process_api_key_setting,
+            commands::settings::change_post_process_model_setting,
+            commands::settings::set_post_process_provider,
+            commands::settings::fetch_post_process_models,
+            commands::settings::add_post_process_prompt,
+            commands::settings::update_post_process_prompt,
+            commands::settings::delete_post_process_prompt,
+            commands::settings::set_post_process_selected_prompt,
+            commands::settings::update_custom_words,
             shortcut::suspend_all_bindings,
             shortcut::resume_all_bindings,
-            shortcut::change_mute_while_recording_setting,
-            shortcut::change_append_trailing_space_setting,
-            shortcut::change_lazy_stream_close_setting,
-            shortcut::change_vad_enabled_setting,
-            shortcut::change_long_form_chunking_setting,
-            shortcut::change_vad_backend_setting,
-            shortcut::change_korean_numbers_as_digits_setting,
-            shortcut::change_filler_word_removal_enabled_setting,
-            shortcut::change_chinese_script_setting,
-            shortcut::change_app_language_setting,
-            shortcut::change_update_checks_setting,
-            shortcut::change_show_whats_new_on_update_setting,
-            shortcut::change_whats_new_last_seen_version_setting,
+            commands::settings::change_mute_while_recording_setting,
+            commands::settings::change_append_trailing_space_setting,
+            commands::settings::change_lazy_stream_close_setting,
+            commands::settings::change_vad_enabled_setting,
+            commands::settings::change_long_form_chunking_setting,
+            commands::settings::change_vad_backend_setting,
+            commands::settings::change_korean_numbers_as_digits_setting,
+            commands::settings::change_filler_word_removal_enabled_setting,
+            commands::settings::change_chinese_script_setting,
+            commands::settings::change_app_language_setting,
+            commands::settings::change_update_checks_setting,
+            commands::settings::change_show_whats_new_on_update_setting,
+            commands::settings::change_whats_new_last_seen_version_setting,
             shortcut::change_keyboard_implementation_setting,
-            shortcut::get_keyboard_implementation,
-            shortcut::change_show_tray_icon_setting,
-            shortcut::change_transcribe_accelerator_setting,
-            shortcut::change_transcribe_gpu_device,
-            shortcut::get_available_accelerators,
+            commands::settings::change_show_tray_icon_setting,
+            commands::settings::change_transcribe_accelerator_setting,
+            commands::settings::change_transcribe_gpu_device,
+            commands::settings::get_available_accelerators,
             shortcut::handy_keys::start_handy_keys_recording,
             shortcut::handy_keys::stop_handy_keys_recording,
             secure_input::get_secure_input_status,
             secure_input::run_keyboard_diagnostic,
-            trigger_update_check,
             show_main_window_command,
             is_no_tray_flag_set,
             commands::cancel_operation,
@@ -803,30 +775,23 @@ pub fn run(cli_args: CliArgs) {
             commands::models::set_active_model,
             commands::models::get_current_model,
             commands::models::get_transcription_model_status,
-            commands::models::is_model_loading,
             commands::models::rescan_local_models,
             commands::audio::update_microphone_mode,
-            commands::audio::get_microphone_mode,
             commands::audio::get_windows_microphone_permission_status,
             commands::audio::open_microphone_privacy_settings,
             commands::audio::get_available_microphones,
             commands::audio::set_selected_microphone,
-            commands::audio::get_selected_microphone,
             commands::audio::get_available_output_devices,
             commands::audio::set_selected_output_device,
-            commands::audio::get_selected_output_device,
             commands::audio::play_test_sound,
             commands::audio::check_custom_sounds,
             commands::audio::set_clamshell_microphone,
-            commands::audio::get_clamshell_microphone,
             commands::audio::is_recording,
             commands::audio::get_microphone_channels,
             commands::audio::set_selected_channel,
             commands::audio::change_airpods_mode_setting,
             commands::transcription::set_model_unload_timeout,
-            commands::transcription::get_model_load_status,
             commands::transcription::get_language_status,
-            commands::transcription::unload_model_manually,
             commands::history::get_history_entries,
             commands::history::toggle_history_entry_saved,
             commands::history::get_audio_file_path,
@@ -1107,7 +1072,7 @@ pub fn run(cli_args: CliArgs) {
             // of the wrong theme. See `apply_window_theme` for what this does per
             // platform.
             #[cfg(any(target_os = "windows", target_os = "macos"))]
-            shortcut::apply_window_theme(app.handle(), settings.theme);
+            commands::settings::apply_window_theme(app.handle(), settings.theme);
 
             // CLI --debug flag overrides debug_mode and log level (runtime-only, not persisted)
             if cli_args.debug {
@@ -1138,7 +1103,7 @@ pub fn run(cli_args: CliArgs) {
             // Populate the overlay-enabled cache from initial settings so the
             // audio path (overlay::emit_levels, called ~24 Hz during recording)
             // can do a single atomic load instead of reading the Tauri store.
-            // Kept in sync by shortcut::change_overlay_style_setting.
+            // Kept in sync by commands::settings::change_overlay_style_setting.
             overlay::update_overlay_enabled_cache(
                 settings.overlay_style != settings::OverlayStyle::None,
             );
@@ -1245,4 +1210,19 @@ pub fn run(cli_args: CliArgs) {
         // could block quitting behind a hung model load.
         _ => {}
     });
+}
+
+#[cfg(test)]
+mod headless_guard_tests {
+    use super::run_headless_guarded;
+
+    #[test]
+    fn preserves_normal_exit_codes() {
+        assert_eq!(run_headless_guarded(|| 2), 2);
+    }
+
+    #[test]
+    fn converts_worker_panics_to_runtime_failures() {
+        assert_eq!(run_headless_guarded(|| panic!("simulated failure")), 1);
+    }
 }

@@ -427,7 +427,6 @@
         "deleteFailed": "Some old models couldn't be deleted. Check the log for details."
       },
       "rescan": {
-        "label": "Rescan",
         "tooltip": "Rescan for models added to the models folder or Hugging Face cache outside Handy"
       }
     },
@@ -803,8 +802,7 @@
         "preserveLimit": "Keep latest {{count}}",
         "days3": "After 3 days",
         "weeks2": "After 2 weeks",
-        "months3": "After 3 months",
-        "placeholder": "Select retention period..."
+        "months3": "After 3 months"
       },
       "alwaysOnMicrophone": {
         "label": "Always-On Microphone",

@@ -146,7 +146,8 @@ pub enum OverlayStyle {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
-#[serde(rename_all = "snake_case")]
+// Not snake_case: specta would spell `Min5` as "min_5" in bindings.ts, serde as "min5".
+#[serde(rename_all = "lowercase")]
 pub enum ModelUnloadTimeout {
     Never,
     Immediately,
@@ -223,8 +224,11 @@ pub enum AutoSubmitKey {
 pub enum RecordingRetentionPeriod {
     Never,
     PreserveLimit,
+    #[serde(rename = "days3")]
     Days3,
+    #[serde(rename = "weeks2")]
     Weeks2,
+    #[serde(rename = "months3")]
     Months3,
 }
 
@@ -394,14 +398,13 @@ impl std::ops::DerefMut for SecretMap {
 /// guarantees every field — including ones added in the future — falls back to
 /// its `get_default_settings()` value when missing from a stored settings
 /// object, so a partial store can never fail the whole load (#1619).
-/// Field-level defaults below take precedence where present.
+/// The two field-level defaults are the ones that differ from a fresh install's.
 #[derive(Serialize, Deserialize, Debug, Clone, Type)]
 #[serde(default)]
 pub struct AppSettings {
     /// Internal settings schema marker for one-time migrations. Fresh installs
     /// start at the current version; existing stores missing this key are
     /// treated as version 0 and migrated forward.
-    #[serde(default = "default_settings_schema_version")]
     pub settings_schema_version: u32,
     /// Defaults to empty on partial stores; the load path merges in the
     /// default bindings for any missing keys before the settings are used.
@@ -409,239 +412,125 @@ pub struct AppSettings {
     pub bindings: HashMap<String, ShortcutBinding>,
     /// Replaces the pre-0.10 `push_to_talk` bool; stores missing this key are
     /// migrated from it in `apply_settings_migrations`.
-    #[serde(default)]
     pub shortcut_activation: ShortcutActivation,
     /// Hold-or-toggle only: a press held at least this long is push-to-talk,
     /// anything shorter is a tap that locks recording on.
-    #[serde(default = "default_hold_threshold_ms")]
     pub hold_threshold_ms: u64,
     /// In a recording started with a tap, a pause this long types what was
     /// said so far while the recording goes on. 0 turns it off; holding the
     /// key is never affected.
-    #[serde(default = "default_type_on_pause_ms")]
     pub type_on_pause_ms: u64,
     /// With typing at pauses, a part that ends in a question or a request
     /// ends the recording too.
-    #[serde(default = "default_end_on_request")]
     pub end_on_request: bool,
     /// Leaves out what others say around the microphone. Needs a registered
     /// voice.
-    #[serde(default)]
     pub own_voice_only: bool,
-    #[serde(default)]
     pub audio_feedback: bool,
-    #[serde(default = "default_audio_feedback_volume")]
     pub audio_feedback_volume: f32,
-    #[serde(default = "default_sound_theme")]
     pub sound_theme: SoundTheme,
-    #[serde(default = "default_start_hidden")]
     pub start_hidden: bool,
-    #[serde(default = "default_autostart_enabled")]
     pub autostart_enabled: bool,
-    #[serde(default = "default_update_checks_enabled")]
     pub update_checks_enabled: bool,
-    #[serde(default = "default_show_whats_new_on_update")]
     pub show_whats_new_on_update: bool,
     /// The app version whose What's New the user has already seen. Fresh installs
     /// default to the current version (nothing is "new" to them). Existing users
     /// upgrading from before this key existed are blanked by the migration so they
     /// see the current release's notes — see `apply_settings_migrations`.
-    #[serde(default = "default_whats_new_last_seen_version")]
     pub whats_new_last_seen_version: String,
-    #[serde(default = "default_model")]
     pub selected_model: String,
-    #[serde(default)]
     pub onboarding_completed: bool,
-    #[serde(default = "default_always_on_microphone")]
     pub always_on_microphone: bool,
-    #[serde(default)]
     pub selected_microphone: Option<String>,
     /// Which input channel to use on the selected microphone device.
     /// None means "average all channels" (original behavior).
-    #[serde(default)]
     pub selected_channel: Option<u16>,
-    #[serde(default)]
     pub clamshell_microphone: Option<String>,
-    #[serde(default)]
     pub selected_output_device: Option<String>,
-    #[serde(default = "default_translate_to_english")]
     pub translate_to_english: bool,
-    #[serde(default = "default_selected_language")]
     pub selected_language: String,
     /// Every language the person dictates in (codes, e.g. ["en", "zh"]),
     /// picked during onboarding. Empty until then.
-    #[serde(default)]
     pub spoken_languages: Vec<String>,
-    #[serde(default = "default_overlay_position")]
     pub overlay_position: OverlayPosition,
-    #[serde(default = "default_debug_mode")]
     pub debug_mode: bool,
-    #[serde(default = "default_log_level")]
     pub log_level: LogLevel,
-    #[serde(default)]
     pub custom_words: Vec<String>,
-    #[serde(default)]
     pub model_unload_timeout: ModelUnloadTimeout,
-    #[serde(default = "default_word_correction_threshold")]
     pub word_correction_threshold: f64,
-    #[serde(default = "default_history_limit")]
     pub history_limit: usize,
-    #[serde(default = "default_recording_retention_period")]
     pub recording_retention_period: RecordingRetentionPeriod,
-    #[serde(default)]
     pub paste_method: PasteMethod,
-    #[serde(default)]
     pub clipboard_handling: ClipboardHandling,
-    #[serde(default = "default_auto_submit")]
     pub auto_submit: bool,
-    #[serde(default)]
     pub auto_submit_key: AutoSubmitKey,
-    #[serde(default = "default_post_process_enabled")]
     pub post_process_enabled: bool,
-    #[serde(default = "default_post_process_provider_id")]
     pub post_process_provider_id: String,
-    #[serde(default = "default_post_process_providers")]
     pub post_process_providers: Vec<PostProcessProvider>,
-    #[serde(default = "default_post_process_api_keys")]
     pub post_process_api_keys: SecretMap,
-    #[serde(default = "default_post_process_models")]
     pub post_process_models: HashMap<String, String>,
-    #[serde(default = "default_post_process_prompts")]
     pub post_process_prompts: Vec<LLMPrompt>,
-    #[serde(default)]
     pub post_process_selected_prompt_id: Option<String>,
-    #[serde(default)]
     pub mute_while_recording: bool,
-    #[serde(default)]
     pub append_trailing_space: bool,
-    #[serde(default = "default_app_language")]
     pub app_language: String,
-    #[serde(default = "default_theme")]
     pub theme: Theme,
-    #[serde(default)]
     pub experimental_enabled: bool,
-    #[serde(default)]
     pub lazy_stream_close: bool,
     /// Experimental, macOS only: move a Bluetooth headset (AirPods) to this
     /// Mac while recording, so its microphone does not return silence while
     /// another Apple device is playing through it.
-    #[serde(default)]
     pub airpods_mode: bool,
-    #[serde(default)]
     pub keyboard_implementation: KeyboardImplementation,
-    #[serde(default = "default_show_tray_icon")]
     pub show_tray_icon: bool,
-    #[serde(default = "default_paste_delay_ms")]
     pub paste_delay_ms: u64,
-    #[serde(default = "default_paste_delay_after_ms")]
     pub paste_delay_after_ms: u64,
     /// Debug-gated ("beta") receipt-sequenced paste: restore the clipboard only
     /// after the target app actually reads the transcript, instead of after a
     /// fixed delay. See `paste_tx`. macOS and Windows only.
-    #[serde(default)]
     pub reliable_paste: bool,
-    #[serde(default = "default_typing_tool")]
     pub typing_tool: TypingTool,
-    #[serde(default)]
     pub external_script_path: Option<String>,
     /// Writes Korean numbers in front of a unit as digits: "세시" as "3시".
-    #[serde(default = "default_korean_numbers_as_digits")]
     pub korean_numbers_as_digits: bool,
-    #[serde(default = "default_filler_word_removal_enabled")]
     pub filler_word_removal_enabled: bool,
-    #[serde(default)]
     pub custom_filler_words: Option<Vec<String>>,
     /// Fresh installs default from the OS locale; existing stores are migrated
     /// in `apply_settings_migrations`.
     #[serde(default)]
     pub chinese_script: ChineseScript,
-    #[serde(default)]
     pub transcribe_accelerator: TranscribeAcceleratorSetting,
     /// Stable transcribe.cpp device selector. This is derived from the backend's
     /// `device_id` when available (or its name for backends such as Metal),
     /// never from the process-local device registry index.
-    #[serde(
-        default = "default_transcribe_gpu_device",
-        deserialize_with = "deserialize_transcribe_gpu_device"
-    )]
+    #[serde(deserialize_with = "deserialize_transcribe_gpu_device")]
     pub transcribe_gpu_device: Option<String>,
-    #[serde(default)]
     pub extra_recording_buffer_ms: u64,
-    #[serde(default = "default_vad_enabled")]
     pub vad_enabled: bool,
     /// Experimental detector implementation. Silero remains the stable default.
-    #[serde(default)]
     pub vad_backend: VadBackend,
     /// Decode long audio in chunks cut at pauses, for models whose accuracy
     /// degrades on long audio. Independent of `vad_enabled`, which only
     /// decides whether silence is dropped from recordings.
-    #[serde(default = "default_long_form_chunking")]
     pub long_form_chunking: bool,
-    #[serde(default)]
     pub language_detection: LanguageDetectionMode,
     /// Seconds of speech the language detector hears (debug). Read through
     /// [`AppSettings::language_detection_window_samples`], which clamps it.
-    #[serde(default = "default_language_detection_window_secs")]
     pub language_detection_window_secs: u32,
     /// Which recording overlay to show: None / Minimal / Live. Streaming mode is
     /// not gated on this — that follows model capability. Migrated from the old
     /// `overlay_position` (position `none` → style `None`).
-    #[serde(default = "default_overlay_style")]
     pub overlay_style: OverlayStyle,
 }
 
-fn default_model() -> String {
-    "".to_string()
-}
-
 const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 3;
-
-fn default_settings_schema_version() -> u32 {
-    CURRENT_SETTINGS_SCHEMA_VERSION
-}
 
 fn default_hold_threshold_ms() -> u64 {
     300
 }
 
-fn default_type_on_pause_ms() -> u64 {
-    2000
-}
-
-fn default_end_on_request() -> bool {
-    true
-}
-
-fn default_always_on_microphone() -> bool {
-    false
-}
-
-fn default_translate_to_english() -> bool {
-    false
-}
-
-fn default_start_hidden() -> bool {
-    false
-}
-
-fn default_autostart_enabled() -> bool {
-    false
-}
-
-fn default_update_checks_enabled() -> bool {
-    true
-}
-
-fn default_show_whats_new_on_update() -> bool {
-    true
-}
-
 fn default_whats_new_last_seen_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
-}
-
-fn default_selected_language() -> String {
-    "auto".to_string()
 }
 
 fn default_overlay_position() -> OverlayPosition {
@@ -662,26 +551,6 @@ fn default_overlay_style() -> OverlayStyle {
     OverlayStyle::Live
 }
 
-fn default_vad_enabled() -> bool {
-    true
-}
-
-fn default_long_form_chunking() -> bool {
-    true
-}
-
-fn default_language_detection_window_secs() -> u32 {
-    5
-}
-
-fn default_korean_numbers_as_digits() -> bool {
-    true
-}
-
-fn default_filler_word_removal_enabled() -> bool {
-    true
-}
-
 fn default_chinese_script() -> ChineseScript {
     crate::system_languages::suggested_chinese_script(
         crate::system_languages::system_languages()
@@ -689,18 +558,6 @@ fn default_chinese_script() -> ChineseScript {
             .map(String::as_str),
     )
     .unwrap_or_default()
-}
-
-fn default_debug_mode() -> bool {
-    false
-}
-
-fn default_log_level() -> LogLevel {
-    LogLevel::Debug
-}
-
-fn default_word_correction_threshold() -> f64 {
-    0.18
 }
 
 fn default_paste_delay_ms() -> u64 {
@@ -717,46 +574,14 @@ fn default_paste_delay_after_ms() -> u64 {
     return 60;
 }
 
-fn default_auto_submit() -> bool {
-    false
-}
-
-fn default_history_limit() -> usize {
-    5
-}
-
-fn default_recording_retention_period() -> RecordingRetentionPeriod {
-    RecordingRetentionPeriod::PreserveLimit
-}
-
-fn default_audio_feedback_volume() -> f32 {
-    1.0
-}
-
 fn default_sound_theme() -> SoundTheme {
     SoundTheme::Marimba
-}
-
-fn default_theme() -> Theme {
-    Theme::System
-}
-
-fn default_post_process_enabled() -> bool {
-    false
 }
 
 fn default_app_language() -> String {
     tauri_plugin_os::locale()
         .map(|l| l.replace('_', "-"))
         .unwrap_or_else(|| "en".to_string())
-}
-
-fn default_show_tray_icon() -> bool {
-    true
-}
-
-fn default_post_process_provider_id() -> String {
-    "openai".to_string()
 }
 
 fn default_post_process_providers() -> Vec<PostProcessProvider> {
@@ -914,10 +739,6 @@ where
     }
 }
 
-fn default_typing_tool() -> TypingTool {
-    TypingTool::Auto
-}
-
 fn ensure_post_process_defaults(settings: &mut AppSettings) -> bool {
     let mut changed = false;
     for provider in default_post_process_providers() {
@@ -1040,20 +861,20 @@ pub fn get_default_settings() -> AppSettings {
     );
 
     AppSettings {
-        settings_schema_version: default_settings_schema_version(),
+        settings_schema_version: CURRENT_SETTINGS_SCHEMA_VERSION,
         bindings,
         shortcut_activation: ShortcutActivation::default(),
         hold_threshold_ms: default_hold_threshold_ms(),
-        type_on_pause_ms: default_type_on_pause_ms(),
-        end_on_request: default_end_on_request(),
+        type_on_pause_ms: 2000,
+        end_on_request: true,
         own_voice_only: false,
         audio_feedback: false,
-        audio_feedback_volume: default_audio_feedback_volume(),
+        audio_feedback_volume: 1.0,
         sound_theme: default_sound_theme(),
-        start_hidden: default_start_hidden(),
-        autostart_enabled: default_autostart_enabled(),
-        update_checks_enabled: default_update_checks_enabled(),
-        show_whats_new_on_update: default_show_whats_new_on_update(),
+        start_hidden: false,
+        autostart_enabled: false,
+        update_checks_enabled: true,
+        show_whats_new_on_update: true,
         whats_new_last_seen_version: default_whats_new_last_seen_version(),
         selected_model: "".to_string(),
         onboarding_completed: false,
@@ -1067,18 +888,18 @@ pub fn get_default_settings() -> AppSettings {
         selected_language: "auto".to_string(),
         overlay_position: default_overlay_position(),
         debug_mode: false,
-        log_level: default_log_level(),
+        log_level: LogLevel::Debug,
         custom_words: Vec::new(),
         model_unload_timeout: ModelUnloadTimeout::default(),
-        word_correction_threshold: default_word_correction_threshold(),
-        history_limit: default_history_limit(),
-        recording_retention_period: default_recording_retention_period(),
+        word_correction_threshold: 0.18,
+        history_limit: 5,
+        recording_retention_period: RecordingRetentionPeriod::PreserveLimit,
         paste_method: PasteMethod::default(),
         clipboard_handling: ClipboardHandling::default(),
-        auto_submit: default_auto_submit(),
+        auto_submit: false,
         auto_submit_key: AutoSubmitKey::default(),
-        post_process_enabled: default_post_process_enabled(),
-        post_process_provider_id: default_post_process_provider_id(),
+        post_process_enabled: false,
+        post_process_provider_id: "openai".to_string(),
         post_process_providers: default_post_process_providers(),
         post_process_api_keys: default_post_process_api_keys(),
         post_process_models: default_post_process_models(),
@@ -1087,29 +908,29 @@ pub fn get_default_settings() -> AppSettings {
         mute_while_recording: false,
         append_trailing_space: false,
         app_language: default_app_language(),
-        theme: default_theme(),
+        theme: Theme::System,
         experimental_enabled: false,
         lazy_stream_close: false,
         airpods_mode: false,
         keyboard_implementation: KeyboardImplementation::default(),
-        show_tray_icon: default_show_tray_icon(),
+        show_tray_icon: true,
         paste_delay_ms: default_paste_delay_ms(),
         paste_delay_after_ms: default_paste_delay_after_ms(),
         reliable_paste: false,
-        typing_tool: default_typing_tool(),
+        typing_tool: TypingTool::Auto,
         external_script_path: None,
-        korean_numbers_as_digits: default_korean_numbers_as_digits(),
-        filler_word_removal_enabled: default_filler_word_removal_enabled(),
+        korean_numbers_as_digits: true,
+        filler_word_removal_enabled: true,
         custom_filler_words: None,
         chinese_script: default_chinese_script(),
         transcribe_accelerator: TranscribeAcceleratorSetting::default(),
         transcribe_gpu_device: default_transcribe_gpu_device(),
         extra_recording_buffer_ms: 0,
-        vad_enabled: default_vad_enabled(),
+        vad_enabled: true,
         vad_backend: VadBackend::default(),
-        long_form_chunking: default_long_form_chunking(),
+        long_form_chunking: true,
         language_detection: LanguageDetectionMode::default(),
-        language_detection_window_secs: default_language_detection_window_secs(),
+        language_detection_window_secs: 5,
         overlay_style: default_overlay_style(),
     }
 }
@@ -1137,29 +958,22 @@ impl AppSettings {
             .find(|provider| provider.id == self.post_process_provider_id)
     }
 
-    pub fn post_process_provider(&self, provider_id: &str) -> Option<&PostProcessProvider> {
+    pub fn find_post_process_provider(&self, id: &str) -> Result<&PostProcessProvider, String> {
         self.post_process_providers
             .iter()
-            .find(|provider| provider.id == provider_id)
+            .find(|provider| provider.id == id)
+            .ok_or_else(|| format!("Provider '{}' not found", id))
     }
 
-    pub fn post_process_provider_mut(
+    pub fn find_post_process_provider_mut(
         &mut self,
-        provider_id: &str,
-    ) -> Option<&mut PostProcessProvider> {
+        id: &str,
+    ) -> Result<&mut PostProcessProvider, String> {
         self.post_process_providers
             .iter_mut()
-            .find(|provider| provider.id == provider_id)
+            .find(|provider| provider.id == id)
+            .ok_or_else(|| format!("Provider '{}' not found", id))
     }
-}
-
-/// Startup entry point. Same load-or-create/salvage/migrate behavior as
-/// `get_settings`; kept as a named alias for call-site clarity, plus a
-/// one-time debug dump of the loaded settings.
-pub fn load_or_create_app_settings(app: &AppHandle) -> AppSettings {
-    let settings = get_settings(app);
-    debug!("Loaded settings: {:?}", settings);
-    settings
 }
 
 pub fn get_settings(app: &AppHandle) -> AppSettings {
@@ -1528,6 +1342,26 @@ pub fn write_settings(app: &AppHandle, settings: AppSettings) {
         .expect("Failed to initialize store");
 
     store.set("settings", serde_json::to_value(&settings).unwrap());
+}
+
+/// Changes the stored settings, returning what `change` returns.
+pub fn update_settings<T>(app: &AppHandle, change: impl FnOnce(&mut AppSettings) -> T) -> T {
+    let mut settings = get_settings(app);
+    let result = change(&mut settings);
+    write_settings(app, settings);
+    result
+}
+
+/// [`update_settings`] for a change that can be refused: nothing is saved
+/// unless `change` succeeds.
+pub fn try_update_settings<T, E>(
+    app: &AppHandle,
+    change: impl FnOnce(&mut AppSettings) -> Result<T, E>,
+) -> Result<T, E> {
+    let mut settings = get_settings(app);
+    let result = change(&mut settings)?;
+    write_settings(app, settings);
+    Ok(result)
 }
 
 pub fn get_bindings(app: &AppHandle) -> HashMap<String, ShortcutBinding> {
@@ -2151,7 +1985,7 @@ mod tests {
 
         assert!(ensure_post_process_defaults(&mut settings));
 
-        let format_of = |id: &str| settings.post_process_provider(id).unwrap().api_format;
+        let format_of = |id: &str| settings.find_post_process_provider(id).unwrap().api_format;
         assert_eq!(format_of("anthropic"), PostProcessApiFormat::Anthropic);
         assert_eq!(format_of("custom"), PostProcessApiFormat::Anthropic);
     }
