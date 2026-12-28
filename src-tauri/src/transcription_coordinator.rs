@@ -2,6 +2,7 @@ use crate::actions::ACTION_MAP;
 use crate::enter_watch::EnterWatch;
 use crate::managers::audio::AudioRecordingManager;
 use crate::settings::{get_settings, ShortcutActivation};
+use crate::typing_queue::after_typing;
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -641,12 +642,15 @@ impl TranscriptionCoordinator {
         thread::spawn(move || {
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let mut state = CoordinatorState::new();
-                // Watches for Enter while a locked session types at pauses.
+                // Watches for Enter while a locked session types at pauses, and
+                // holds it back until the session's last words are typed.
                 let mut enter_watch: Option<EnterWatch> = None;
 
                 loop {
                     if !state.is_recording_locked() {
-                        enter_watch = None;
+                        if !matches!(state.stage, Stage::Processing) {
+                            enter_watch = None;
+                        }
                     } else if enter_watch.is_none() && get_settings(&app).type_on_pause_ms > 0 {
                         let tx = enter_tx.clone();
                         enter_watch = Some(EnterWatch::start(move || {
@@ -696,6 +700,9 @@ impl TranscriptionCoordinator {
                                 recording_was_active || matches!(state.stage, Stage::Processing);
                             state.on_cancel(recording_was_active);
                             if busy {
+                                if let Some(watch) = enter_watch.take() {
+                                    watch.discard();
+                                }
                                 emit_recording_phase(&app, RecordingPhase::Cancelled);
                             }
                         }
@@ -715,6 +722,10 @@ impl TranscriptionCoordinator {
                             }
                         }
                         Command::ProcessingFinished => {
+                            // The last words may still be on their way.
+                            if let Some(watch) = enter_watch.take() {
+                                after_typing(move || drop(watch));
+                            }
                             if let Some(effect) = state.on_processing_finished() {
                                 run_effect(&app, &mut state, effect);
                             }
