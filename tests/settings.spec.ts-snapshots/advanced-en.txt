@@ -1,0 +1,130 @@
+- heading "App" [level=2]
+- heading "Start Hidden" [level=3]
+- button "More information"
+- checkbox "Start Hidden"
+- heading "Launch on Startup" [level=3]
+- button "More information"
+- checkbox "Launch on Startup"
+- heading "Show Tray Icon" [level=3]
+- button "More information"
+- checkbox "Show Tray Icon" [checked]
+- heading "Overlay" [level=3]
+- button "More information"
+- button "Live":
+  - text: Live
+  - img
+- heading "Overlay Position" [level=3]
+- button "More information"
+- button "Bottom":
+  - text: Bottom
+  - img
+- heading "Unload Model" [level=3]
+- button "More information"
+- button "After 5 minutes":
+  - text: After 5 minutes
+  - img
+- heading "Experimental Features" [level=3]
+- button "More information"
+- checkbox "Experimental Features" [checked]
+- heading "Output" [level=2]
+- heading "Paste Method" [level=3]
+- button "More information"
+- button "Clipboard (Shift+Insert)":
+  - text: Clipboard (Shift+Insert)
+  - img
+- heading "Clipboard Handling" [level=3]
+- button "More information"
+- button "Don't Modify Clipboard":
+  - text: Don't Modify Clipboard
+  - img
+- heading "Auto Submit" [level=3]
+- button "More information"
+- button "Off":
+  - text: "Off"
+  - img
+- heading "Transcription" [level=2]
+- heading "Voice Activity Detection" [level=3]
+- button "More information"
+- checkbox "Voice Activity Detection" [checked]
+- heading "Long Audio Chunking" [level=3]
+- button "More information"
+- checkbox "Long Audio Chunking" [checked]
+- heading "Remove Filler Words" [level=3]
+- button "More information"
+- checkbox "Remove Filler Words" [checked]
+- heading "Write Korean Numbers as Digits" [level=3]
+- button "More information"
+- checkbox "Write Korean Numbers as Digits" [checked]
+- heading "Custom Words" [level=3]
+- button "More information"
+- textbox "Add a word"
+- button "Add" [disabled]
+- button "Handy"
+- button "Remove Handy"
+- button "Docker = 도커"
+- button "Remove Docker = 도커"
+- heading "Append Trailing Space" [level=3]
+- button "More information"
+- checkbox "Append Trailing Space"
+- heading "History" [level=2]
+- heading "History Limit" [level=3]
+- button "More information"
+- spinbutton: "7"
+- text: entries
+- heading "Auto-Delete Recordings" [level=3]
+- button "More information"
+- button "Keep latest 7":
+  - text: Keep latest 7
+  - img
+- heading "Experimental" [level=2]
+- heading "Post Processing" [level=3]
+- button "More information"
+- checkbox "Post Processing" [checked]
+- heading "Keyboard Implementation" [level=3]
+- button "More information"
+- button "Tauri Global Shortcut":
+  - text: Tauri Global Shortcut
+  - img
+- heading "Hardware Acceleration" [level=3]
+- button "More information"
+- button "Auto":
+  - text: Auto
+  - img
+- heading "Keep Mic Open Between Transcriptions" [level=3]
+- button "More information"
+- checkbox "Keep Mic Open Between Transcriptions"
+- heading "Voice Activity Backend" [level=3]
+- button "More information"
+- button "Silero":
+  - text: Silero
+  - img
+- heading "Limit Auto to My Languages" [level=3]
+- button "More information"
+- text: 43.2 MB
+- checkbox "Limit Auto to My Languages"
+
+Explanations:
+Launch without opening the window.
+Automatically start Handy when you log in to your computer.
+Display the Handy icon in the system tray. When it's off, closing the window quits Handy.
+Choose the recording overlay: None hides it, Minimal shows a compact pill, Live shows transcription in real time as you speak (streaming-capable models only — look for the Streaming badge in the model picker). On Linux (Wayland) 'None' is recommended.
+Where the overlay appears on screen during recording and transcription.
+Automatically free GPU/CPU memory when the model hasn't been used for the specified time
+Enable experimental features that are still in development.
+Choose how text is inserted. Direct: simulates typing via system input. None: skips paste, only updates history/clipboard.
+Don't Modify Clipboard preserves your current clipboard contents after transcription. Copy to Clipboard leaves the transcription result in your clipboard after pasting.
+Automatically send the selected key combination after text insertion. Cmd+Enter applies on macOS, while Windows/Linux use Super+Enter.
+Filter silence from recordings. Streaming-capable models use a longer VAD tail; disabling VAD records raw audio.
+Splits long recordings at pauses before transcribing, which typically improves transcription performance. Transcribed files and long re-transcriptions are always split.
+Removes common hesitation words from transcriptions. Turn off to keep them.
+Writes Korean numbers in front of a unit as digits, such as 3시 30분 for 세시 삼십분. Words that only look like numbers stay as they are.
+Help supported models recognize names and specialized terms. Other models get similar English words corrected afterwards. To correct how a term comes out in Korean, list the spellings after it: Docker = 도커, 다커. Short ones need an exact match; longer ones also match near misses.
+Add a space after pasted transcription
+Maximum number of history entries to keep
+Automatically delete old recordings to save space
+Enable AI-powered text refinement after transcription
+Choose the keyboard shortcut backend.
+Choose the hardware used for transcription. Auto uses the GPU when available and falls back to the CPU.
+Keeps the microphone stream open for 30 seconds after recording stops, reducing latency for back-to-back transcriptions. May degrade Bluetooth audio quality while active.
+Choose the detector used to filter silence. Earshot is experimental; switch back to Silero if speech is clipped or noise is retained.
+Auto only picks from your preferred languages, using a small language detector. Turn this on if Auto keeps choosing a language you don't speak

@@ -1,0 +1,36 @@
+- heading "Hotkey" [level=2]
+- heading "Post-Processing Hotkey" [level=3]
+- button "More information"
+- text: Ctrl + Alt + Shift + Space
+- button "Reset Post-Processing Hotkey to default":
+  - img
+- heading "API" [level=2]
+- heading "Provider" [level=3]
+- button "More information"
+- button "OpenAI":
+  - text: OpenAI
+  - img
+- heading "API Key" [level=3]
+- button "More information"
+- textbox "sk-..."
+- heading "Model" [level=3]
+- button "More information"
+- log
+- text: Type a model name
+- combobox
+- button "Refresh models"
+- heading "Prompt" [level=2]
+- heading "Selected Prompt" [level=3]
+- button "More information"
+- button "Select a prompt":
+  - text: Select a prompt
+  - img
+- button "Create New Prompt"
+- paragraph: Select a prompt above to view and edit its details.
+
+Explanations:
+Optional: A dedicated hotkey that always applies AI post-processing to your transcription.
+Select an OpenAI-compatible or Anthropic-compatible provider.
+API key for the selected provider.
+Choose a model exposed by the selected provider.
+Select a template for refining transcriptions or create a new one. Use ${output} inside the prompt text to reference the captured transcript.

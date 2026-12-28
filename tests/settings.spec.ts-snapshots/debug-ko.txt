@@ -1,0 +1,100 @@
+- heading "디버그" [level=2]
+- heading "로그 레벨" [level=3]
+- button "More information"
+- button "Debug":
+  - text: Debug
+  - img
+- heading "새 소식 미리보기" [level=3]
+- button "More information"
+- button "미리보기"
+- heading "온보딩 미리보기" [level=3]
+- button "More information"
+- button "화면 선택":
+  - text: 화면 선택
+  - img
+- heading "온보딩 실행" [level=3]
+- button "More information"
+- button "시작"
+- heading "모델 마이그레이션" [level=3]
+- button "More information"
+- button "열기"
+- heading "업데이트 확인" [level=3]
+- button "More information"
+- checkbox "업데이트 확인" [checked]
+- heading "사운드 테마" [level=3]
+- button "More information"
+- button "Marimba":
+  - text: Marimba
+  - img
+- button "Preview sound theme (plays start then stop)"
+- heading "단어 수정 임계값" [level=3]
+- button "More information"
+- slider "단어 수정 임계값": "0.18"
+- text: "0.18"
+- button "단어 수정 임계값 기본값으로 초기화":
+  - img
+- heading "붙여넣기 지연 (이전)" [level=3]
+- button "More information"
+- slider "붙여넣기 지연 (이전)": "60"
+- text: 60ms
+- button "붙여넣기 지연 (이전) 기본값으로 초기화":
+  - img
+- heading "붙여넣기 지연 (이후)" [level=3]
+- button "More information"
+- slider "붙여넣기 지연 (이후)": "500"
+- text: 500ms
+- button "붙여넣기 지연 (이후) 기본값으로 초기화":
+  - img
+- heading "길게 누르기 기준 시간" [level=3]
+- button "More information"
+- slider "길게 누르기 기준 시간": "300"
+- text: 300ms
+- button "길게 누르기 기준 시간 기본값으로 초기화":
+  - img
+- heading "추가 녹음 버퍼" [level=3]
+- button "More information"
+- slider "추가 녹음 버퍼": "0"
+- text: 0ms
+- button "추가 녹음 버퍼 기본값으로 초기화":
+  - img
+- heading "언어 감지 오디오" [level=3]
+- button "More information"
+- slider "언어 감지 오디오": "5"
+- text: 5s
+- button "언어 감지 오디오 기본값으로 초기화":
+  - img
+- heading "항상 켜진 마이크" [level=3]
+- button "More information"
+- checkbox "항상 켜진 마이크"
+- heading "클램셸 마이크" [level=3]
+- button "More information"
+- button "Default":
+  - text: Default
+  - img
+- button "클램셸 마이크 기본값으로 초기화":
+  - img
+- heading "실시간 로그" [level=3]
+- button "More information"
+- text: 실시간 · 0줄
+- button "일시정지"
+- button "복사" [disabled]
+- button "지우기" [disabled]
+- text: 로그 대기 중… 앱이 로그를 출력하면 여기에 표시됩니다.
+
+Explanations:
+로깅의 상세도 설정
+최신 내장 릴리스 노트를 본 것으로 표시하지 않고 엽니다
+권한, 모델 또는 완료 상태를 변경하지 않고 온보딩 화면을 미리 봅니다
+온보딩을 처음부터 실제로 진행합니다. 권한을 요청하고, 모델을 다운로드하고, 선택 내용을 저장합니다
+이전 형식 모델 업데이트 화면을 실제로 엽니다. 대체 모델을 다운로드하고, 모델을 전환하고, 이전 파일을 삭제합니다
+Handy의 새 버전을 자동으로 확인합니다
+녹음 시작 및 정지 피드백을 위한 사운드 테마를 선택하세요
+사용자 정의 단어 수정의 민감도
+텍스트를 복사한 후 붙여넣기 키 입력을 보내기 전의 지연 시간(밀리초). 아무것도 붙여넣어지지 않으면 늘리세요.
+붙여넣기 키 입력을 보낸 후 이전 클립보드를 복원하기 전의 지연 시간(밀리초). 전사된 텍스트 대신 이전 클립보드 내용이 붙여넣어지면 늘리세요.
+자동 모드 전용: 탭이 아닌 길게 누르기로 인식되려면 단축키를 얼마나 오래(밀리초) 누르고 있어야 하는지 설정합니다. 짧게 누른 뒤에도 녹음이 계속 켜져 있으면 낮추고, 의도한 탭이 길게 누르기로 처리되면 높이세요.
+키를 놓은 후 추가로 녹음을 계속하는 시간(밀리초). 후행 오디오를 캡처하기 위함. 0 = 추가 버퍼 없음.
+언어 감지기가 듣는 음성의 초 단위 길이입니다. 길수록 정확하지만 느립니다.
+더 빠른 응답을 위해 마이크를 활성 상태로 유지
+노트북 덮개가 닫혀 있을 때 사용할 마이크
+로그 파일을 열지 않고도 문제를 진단할 수 있도록 애플리케이션 로그를 실시간으로 표시합니다. 이 패널이 열려 있는 동안 발생한 로그만 표시되며, 위의 로그 레벨 설정을 따릅니다.

@@ -1,0 +1,26 @@
+switch Check for Updates: change_update_checks_setting {"enabled":false}
+switch Check for Updates: change_update_checks_setting {"enabled":true}
+switch Always-On Microphone: update_microphone_mode {"alwaysOn":true}
+switch Always-On Microphone: update_microphone_mode {"alwaysOn":false}
+slider Word Correction Threshold: change_word_correction_threshold_setting {"threshold":0.19}
+slider Paste Delay (Before): change_paste_delay_ms_setting {"ms":70}
+slider Paste Delay (After): change_paste_delay_after_ms_setting {"ms":510}
+slider Hold Threshold: change_hold_threshold_ms_setting {"ms":350}
+slider Extra Recording Buffer: change_extra_recording_buffer_setting {"ms":50}
+slider Language Detection Audio: change_language_detection_window_setting {"secs":6}
+dropdown Debug -> Error: set_log_level {"level":"error"}
+dropdown Debug -> Warn: set_log_level {"level":"warn"}
+dropdown Debug -> Info: set_log_level {"level":"info"}
+dropdown Debug -> Debug: set_log_level {"level":"debug"}
+dropdown Debug -> Trace: set_log_level {"level":"trace"}
+dropdown Choose a screen -> Welcome: nothing
+dropdown Choose a screen -> Permissions: nothing
+dropdown Choose a screen -> Model: nothing
+dropdown Choose a screen -> Demo: nothing
+dropdown Choose a screen -> Try it: nothing
+dropdown Choose a screen -> All set: nothing
+dropdown Marimba -> Marimba: change_sound_theme_setting {"theme":"marimba"}
+dropdown Marimba -> Pop: change_sound_theme_setting {"theme":"pop"}
+dropdown Default -> Default: set_clamshell_microphone {"deviceName":"default"}
+dropdown Default -> Webcam: set_clamshell_microphone {"deviceName":"Webcam"}
+dropdown Default -> Headset: set_clamshell_microphone {"deviceName":"Headset"}

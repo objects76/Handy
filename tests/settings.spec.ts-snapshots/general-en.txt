@@ -1,0 +1,79 @@
+- heading "General" [level=2]
+- heading "Transcribe Shortcut" [level=3]
+- button "More information"
+- text: Ctrl + Alt + Space
+- button "Reset Transcribe Shortcut to default":
+  - img
+- heading "Shortcut Behavior" [level=3]
+- button "More information"
+- button "Auto":
+  - text: Auto
+  - img
+- heading "Type at Pauses" [level=3]
+- button "More information"
+- button "2s":
+  - text: 2s
+  - img
+- heading "Finish After a Request" [level=3]
+- button "More information"
+- checkbox "Finish After a Request" [checked]
+- heading "Languages" [level=2]
+- heading "Preferred Languages" [level=3]
+- button "More information"
+- button "Remove Korean": 한국어
+- button "Remove Chinese": 中文
+- button "Add another"
+- heading "Chinese Script" [level=3]
+- button "More information"
+- button "繁體 Traditional (Taiwan)":
+  - text: 繁體 Traditional (Taiwan)
+  - img
+- heading "Sound" [level=2]
+- heading "Microphone" [level=3]
+- button "More information"
+- button "Default":
+  - text: Default
+  - img
+- button "Reset Microphone to default":
+  - img
+- heading "Input Channel" [level=3]
+- button "More information"
+- button "Average all channels":
+  - text: Average all channels
+  - img
+- heading "Only My Voice" [level=3]
+- button "More information"
+- button "Register Voice"
+- checkbox "Only My Voice"
+- heading "Mute While Recording" [level=3]
+- button "More information"
+- checkbox "Mute While Recording"
+- heading "Audio Feedback" [level=3]
+- button "More information"
+- checkbox "Audio Feedback" [checked]
+- heading "Output Device" [level=3]
+- button "More information"
+- button "Default":
+  - text: Default
+  - img
+- button "Reset Output Device to default":
+  - img
+- heading "Volume" [level=3]
+- button "More information"
+- slider "Volume": "1"
+- text: 100%
+
+Explanations:
+The keyboard shortcut to record and transcribe your voice.
+Choose how the transcribe shortcut starts and stops recording.
+When you start recording with a tap, Handy types what you've said each time you pause this long, and keeps listening. Tap the shortcut again to finish. On Linux with X11, pressing Enter also finishes. It stops by itself after 30 seconds of silence. Holding the shortcut is not affected.
+With Type at Pauses, recording also ends when what you've said ends in a question or a request. Questions are recognized by their question mark in any language, and in Korean also by how the sentence ends. After any other sentence, Handy keeps listening.
+The languages you speak. Handy uses them to recommend models.
+Writes Mandarin and Cantonese transcriptions in Simplified characters, or in Traditional characters as written in Taiwan or Hong Kong. Other languages are left unchanged.
+Select your preferred microphone device
+Select which input channel to record from. Use this if your audio interface has multiple inputs.
+Types what you say and leaves out other people talking near the microphone. Register your voice first. It can't separate people who talk at the same time as you, and very short words may be missed.
+Mute system audio during recording
+Play sound when recording starts and stops
+Select your preferred audio output device for feedback sounds
+Adjust the volume of audio feedback sounds

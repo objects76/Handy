@@ -1,0 +1,33 @@
+switch Finish After a Request: change_end_on_request_setting {"enabled":false}
+switch Finish After a Request: change_end_on_request_setting {"enabled":true}
+switch Only My Voice: register_own_voice {}
+switch Only My Voice: register_own_voice {}
+switch Mute While Recording: change_mute_while_recording_setting {"enabled":true}
+switch Mute While Recording: change_mute_while_recording_setting {"enabled":false}
+switch Audio Feedback: change_audio_feedback_setting {"enabled":false}
+switch Audio Feedback: change_audio_feedback_setting {"enabled":true}
+slider Volume: nothing
+dropdown Auto -> Auto: change_shortcut_activation_setting {"activation":"hold_or_toggle"}
+dropdown Auto -> Hold: change_shortcut_activation_setting {"activation":"push_to_talk"}
+dropdown Auto -> Toggle: change_shortcut_activation_setting {"activation":"toggle"}
+dropdown 2s -> Off: change_type_on_pause_ms_setting {"ms":0}
+dropdown 2s -> 1s: change_type_on_pause_ms_setting {"ms":1000}
+dropdown 2s -> 2s: change_type_on_pause_ms_setting {"ms":2000}
+dropdown 2s -> 3s: change_type_on_pause_ms_setting {"ms":3000}
+dropdown 2s -> 4s: change_type_on_pause_ms_setting {"ms":4000}
+dropdown 2s -> 5s: change_type_on_pause_ms_setting {"ms":5000}
+dropdown 2s -> 7s: change_type_on_pause_ms_setting {"ms":7000}
+dropdown 2s -> 10s: change_type_on_pause_ms_setting {"ms":10000}
+dropdown 繁體 Traditional (Taiwan) -> 简体 Simplified: change_chinese_script_setting {"script":"simplified"}
+dropdown 繁體 Traditional (Taiwan) -> 繁體 Traditional (Taiwan): change_chinese_script_setting {"script":"traditional_tw"}
+dropdown 繁體 Traditional (Taiwan) -> 繁體 Traditional (Hong Kong): change_chinese_script_setting {"script":"traditional_hk"}
+dropdown 繁體 Traditional (Taiwan) -> As Transcribed: change_chinese_script_setting {"script":"as_transcribed"}
+dropdown Default -> Default: set_selected_microphone {"deviceName":"default"}
+dropdown Default -> Webcam: set_selected_microphone {"deviceName":"Webcam"}
+dropdown Default -> Headset: set_selected_microphone {"deviceName":"Headset"}
+dropdown Average all channels -> Average all channels: set_selected_channel {"channel":null}
+dropdown Average all channels -> Channel 1: set_selected_channel {"channel":0}
+dropdown Average all channels -> Channel 2: set_selected_channel {"channel":1}
+dropdown Default -> Default: set_selected_output_device {"deviceName":"default"}
+dropdown Default -> Webcam: set_selected_output_device {"deviceName":"Webcam"}
+dropdown Default -> Headset: set_selected_output_device {"deviceName":"Headset"}

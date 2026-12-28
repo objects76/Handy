@@ -1,0 +1,16 @@
+- heading "모델" [level=1]
+- button "언어 변경"
+- searchbox "모델 검색"
+- text: 이 컴퓨터에 있는 모델
+- button "Handy 외부에서 모델 폴더 또는 Hugging Face 캐시에 추가된 모델을 다시 스캔합니다"
+- text: ko zh 속도 크기
+- button "모델 등급 기준"
+- radiogroup "음성 모델 목록":
+  - paragraph: 아직 모델이 없습니다. 아래에서 하나를 고르면 다운로드된 후 Handy가 사용합니다.
+  - text: 선택한 언어용
+  - radio "Cohere Transcribe 2 추천 Q8_0 Most accurate multilingual model in 14 languages. Best with a GPU A− B 2.2 GB"
+  - radio "Cohere Transcribe 2 Nano 더 빠름 Q8_0 Fast, accurate dictation in 14 languages on any hardware A− C+ 503 MB"
+  - text: 빠진 언어가 있나요?
+  - radio "TinyASR Korean INT4 Smallest and fastest for Korean, on any CPU. Other voices nearby can confuse it B+ — 36.0 MB"
+
+Explanations:

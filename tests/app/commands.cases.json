@@ -1,0 +1,1154 @@
+[
+  ["get_default_settings"],
+  ["get_app_settings"],
+  [
+    "change_end_on_request_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_end_on_request_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_audio_feedback_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_audio_feedback_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_start_hidden_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_start_hidden_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_translate_to_english_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_translate_to_english_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_debug_mode_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_debug_mode_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_reliable_paste_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_reliable_paste_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_auto_submit_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_auto_submit_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_post_process_enabled_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_post_process_enabled_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_experimental_enabled_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_experimental_enabled_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_mute_while_recording_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_mute_while_recording_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_append_trailing_space_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_append_trailing_space_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_lazy_stream_close_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_lazy_stream_close_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_vad_enabled_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_vad_enabled_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_long_form_chunking_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_long_form_chunking_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_korean_numbers_as_digits_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_korean_numbers_as_digits_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_filler_word_removal_enabled_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_filler_word_removal_enabled_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_update_checks_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_update_checks_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_show_whats_new_on_update_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_show_whats_new_on_update_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_show_tray_icon_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_show_tray_icon_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_airpods_mode_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_airpods_mode_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_autostart_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_autostart_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_own_voice_only_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
+    "change_own_voice_only_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_shortcut_activation_setting",
+    {
+      "activation": "toggle"
+    }
+  ],
+  [
+    "change_shortcut_activation_setting",
+    {
+      "activation": "push_to_talk"
+    }
+  ],
+  [
+    "change_shortcut_activation_setting",
+    {
+      "activation": "hold_or_toggle"
+    }
+  ],
+  [
+    "change_hold_threshold_ms_setting",
+    {
+      "ms": 0
+    }
+  ],
+  [
+    "change_hold_threshold_ms_setting",
+    {
+      "ms": 450
+    }
+  ],
+  [
+    "change_type_on_pause_ms_setting",
+    {
+      "ms": 0
+    }
+  ],
+  [
+    "change_type_on_pause_ms_setting",
+    {
+      "ms": 450
+    }
+  ],
+  [
+    "change_paste_delay_ms_setting",
+    {
+      "ms": 0
+    }
+  ],
+  [
+    "change_paste_delay_ms_setting",
+    {
+      "ms": 450
+    }
+  ],
+  [
+    "change_paste_delay_after_ms_setting",
+    {
+      "ms": 0
+    }
+  ],
+  [
+    "change_paste_delay_after_ms_setting",
+    {
+      "ms": 450
+    }
+  ],
+  [
+    "change_extra_recording_buffer_setting",
+    {
+      "ms": 0
+    }
+  ],
+  [
+    "change_extra_recording_buffer_setting",
+    {
+      "ms": 450
+    }
+  ],
+  [
+    "change_audio_feedback_volume_setting",
+    {
+      "volume": 0
+    }
+  ],
+  [
+    "change_audio_feedback_volume_setting",
+    {
+      "volume": 0.5
+    }
+  ],
+  [
+    "change_word_correction_threshold_setting",
+    {
+      "threshold": 0.5
+    }
+  ],
+  [
+    "change_sound_theme_setting",
+    {
+      "theme": "pop"
+    }
+  ],
+  [
+    "change_sound_theme_setting",
+    {
+      "theme": "custom"
+    }
+  ],
+  [
+    "change_sound_theme_setting",
+    {
+      "theme": "marimba"
+    }
+  ],
+  [
+    "change_theme_setting",
+    {
+      "theme": "light"
+    }
+  ],
+  [
+    "change_theme_setting",
+    {
+      "theme": "dark"
+    }
+  ],
+  [
+    "change_theme_setting",
+    {
+      "theme": "system"
+    }
+  ],
+  [
+    "change_overlay_position_setting",
+    {
+      "position": "top"
+    }
+  ],
+  [
+    "change_overlay_position_setting",
+    {
+      "position": "none"
+    }
+  ],
+  [
+    "change_overlay_position_setting",
+    {
+      "position": "bottom"
+    }
+  ],
+  [
+    "change_overlay_style_setting",
+    {
+      "style": "none"
+    }
+  ],
+  [
+    "change_overlay_style_setting",
+    {
+      "style": "minimal"
+    }
+  ],
+  [
+    "change_overlay_style_setting",
+    {
+      "style": "live"
+    }
+  ],
+  [
+    "change_paste_method_setting",
+    {
+      "method": "ctrl_v"
+    }
+  ],
+  [
+    "change_paste_method_setting",
+    {
+      "method": "direct"
+    }
+  ],
+  [
+    "change_paste_method_setting",
+    {
+      "method": "none"
+    }
+  ],
+  [
+    "change_paste_method_setting",
+    {
+      "method": "ctrl_shift_v"
+    }
+  ],
+  [
+    "change_paste_method_setting",
+    {
+      "method": "external_script"
+    }
+  ],
+  [
+    "change_paste_method_setting",
+    {
+      "method": "shift_insert"
+    }
+  ],
+  [
+    "change_typing_tool_setting",
+    {
+      "tool": "wtype"
+    }
+  ],
+  [
+    "change_typing_tool_setting",
+    {
+      "tool": "kwtype"
+    }
+  ],
+  [
+    "change_typing_tool_setting",
+    {
+      "tool": "dotool"
+    }
+  ],
+  [
+    "change_typing_tool_setting",
+    {
+      "tool": "ydotool"
+    }
+  ],
+  [
+    "change_typing_tool_setting",
+    {
+      "tool": "xdotool"
+    }
+  ],
+  [
+    "change_typing_tool_setting",
+    {
+      "tool": "auto"
+    }
+  ],
+  [
+    "change_external_script_path_setting",
+    {
+      "path": "/tmp/type.sh"
+    }
+  ],
+  [
+    "change_external_script_path_setting",
+    {
+      "path": null
+    }
+  ],
+  [
+    "change_clipboard_handling_setting",
+    {
+      "handling": "copy_to_clipboard"
+    }
+  ],
+  [
+    "change_clipboard_handling_setting",
+    {
+      "handling": "dont_modify"
+    }
+  ],
+  [
+    "change_auto_submit_key_setting",
+    {
+      "key": "ctrl_enter"
+    }
+  ],
+  [
+    "change_auto_submit_key_setting",
+    {
+      "key": "cmd_enter"
+    }
+  ],
+  [
+    "change_auto_submit_key_setting",
+    {
+      "key": "enter"
+    }
+  ],
+  [
+    "change_selected_language_setting",
+    {
+      "language": "ko"
+    }
+  ],
+  [
+    "change_selected_language_setting",
+    {
+      "language": "auto"
+    }
+  ],
+  [
+    "change_spoken_languages_setting",
+    {
+      "languages": ["ko", "en"]
+    }
+  ],
+  [
+    "change_spoken_languages_setting",
+    {
+      "languages": []
+    }
+  ],
+  [
+    "change_app_language_setting",
+    {
+      "language": "ko"
+    }
+  ],
+  [
+    "change_app_language_setting",
+    {
+      "language": "en"
+    }
+  ],
+  [
+    "change_language_detection_setting",
+    {
+      "mode": "always"
+    }
+  ],
+  [
+    "change_language_detection_setting",
+    {
+      "mode": "when_needed"
+    }
+  ],
+  [
+    "change_language_detection_window_setting",
+    {
+      "secs": 1
+    }
+  ],
+  [
+    "change_language_detection_window_setting",
+    {
+      "secs": 10
+    }
+  ],
+  [
+    "change_language_detection_window_setting",
+    {
+      "secs": 99
+    }
+  ],
+  [
+    "change_vad_backend_setting",
+    {
+      "backend": "earshot"
+    }
+  ],
+  [
+    "change_vad_backend_setting",
+    {
+      "backend": "silero"
+    }
+  ],
+  [
+    "change_chinese_script_setting",
+    {
+      "script": "simplified"
+    }
+  ],
+  [
+    "change_chinese_script_setting",
+    {
+      "script": "traditional_tw"
+    }
+  ],
+  [
+    "change_chinese_script_setting",
+    {
+      "script": "traditional_hk"
+    }
+  ],
+  [
+    "change_chinese_script_setting",
+    {
+      "script": "as_transcribed"
+    }
+  ],
+  [
+    "change_whats_new_last_seen_version_setting",
+    {
+      "version": "0.1.0"
+    }
+  ],
+  [
+    "change_transcribe_accelerator_setting",
+    {
+      "accelerator": "cpu"
+    }
+  ],
+  [
+    "change_transcribe_accelerator_setting",
+    {
+      "accelerator": "auto"
+    }
+  ],
+  [
+    "change_transcribe_gpu_device",
+    {
+      "device": "gpu-1"
+    }
+  ],
+  [
+    "change_transcribe_gpu_device",
+    {
+      "device": null
+    }
+  ],
+  [
+    "set_log_level",
+    {
+      "level": "trace"
+    }
+  ],
+  [
+    "set_log_level",
+    {
+      "level": "error"
+    }
+  ],
+  [
+    "set_log_level",
+    {
+      "level": "debug"
+    }
+  ],
+  [
+    "set_model_unload_timeout",
+    {
+      "timeout": "never"
+    }
+  ],
+  [
+    "set_model_unload_timeout",
+    {
+      "timeout": "immediately"
+    }
+  ],
+  [
+    "set_model_unload_timeout",
+    {
+      "timeout": "min2"
+    }
+  ],
+  [
+    "set_model_unload_timeout",
+    {
+      "timeout": "min10"
+    }
+  ],
+  [
+    "set_model_unload_timeout",
+    {
+      "timeout": "min15"
+    }
+  ],
+  [
+    "set_model_unload_timeout",
+    {
+      "timeout": "hour1"
+    }
+  ],
+  [
+    "set_model_unload_timeout",
+    {
+      "timeout": "sec15"
+    }
+  ],
+  [
+    "set_model_unload_timeout",
+    {
+      "timeout": "min5"
+    }
+  ],
+  [
+    "update_history_limit",
+    {
+      "limit": 20
+    }
+  ],
+  [
+    "update_recording_retention_period",
+    {
+      "period": "never"
+    }
+  ],
+  [
+    "update_recording_retention_period",
+    {
+      "period": "days3"
+    }
+  ],
+  [
+    "update_recording_retention_period",
+    {
+      "period": "weeks2"
+    }
+  ],
+  [
+    "update_recording_retention_period",
+    {
+      "period": "months3"
+    }
+  ],
+  [
+    "update_recording_retention_period",
+    {
+      "period": "preserve_limit"
+    }
+  ],
+  [
+    "update_custom_words",
+    {
+      "words": ["Docker = 도커", "핸디"]
+    }
+  ],
+  [
+    "update_custom_words",
+    {
+      "words": []
+    }
+  ],
+  [
+    "update_microphone_mode",
+    {
+      "alwaysOn": false
+    }
+  ],
+  [
+    "set_selected_output_device",
+    {
+      "deviceName": "Speakers"
+    }
+  ],
+  [
+    "set_selected_output_device",
+    {
+      "deviceName": "default"
+    }
+  ],
+  [
+    "set_clamshell_microphone",
+    {
+      "deviceName": "Webcam"
+    }
+  ],
+  [
+    "set_clamshell_microphone",
+    {
+      "deviceName": "default"
+    }
+  ],
+  [
+    "set_selected_microphone",
+    {
+      "deviceName": "Webcam"
+    }
+  ],
+  [
+    "set_selected_microphone",
+    {
+      "deviceName": "default"
+    }
+  ],
+  [
+    "set_selected_channel",
+    {
+      "channel": 1
+    }
+  ],
+  [
+    "set_selected_channel",
+    {
+      "channel": null
+    }
+  ],
+  [
+    "change_post_process_base_url_setting",
+    {
+      "providerId": "custom",
+      "baseUrl": "http://localhost:9/v1"
+    }
+  ],
+  [
+    "change_post_process_api_format_setting",
+    {
+      "providerId": "custom",
+      "apiFormat": "anthropic"
+    }
+  ],
+  [
+    "change_post_process_api_key_setting",
+    {
+      "providerId": "custom",
+      "apiKey": "test-key"
+    }
+  ],
+  [
+    "change_post_process_model_setting",
+    {
+      "providerId": "custom",
+      "model": "test-model"
+    }
+  ],
+  [
+    "set_post_process_provider",
+    {
+      "providerId": "custom"
+    }
+  ],
+  [
+    "change_post_process_base_url_setting",
+    {
+      "providerId": "openai",
+      "baseUrl": "http://localhost:9/v1"
+    }
+  ],
+  [
+    "change_post_process_api_format_setting",
+    {
+      "providerId": "openai",
+      "apiFormat": "anthropic"
+    }
+  ],
+  [
+    "change_post_process_api_key_setting",
+    {
+      "providerId": "openai",
+      "apiKey": "test-key"
+    }
+  ],
+  [
+    "change_post_process_model_setting",
+    {
+      "providerId": "openai",
+      "model": "test-model"
+    }
+  ],
+  [
+    "set_post_process_provider",
+    {
+      "providerId": "openai"
+    }
+  ],
+  [
+    "change_post_process_base_url_setting",
+    {
+      "providerId": "missing",
+      "baseUrl": "http://localhost:9/v1"
+    }
+  ],
+  [
+    "change_post_process_api_format_setting",
+    {
+      "providerId": "missing",
+      "apiFormat": "anthropic"
+    }
+  ],
+  [
+    "change_post_process_api_key_setting",
+    {
+      "providerId": "missing",
+      "apiKey": "test-key"
+    }
+  ],
+  [
+    "change_post_process_model_setting",
+    {
+      "providerId": "missing",
+      "model": "test-model"
+    }
+  ],
+  [
+    "set_post_process_provider",
+    {
+      "providerId": "missing"
+    }
+  ],
+  [
+    "fetch_post_process_models",
+    {
+      "providerId": "missing"
+    }
+  ],
+  [
+    "fetch_post_process_models",
+    {
+      "providerId": "groq"
+    }
+  ],
+  [
+    "fetch_post_process_models",
+    {
+      "providerId": "apple_intelligence"
+    }
+  ],
+  [
+    "delete_post_process_prompt",
+    {
+      "id": "default_improve_transcriptions"
+    }
+  ],
+  [
+    "add_post_process_prompt",
+    {
+      "name": "Mine",
+      "prompt": "Say ${output}"
+    }
+  ],
+  [
+    "set_post_process_selected_prompt",
+    {
+      "id": "$newestPrompt"
+    }
+  ],
+  [
+    "set_post_process_selected_prompt",
+    {
+      "id": "missing"
+    }
+  ],
+  [
+    "update_post_process_prompt",
+    {
+      "id": "$newestPrompt",
+      "name": "Yours",
+      "prompt": "${output}!"
+    }
+  ],
+  [
+    "update_post_process_prompt",
+    {
+      "id": "missing",
+      "name": "x",
+      "prompt": "y"
+    }
+  ],
+  [
+    "delete_post_process_prompt",
+    {
+      "id": "missing"
+    }
+  ],
+  [
+    "delete_post_process_prompt",
+    {
+      "id": "$newestPrompt"
+    }
+  ],
+  [
+    "change_binding",
+    {
+      "id": "transcribe",
+      "binding": "ctrl+alt+k"
+    }
+  ],
+  [
+    "change_binding",
+    {
+      "id": "transcribe",
+      "binding": ""
+    }
+  ],
+  [
+    "change_binding",
+    {
+      "id": "transcribe",
+      "binding": "notakey"
+    }
+  ],
+  [
+    "change_binding",
+    {
+      "id": "cancel",
+      "binding": "f9"
+    }
+  ],
+  [
+    "change_binding",
+    {
+      "id": "missing",
+      "binding": "ctrl+k"
+    }
+  ],
+  [
+    "change_binding",
+    {
+      "id": "transcribe_with_post_process",
+      "binding": "ctrl+alt+p"
+    }
+  ],
+  [
+    "reset_binding",
+    {
+      "id": "transcribe"
+    }
+  ],
+  [
+    "reset_binding",
+    {
+      "id": "cancel"
+    }
+  ],
+  [
+    "reset_binding",
+    {
+      "id": "transcribe_with_post_process"
+    }
+  ],
+  [
+    "reset_binding",
+    {
+      "id": "missing"
+    }
+  ],
+  ["suspend_all_bindings"],
+  ["resume_all_bindings"],
+  [
+    "change_keyboard_implementation_setting",
+    {
+      "implementation": "none"
+    }
+  ],
+  [
+    "change_keyboard_implementation_setting",
+    {
+      "implementation": "none"
+    }
+  ],
+  [
+    "change_keyboard_implementation_setting",
+    {
+      "implementation": "tauri"
+    }
+  ],
+  ["is_portable"],
+  ["is_update_checks_locked"],
+  ["get_app_dir_path"],
+  ["get_log_dir_path"],
+  ["check_apple_intelligence_available"],
+  ["is_no_tray_flag_set"],
+  ["check_custom_sounds"],
+  ["is_recording"],
+  ["is_laptop"],
+  ["is_own_voice_registered"],
+  ["is_language_detector_downloaded"],
+  ["get_available_models"],
+  ["get_retired_models"],
+  ["get_current_model"],
+  ["get_transcription_model_status"],
+  ["get_windows_microphone_permission_status"],
+  ["open_microphone_privacy_settings"],
+  ["get_active_notices"],
+  ["get_secure_input_status"],
+  [
+    "get_model_info",
+    {
+      "modelId": "missing"
+    }
+  ],
+  [
+    "set_active_model",
+    {
+      "modelId": "missing"
+    }
+  ],
+  [
+    "get_language_status",
+    {
+      "modelId": "missing"
+    }
+  ],
+  [
+    "get_history_entries",
+    {
+      "cursor": null,
+      "limit": 10
+    }
+  ],
+  ["get_app_settings"]
+]

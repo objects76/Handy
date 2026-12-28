@@ -1,0 +1,16 @@
+- heading "히스토리" [level=2]
+- button "파일 받아쓰기"
+- button "녹음 폴더 열기"
+- paragraph: 2023년 11월 15일 오전 07:13
+- button "녹음 내용을 클립보드에 복사"
+- button "틀린 단어 고치기"
+- button "저장에서 제거"
+- button "다시 전사"
+- button "항목 삭제"
+- paragraph: 안녕하세요. 회의는 3시입니다.
+- button "Play"
+- text: 0:00
+- slider "재생 위치": "0"
+- text: 0:00
+
+Explanations:
