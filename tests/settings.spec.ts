@@ -1,0 +1,161 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { takeCalls, useFakeBackend, type Call } from "./support/fakeBackend";
+
+/**
+ * Pins what the settings window shows and which commands its controls send, so
+ * a refactoring can be checked against the behavior before it. Accept an
+ * intended change with `bunx playwright test --update-snapshots`.
+ */
+const SECTIONS = {
+  general: { en: "General", ko: "일반" },
+  history: { en: "History", ko: "히스토리" },
+  models: { en: "Models", ko: "모델" },
+  advanced: { en: "Advanced", ko: "고급" },
+  postprocessing: { en: "Post Process", ko: "후처리" },
+  debug: { en: "Debug", ko: "디버그" },
+  about: { en: "About", ko: "정보" },
+} as const;
+type Section = keyof typeof SECTIONS;
+
+/** Turns on every section and every control that hides behind a setting. */
+const EVERYTHING = {
+  debug_mode: true,
+  experimental_enabled: true,
+  post_process_enabled: true,
+  audio_feedback: true,
+  chinese_script: "traditional_tw",
+  spoken_languages: ["ko", "zh"],
+  custom_words: ["Handy", "Docker = 도커"],
+  history_limit: 7,
+};
+
+const HISTORY = {
+  entries: [
+    {
+      id: 1,
+      file_name: "handy-1.wav",
+      timestamp: 1700000000,
+      saved: true,
+      title: "First",
+      transcription_text: "안녕하세요. 회의는 3시입니다.",
+      post_processed_text: null,
+      post_process_prompt: null,
+      post_process_requested: false,
+    },
+  ],
+  has_more: false,
+};
+
+const openSection = async (
+  page: Page,
+  section: Section,
+  language: "en" | "ko",
+) => {
+  await useFakeBackend(
+    page,
+    { ...EVERYTHING, app_language: language },
+    { get_history_entries: HISTORY },
+  );
+  await sidebarEntry(page, SECTIONS[section][language]).click();
+  await page.waitForLoadState("networkidle");
+  return page.locator(".overflow-y-auto").first();
+};
+
+const sidebarEntry = (page: Page, name: string) =>
+  page.locator("p.truncate", { hasText: new RegExp(`^${name}$`) });
+
+const describe = ([command, args]: Call) =>
+  `${command} ${JSON.stringify(args)}`;
+
+/** Commands that report on the page instead of changing something. */
+const isRead = ([command]: Call) => /^(get|is|check|run)_/.test(command);
+
+const sent = async (page: Page) => {
+  await page.waitForTimeout(50);
+  return (await takeCalls(page)).filter((call) => !isRead(call)).map(describe);
+};
+
+const each = async (all: Locator, act: (one: Locator) => Promise<void>) => {
+  const count = await all.count();
+  for (let i = 0; i < count; i++) {
+    const one = all.nth(i);
+    if (await one.isEnabled()) await act(one);
+  }
+};
+
+test.use({ locale: "en-US", timezoneId: "Asia/Seoul" });
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-29T00:00:00Z"));
+});
+
+for (const section of Object.keys(SECTIONS) as Section[]) {
+  for (const language of ["en", "ko"] as const) {
+    test(`${section} shows the same content (${language})`, async ({
+      page,
+    }) => {
+      const content = await openSection(page, section, language);
+      const shown = [await content.ariaSnapshot(), "", "Explanations:"];
+      await each(content.locator("button.cursor-help"), async (info) => {
+        await info.scrollIntoViewIfNeeded();
+        // Scrolling closes explanations, so let it settle first.
+        await page.waitForTimeout(50);
+        await info.dispatchEvent("pointerdown");
+        shown.push(await page.getByRole("tooltip").innerText());
+        await info.press("Escape");
+      });
+      expect(shown.join("\n")).toMatchSnapshot(`${section}-${language}.txt`);
+    });
+  }
+
+  test(`${section} controls send the same commands`, async ({ page }) => {
+    const content = await openSection(page, section, "en");
+    await sent(page);
+    const log: string[] = [];
+    const onboardingPreview = page.getByText("Exit Preview");
+    const record = async (label: string) => {
+      log.push(`${label}: ${(await sent(page)).join(" | ") || "nothing"}`);
+    };
+
+    await each(content.getByRole("checkbox"), async (toggle) => {
+      const name = await toggle.getAttribute("aria-label");
+      // On and back off again, so later controls see the same page.
+      for (let i = 0; i < 2; i++) {
+        await toggle.press("Space");
+        await record(`switch ${name}`);
+      }
+    });
+
+    await each(content.getByRole("slider"), async (slider) => {
+      await slider.press("ArrowRight");
+      await record(`slider ${await slider.getAttribute("aria-label")}`);
+    });
+
+    await each(
+      content.locator("button[aria-expanded].grid"),
+      async (dropdown) => {
+        const before = (await dropdown.innerText()).trim();
+        const options = dropdown.locator("xpath=following-sibling::div/button");
+        await dropdown.click();
+        const labels = await options.allInnerTexts();
+        await page.keyboard.press("Escape");
+        for (let i = 0; i < labels.length; i++) {
+          await dropdown.click();
+          const option = options.nth(i);
+          if (await option.isEnabled()) {
+            await option.click();
+            await record(`dropdown ${before} -> ${labels[i].split("\n")[0]}`);
+            if (await onboardingPreview.isVisible()) {
+              await onboardingPreview.click();
+              await sent(page);
+            }
+          } else {
+            await page.keyboard.press("Escape");
+          }
+        }
+      },
+    );
+
+    expect(log.join("\n")).toMatchSnapshot(`${section}-commands.txt`);
+  });
+}

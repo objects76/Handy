@@ -1,0 +1,130 @@
+- heading "앱" [level=2]
+- heading "숨김으로 시작" [level=3]
+- button "More information"
+- checkbox "숨김으로 시작"
+- heading "시작 시 실행" [level=3]
+- button "More information"
+- checkbox "시작 시 실행"
+- heading "트레이 아이콘 표시" [level=3]
+- button "More information"
+- checkbox "트레이 아이콘 표시" [checked]
+- heading "오버레이" [level=3]
+- button "More information"
+- button "실시간":
+  - text: 실시간
+  - img
+- heading "오버레이 위치" [level=3]
+- button "More information"
+- button "하단":
+  - text: 하단
+  - img
+- heading "모델 언로드" [level=3]
+- button "More information"
+- button "5분 후":
+  - text: 5분 후
+  - img
+- heading "실험적 기능" [level=3]
+- button "More information"
+- checkbox "실험적 기능" [checked]
+- heading "출력" [level=2]
+- heading "붙여넣기 방법" [level=3]
+- button "More information"
+- button "클립보드 (Shift+Insert)":
+  - text: 클립보드 (Shift+Insert)
+  - img
+- heading "클립보드 처리" [level=3]
+- button "More information"
+- button "클립보드 수정 안 함":
+  - text: 클립보드 수정 안 함
+  - img
+- heading "자동 제출" [level=3]
+- button "More information"
+- button "끄기":
+  - text: 끄기
+  - img
+- heading "전사" [level=2]
+- heading "음성 활동 감지" [level=3]
+- button "More information"
+- checkbox "음성 활동 감지" [checked]
+- heading "긴 오디오 분할" [level=3]
+- button "More information"
+- checkbox "긴 오디오 분할" [checked]
+- heading "군더더기 표현 제거" [level=3]
+- button "More information"
+- checkbox "군더더기 표현 제거" [checked]
+- heading "숫자를 숫자로 쓰기" [level=3]
+- button "More information"
+- checkbox "숫자를 숫자로 쓰기" [checked]
+- heading "사용자 정의 단어" [level=3]
+- button "More information"
+- textbox "단어 추가"
+- button "추가" [disabled]
+- button "Handy"
+- button "Handy 제거"
+- button "Docker = 도커"
+- button "Docker = 도커 제거"
+- heading "끝 공백 추가" [level=3]
+- button "More information"
+- checkbox "끝 공백 추가"
+- heading "히스토리" [level=2]
+- heading "히스토리 제한" [level=3]
+- button "More information"
+- spinbutton: "7"
+- text: 항목
+- heading "녹음 자동 삭제" [level=3]
+- button "More information"
+- button "최근 7개 유지":
+  - text: 최근 7개 유지
+  - img
+- heading "실험적" [level=2]
+- heading "후처리" [level=3]
+- button "More information"
+- checkbox "후처리" [checked]
+- heading "키보드 구현" [level=3]
+- button "More information"
+- button "Tauri Global Shortcut":
+  - text: Tauri Global Shortcut
+  - img
+- heading "하드웨어 가속" [level=3]
+- button "More information"
+- button "자동":
+  - text: 자동
+  - img
+- heading "전사 사이에 마이크 열어 두기" [level=3]
+- button "More information"
+- checkbox "전사 사이에 마이크 열어 두기"
+- heading "음성 활동 감지 백엔드" [level=3]
+- button "More information"
+- button "Silero":
+  - text: Silero
+  - img
+- heading "자동을 내 언어로 제한" [level=3]
+- button "More information"
+- text: 43.2 MB
+- checkbox "자동을 내 언어로 제한"
+
+Explanations:
+창을 열지 않고 시작합니다.
+컴퓨터 로그인 시 Handy를 자동으로 시작합니다.
+시스템 트레이에 Handy 아이콘을 표시합니다. 끄면 창을 닫을 때 Handy가 종료됩니다.
+녹음 오버레이를 선택하세요. '없음'은 오버레이를 숨기고, '간단'은 작은 알약 모양 표시를 보여주며, '실시간'은 말하는 동안 전사 결과를 실시간으로 표시합니다(스트리밍 지원 모델만 해당 — 모델 선택기에서 '스트리밍' 배지를 확인하세요). Linux (Wayland)에서는 '없음'을 권장합니다.
+녹음 및 전사 중 시각적 피드백 오버레이를 표시합니다. Linux에서는 '없음'을 권장합니다.
+모델을 지정된 시간 동안 사용하지 않으면 자동으로 GPU/CPU 메모리를 해제합니다
+개발 중인 실험적 기능을 활성화합니다.
+텍스트 삽입 방법을 선택하세요. 직접: 시스템 입력을 통해 타이핑 시뮬레이션. 없음: 붙여넣기를 건너뛰고 히스토리/클립보드만 업데이트합니다.
+클립보드 수정 안 함은 전사 후 현재 클립보드 내용을 보존합니다. 클립보드에 복사는 붙여넣기 후 전사 결과를 클립보드에 남겨둡니다.
+텍스트 삽입 후 선택한 키 조합을 자동으로 전송합니다. macOS에서는 Cmd+Enter가, Windows/Linux에서는 Super+Enter가 적용됩니다.
+녹음에서 무음 구간을 걸러냅니다. 스트리밍 지원 모델은 더 긴 VAD 테일을 사용하며, VAD를 끄면 원본 오디오가 그대로 녹음됩니다.
+전사하기 전에 긴 녹음을 쉬는 구간에서 나눕니다. 일반적으로 전사 성능이 향상됩니다. 파일 전사와 긴 재전사는 항상 나누어 처리됩니다.
+전사에서 흔한 머뭇거림 표현을 제거합니다. 그대로 두려면 이 옵션을 끄세요.
+단위가 붙은 한국어 숫자를 아라비아 숫자로 적습니다. 예: 세시 삼십분 → 3시 30분, 십이만 오천 원 → 12만 5천 원. '한 번 더'처럼 숫자로 쓰지 않는 말은 그대로 둡니다.
+지원되는 모델이 이름과 전문 용어를 인식하도록 도와줍니다. 그 밖의 모델에서는 받아쓴 글에서 비슷한 영어 단어를 고칩니다. 한글로 잘못 적히는 용어는 뒤에 표기를 함께 적으세요. 예: Docker = 도커, 다커. 짧은 표기는 똑같을 때만, 긴 표기는 비슷해도 바꿉니다.
+붙여넣은 텍스트 끝에 공백 추가
+보관할 최대 히스토리 항목 수
+공간을 절약하기 위해 오래된 녹음을 자동으로 삭제합니다
+텍스트 변환 후 AI 기반 텍스트 개선 활성화
+키보드 단축키 백엔드를 선택하세요.
+음성 인식에 사용할 하드웨어를 선택합니다. 자동 모드는 GPU를 사용할 수 있으면 GPU를, 그렇지 않으면 CPU를 사용합니다.
+녹음 중지 후 30초 동안 마이크 스트림을 열어 두어 연속 전사 시 지연을 줄입니다. 활성화 중 블루투스 오디오 품질이 저하될 수 있습니다.
+무음을 필터링하는 데 사용할 감지기를 선택합니다. Earshot은 실험적 기능입니다. 음성이 잘리거나 소음이 남는 경우 Silero로 되돌리세요.
+자동이 작은 언어 감지기를 사용해 선호 언어 중에서만 고릅니다. 자동이 사용하지 않는 언어를 계속 고르면 켜세요

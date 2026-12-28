@@ -1,0 +1,100 @@
+- heading "Debug" [level=2]
+- heading "Log Level" [level=3]
+- button "More information"
+- button "Debug":
+  - text: Debug
+  - img
+- heading "Preview What's New" [level=3]
+- button "More information"
+- button "Preview"
+- heading "Preview Onboarding" [level=3]
+- button "More information"
+- button "Choose a screen":
+  - text: Choose a screen
+  - img
+- heading "Run Onboarding" [level=3]
+- button "More information"
+- button "Start"
+- heading "Model Migration" [level=3]
+- button "More information"
+- button "Open"
+- heading "Check for Updates" [level=3]
+- button "More information"
+- checkbox "Check for Updates" [checked]
+- heading "Sound Theme" [level=3]
+- button "More information"
+- button "Marimba":
+  - text: Marimba
+  - img
+- button "Preview sound theme (plays start then stop)"
+- heading "Word Correction Threshold" [level=3]
+- button "More information"
+- slider "Word Correction Threshold": "0.18"
+- text: "0.18"
+- button "Reset Word Correction Threshold to default":
+  - img
+- heading "Paste Delay (Before)" [level=3]
+- button "More information"
+- slider "Paste Delay (Before)": "60"
+- text: 60ms
+- button "Reset Paste Delay (Before) to default":
+  - img
+- heading "Paste Delay (After)" [level=3]
+- button "More information"
+- slider "Paste Delay (After)": "500"
+- text: 500ms
+- button "Reset Paste Delay (After) to default":
+  - img
+- heading "Hold Threshold" [level=3]
+- button "More information"
+- slider "Hold Threshold": "300"
+- text: 300ms
+- button "Reset Hold Threshold to default":
+  - img
+- heading "Extra Recording Buffer" [level=3]
+- button "More information"
+- slider "Extra Recording Buffer": "0"
+- text: 0ms
+- button "Reset Extra Recording Buffer to default":
+  - img
+- heading "Language Detection Audio" [level=3]
+- button "More information"
+- slider "Language Detection Audio": "5"
+- text: 5s
+- button "Reset Language Detection Audio to default":
+  - img
+- heading "Always-On Microphone" [level=3]
+- button "More information"
+- checkbox "Always-On Microphone"
+- heading "Clamshell Microphone" [level=3]
+- button "More information"
+- button "Default":
+  - text: Default
+  - img
+- button "Reset Clamshell Microphone to default":
+  - img
+- heading "Live Logs" [level=3]
+- button "More information"
+- text: Live · 0 lines
+- button "Pause"
+- button "Copy" [disabled]
+- button "Clear" [disabled]
+- text: Waiting for logs… Entries appear here as the app emits them.
+
+Explanations:
+Set the verbosity of logging
+Open the latest bundled release note without marking it as seen
+Preview onboarding screens without changing permissions, models, or completion state
+Go through onboarding for real from the start: it asks for permissions, downloads models and saves your choices
+Open the old-format model update screen for real: it downloads replacements, switches models and deletes old files
+Automatically check for new versions of Handy
+Choose a sound theme for recording start and stop feedback
+Sensitivity for custom word corrections
+Delay (in milliseconds) after copying text, before sending the paste keystroke. Increase if nothing gets pasted.
+Delay (in milliseconds) after the paste keystroke, before restoring your previous clipboard. Increase if your old clipboard content is being pasted instead of the transcription.
+Auto mode only: how long (in milliseconds) the shortcut must be held before it counts as a hold instead of a tap. Lower if short holds keep leaving recording on; raise if deliberate taps get treated as holds.
+Extra time (in milliseconds) to keep recording after you release the key, to capture trailing audio. 0 = no extra buffer.
+Seconds of speech the language detector hears. Longer is more accurate but slower.
+Keep microphone active for faster response
+Microphone to use when laptop lid is closed
+Stream application logs in real time to diagnose issues without opening the log file. Only logs emitted while this panel is open are shown; respects the Log Level setting above.

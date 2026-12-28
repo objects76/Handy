@@ -1,0 +1,16 @@
+- heading "Models" [level=1]
+- button "Change languages"
+- searchbox "Search models"
+- text: On this computer
+- button "Rescan for models added to the models folder or Hugging Face cache outside Handy"
+- text: ko zh Speed Size
+- button "How models are graded"
+- radiogroup "Speech models":
+  - paragraph: "No models yet. Pick one below: it downloads, then Handy uses it."
+  - text: For your languages
+  - radio "Cohere Transcribe 2 Recommended Q8_0 Most accurate multilingual model in 14 languages. Best with a GPU A− B 2.2 GB"
+  - radio "Cohere Transcribe 2 Nano Faster Q8_0 Fast, accurate dictation in 14 languages on any hardware A− C+ 503 MB"
+  - text: Missing a language
+  - radio "TinyASR Korean INT4 Smallest and fastest for Korean, on any CPU. Other voices nearby can confuse it B+ — 36.0 MB"
+
+Explanations:

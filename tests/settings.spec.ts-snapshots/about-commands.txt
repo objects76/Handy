@@ -1,0 +1,34 @@
+switch Show What's New: change_show_whats_new_on_update_setting {"enabled":true}
+switch Show What's New: change_show_whats_new_on_update_setting {"enabled":false}
+dropdown English (English) -> English (English): change_app_language_setting {"language":"en"}
+dropdown English (English) -> 简体中文 (Simplified Chinese): change_app_language_setting {"language":"zh"}
+dropdown English (English) -> 繁體中文 (Traditional Chinese): change_app_language_setting {"language":"zh-TW"}
+dropdown English (English) -> Español (Spanish): change_app_language_setting {"language":"es"}
+dropdown English (English) -> Français (French): change_app_language_setting {"language":"fr"}
+dropdown English (English) -> Deutsch (German): change_app_language_setting {"language":"de"}
+dropdown English (English) -> 日本語 (Japanese): change_app_language_setting {"language":"ja"}
+dropdown English (English) -> 한국어 (Korean): change_app_language_setting {"language":"ko"}
+dropdown English (English) -> Tiếng Việt (Vietnamese): change_app_language_setting {"language":"vi"}
+dropdown English (English) -> Polski (Polish): change_app_language_setting {"language":"pl"}
+dropdown English (English) -> Italiano (Italian): change_app_language_setting {"language":"it"}
+dropdown English (English) -> Русский (Russian): change_app_language_setting {"language":"ru"}
+dropdown English (English) -> Українська (Ukrainian): change_app_language_setting {"language":"uk"}
+dropdown English (English) -> Português (Portuguese): change_app_language_setting {"language":"pt"}
+dropdown English (English) -> Čeština (Czech): change_app_language_setting {"language":"cs"}
+dropdown English (English) -> Türkçe (Turkish): change_app_language_setting {"language":"tr"}
+dropdown English (English) -> العربية (Arabic): change_app_language_setting {"language":"ar"}
+dropdown English (English) -> עברית (Hebrew): change_app_language_setting {"language":"he"}
+dropdown English (English) -> Svenska (Swedish): change_app_language_setting {"language":"sv"}
+dropdown English (English) -> Български (Bulgarian): change_app_language_setting {"language":"bg"}
+dropdown English (English) -> Nederlands (Dutch): change_app_language_setting {"language":"nl"}
+dropdown English (English) -> नेपाली (Nepali): change_app_language_setting {"language":"ne"}
+dropdown English (English) -> हिन्दी (Hindi): change_app_language_setting {"language":"hi"}
+dropdown English (English) -> Dansk (Danish): change_app_language_setting {"language":"da"}
+dropdown English (English) -> Català (Catalan): change_app_language_setting {"language":"ca"}
+dropdown English (English) -> Bahasa Indonesia (Indonesian): change_app_language_setting {"language":"id"}
+dropdown English (English) -> ไทย (Thai): change_app_language_setting {"language":"th"}
+dropdown English (English) -> Magyar (Hungarian): change_app_language_setting {"language":"hu"}
+dropdown English (English) -> Հայերեն (Armenian): change_app_language_setting {"language":"hy"}
+dropdown Համակարգային -> Համակարգային: change_theme_setting {"theme":"system"}
+dropdown Համակարգային -> Բաց: change_theme_setting {"theme":"light"}
+dropdown Համակարգային -> Մուգ: change_theme_setting {"theme":"dark"}

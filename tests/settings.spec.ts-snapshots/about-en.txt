@@ -1,0 +1,46 @@
+- heading "About" [level=2]
+- heading "Application Language" [level=3]
+- button "More information"
+- button "English (English)":
+  - text: English (English)
+  - img
+- heading "Application Theme" [level=3]
+- button "More information"
+- button "System":
+  - text: System
+  - img
+- heading "Version" [level=3]
+- button "More information"
+- text: v0.0.0-test
+- heading "Show What's New" [level=3]
+- button "More information"
+- checkbox "Show What's New"
+- heading "Support Development" [level=3]
+- button "More information"
+- button "Donate"
+- heading "Source Code" [level=3]
+- button "More information"
+- button "View on GitHub"
+- heading "App Data Directory" [level=3]
+- button "More information"
+- text: <home>/data/com.pais.handy
+- button "Open"
+- heading "Log Directory" [level=3]
+- button "More information"
+- text: <home>/data/com.pais.handy/logs
+- button "Open"
+- heading "Acknowledgments" [level=2]
+- heading "ggml" [level=3]
+- button "More information"
+- text: Handy's local speech-to-text is built on transcribe.cpp and ggml. Thanks to the amazing work by Georgi Gerganov and contributors.
+
+Explanations:
+Change the language of the Handy interface
+Choose whether Handy follows your system theme or stays light or dark
+Current version of Handy
+Show release notes after Handy updates
+Help us continue building Handy
+View source code and contribute
+Location where Handy stores its data
+Location where log files are stored
+High-performance tensor library for on-device machine learning inference

@@ -1,0 +1,61 @@
+switch Start Hidden: change_start_hidden_setting {"enabled":true}
+switch Start Hidden: change_start_hidden_setting {"enabled":false}
+switch Launch on Startup: change_autostart_setting {"enabled":true}
+switch Launch on Startup: change_autostart_setting {"enabled":false}
+switch Show Tray Icon: change_show_tray_icon_setting {"enabled":false}
+switch Show Tray Icon: change_show_tray_icon_setting {"enabled":true}
+switch Experimental Features: change_experimental_enabled_setting {"enabled":false}
+switch Experimental Features: change_experimental_enabled_setting {"enabled":true}
+switch Voice Activity Detection: change_vad_enabled_setting {"enabled":false}
+switch Voice Activity Detection: change_vad_enabled_setting {"enabled":true}
+switch Long Audio Chunking: change_long_form_chunking_setting {"enabled":false}
+switch Long Audio Chunking: change_long_form_chunking_setting {"enabled":true}
+switch Remove Filler Words: change_filler_word_removal_enabled_setting {"enabled":false}
+switch Remove Filler Words: change_filler_word_removal_enabled_setting {"enabled":true}
+switch Write Korean Numbers as Digits: change_korean_numbers_as_digits_setting {"enabled":false}
+switch Write Korean Numbers as Digits: change_korean_numbers_as_digits_setting {"enabled":true}
+switch Append Trailing Space: change_append_trailing_space_setting {"enabled":true}
+switch Append Trailing Space: change_append_trailing_space_setting {"enabled":false}
+switch Post Processing: change_post_process_enabled_setting {"enabled":false}
+switch Post Processing: change_post_process_enabled_setting {"enabled":true}
+switch Keep Mic Open Between Transcriptions: change_lazy_stream_close_setting {"enabled":true}
+switch Keep Mic Open Between Transcriptions: change_lazy_stream_close_setting {"enabled":false}
+switch Limit Auto to My Languages: change_language_detection_setting {"mode":"always"} | download_language_detector {}
+switch Limit Auto to My Languages: change_language_detection_setting {"mode":"always"} | download_language_detector {}
+dropdown Live -> None: change_overlay_style_setting {"style":"none"}
+dropdown Live -> Minimal: change_overlay_style_setting {"style":"minimal"}
+dropdown Live -> Live: change_overlay_style_setting {"style":"live"}
+dropdown Bottom -> Bottom: change_overlay_position_setting {"position":"bottom"}
+dropdown Bottom -> Top: change_overlay_position_setting {"position":"top"}
+dropdown After 5 minutes -> Never: set_model_unload_timeout {"timeout":"never"}
+dropdown After 5 minutes -> Immediately: set_model_unload_timeout {"timeout":"immediately"}
+dropdown After 5 minutes -> After 2 minutes: set_model_unload_timeout {"timeout":"min2"}
+dropdown After 5 minutes -> After 5 minutes: set_model_unload_timeout {"timeout":"min5"}
+dropdown After 5 minutes -> After 10 minutes: set_model_unload_timeout {"timeout":"min10"}
+dropdown After 5 minutes -> After 15 minutes: set_model_unload_timeout {"timeout":"min15"}
+dropdown After 5 minutes -> After 1 hour: set_model_unload_timeout {"timeout":"hour1"}
+dropdown After 5 minutes -> After 15 seconds (Debug): set_model_unload_timeout {"timeout":"sec15"}
+dropdown Clipboard (Shift+Insert) -> Clipboard (Ctrl+V): change_paste_method_setting {"method":"ctrl_v"}
+dropdown Clipboard (Shift+Insert) -> Direct: change_paste_method_setting {"method":"direct"}
+dropdown Clipboard (Shift+Insert) -> None: change_paste_method_setting {"method":"none"}
+dropdown Clipboard (Shift+Insert) -> Clipboard (Ctrl+Shift+V): change_paste_method_setting {"method":"ctrl_shift_v"}
+dropdown Clipboard (Shift+Insert) -> Clipboard (Shift+Insert): change_paste_method_setting {"method":"shift_insert"}
+dropdown Clipboard (Shift+Insert) -> External Script: change_paste_method_setting {"method":"external_script"}
+dropdown Don't Modify Clipboard -> Don't Modify Clipboard: change_clipboard_handling_setting {"handling":"dont_modify"}
+dropdown Don't Modify Clipboard -> Copy to Clipboard: change_clipboard_handling_setting {"handling":"copy_to_clipboard"}
+dropdown Off -> Off: change_auto_submit_setting {"enabled":false}
+dropdown Off -> Enter: change_auto_submit_key_setting {"key":"enter"} | change_auto_submit_setting {"enabled":true}
+dropdown Off -> Ctrl+Enter: change_auto_submit_key_setting {"key":"ctrl_enter"}
+dropdown Off -> Super+Enter: change_auto_submit_key_setting {"key":"cmd_enter"}
+dropdown Keep latest 7 -> Never: update_recording_retention_period {"period":"never"}
+dropdown Keep latest 7 -> Keep latest 7: update_recording_retention_period {"period":"preserve_limit"}
+dropdown Keep latest 7 -> After 3 days: update_recording_retention_period {"period":"days3"}
+dropdown Keep latest 7 -> After 2 weeks: update_recording_retention_period {"period":"weeks2"}
+dropdown Keep latest 7 -> After 3 months: update_recording_retention_period {"period":"months3"}
+dropdown Tauri Global Shortcut -> Tauri Global Shortcut: nothing
+dropdown Tauri Global Shortcut -> Handy Keys: change_keyboard_implementation_setting {"implementation":"handy_keys"}
+dropdown Tauri Global Shortcut -> None: change_keyboard_implementation_setting {"implementation":"none"}
+dropdown Auto -> Auto: change_transcribe_gpu_device {"device":null} | change_transcribe_accelerator_setting {"accelerator":"auto"}
+dropdown Auto -> CPU: change_transcribe_gpu_device {"device":null} | change_transcribe_accelerator_setting {"accelerator":"cpu"}
+dropdown Silero -> Silero: change_vad_backend_setting {"backend":"silero"}
+dropdown Silero -> Earshot: change_vad_backend_setting {"backend":"earshot"}

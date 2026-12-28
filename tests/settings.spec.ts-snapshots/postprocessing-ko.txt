@@ -1,0 +1,36 @@
+- heading "단축키" [level=2]
+- heading "후처리 단축키" [level=3]
+- button "More information"
+- text: Ctrl + Alt + Shift + Space
+- button "후처리 단축키 기본값으로 초기화":
+  - img
+- heading "API" [level=2]
+- heading "제공자" [level=3]
+- button "More information"
+- button "OpenAI":
+  - text: OpenAI
+  - img
+- heading "API 키" [level=3]
+- button "More information"
+- textbox "sk-..."
+- heading "모델" [level=3]
+- button "More information"
+- log
+- text: 모델 이름 입력
+- combobox
+- button "모델 새로고침"
+- heading "프롬프트" [level=2]
+- heading "선택된 프롬프트" [level=3]
+- button "More information"
+- button "프롬프트 선택":
+  - text: 프롬프트 선택
+  - img
+- button "새 프롬프트 만들기"
+- paragraph: 세부 정보를 보고 편집하려면 위에서 프롬프트를 선택하세요.
+
+Explanations:
+선택 사항: 항상 AI 후처리를 적용하는 전용 단축키입니다.
+OpenAI 또는 Anthropic 호환 제공자를 선택하세요.
+선택한 제공자의 API 키입니다.
+선택한 제공자가 제공하는 모델을 선택하세요.
+텍스트 변환을 개선하기 위한 템플릿을 선택하거나 새로 만드세요. 프롬프트 텍스트 내에서 ${output}를 사용하여 캡처된 텍스트를 참조하세요.

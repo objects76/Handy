@@ -1,0 +1,9 @@
+dropdown OpenAI -> OpenAI: nothing
+dropdown OpenAI -> Z.AI: set_post_process_provider {"providerId":"zai"}
+dropdown OpenAI -> OpenRouter: set_post_process_provider {"providerId":"openrouter"}
+dropdown OpenAI -> Anthropic: set_post_process_provider {"providerId":"anthropic"}
+dropdown OpenAI -> Groq: set_post_process_provider {"providerId":"groq"}
+dropdown OpenAI -> Cerebras: set_post_process_provider {"providerId":"cerebras"}
+dropdown OpenAI -> AWS Bedrock (Mantle): set_post_process_provider {"providerId":"bedrock_mantle"}
+dropdown OpenAI -> Custom: set_post_process_provider {"providerId":"custom"} | fetch_post_process_models {"providerId":"custom"}
+dropdown Select a prompt -> Improve Transcriptions: set_post_process_selected_prompt {"id":"default_improve_transcriptions"}
