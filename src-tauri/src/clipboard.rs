@@ -183,9 +183,12 @@ fn try_send_key_combo_linux(paste_method: &PasteMethod) -> bool {
         if is_dotool_available() {
             tools.push(("dotool", send_key_combo_via_dotool));
         }
-    } else if is_xdotool_available() {
-        // X11: prefer xdotool, then ydotool
-        tools.push(("xdotool", send_key_combo_via_xdotool));
+    } else {
+        // X11: prefer the server itself, then xdotool, then ydotool
+        tools.push(("XTEST", send_key_combo_via_xtest));
+        if is_xdotool_available() {
+            tools.push(("xdotool", send_key_combo_via_xdotool));
+        }
     }
     if is_ydotool_available() {
         tools.push(("ydotool", send_key_combo_via_ydotool));
@@ -754,6 +757,19 @@ fn send_key_combo_via_ydotool(paste_method: &PasteMethod) -> Result<(), String> 
     }
 
     Ok(())
+}
+
+/// Send a key combination (e.g., Ctrl+V) through the X server.
+#[cfg(target_os = "linux")]
+fn send_key_combo_via_xtest(paste_method: &PasteMethod) -> Result<(), String> {
+    use crate::x11_keys::{send_combo, CONTROL_L, INSERT, SHIFT_L, V};
+    match paste_method {
+        PasteMethod::CtrlV => send_combo(&[CONTROL_L], V),
+        PasteMethod::CtrlShiftV => send_combo(&[CONTROL_L, SHIFT_L], V),
+        PasteMethod::ShiftInsert => send_combo(&[SHIFT_L], INSERT),
+        _ => return Err("Unsupported paste method".into()),
+    }
+    .map_err(|e| e.to_string())
 }
 
 /// Send a key combination (e.g., Ctrl+V) via xdotool on X11.

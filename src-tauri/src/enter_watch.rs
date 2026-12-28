@@ -66,6 +66,7 @@ impl Drop for EnterWatch {
 mod x11 {
     use std::error::Error;
     use std::sync::atomic::Ordering;
+    use std::sync::{Mutex, PoisonError};
     use std::time::{Duration, Instant};
 
     use x11rb::connection::Connection;
@@ -73,11 +74,10 @@ mod x11 {
     use x11rb::protocol::xproto::{
         ConnectionExt as _, GrabMode, KeyButMask, ModMask, KEY_PRESS_EVENT, KEY_RELEASE_EVENT,
     };
-    use x11rb::protocol::xtest::ConnectionExt as _;
     use x11rb::protocol::Event;
-    use x11rb::CURRENT_TIME;
 
     use super::Signals;
+    use crate::x11_keys::{fake_key, keycodes, wait_until_released, CONTROL_L};
 
     const POLL: Duration = Duration::from_millis(30);
     /// Text that takes longer than this no longer holds Enter back, so a stuck
@@ -90,13 +90,16 @@ mod x11 {
     const ENTER: [u32; 2] = [0xff0d, 0xff8d];
     /// Keysyms: Shift_L, Shift_R, Alt_L, Alt_R.
     const NEW_LINE_MODIFIERS: [u32; 4] = [0xffe1, 0xffe2, 0xffe9, 0xffea];
-    /// Keysym: Control_L.
-    const CONTROL: [u32; 1] = [0xffe3];
+
+    /// Held by the running watch. The next dictation's watch must not see the
+    /// presses this one passes on: they would end that dictation.
+    static WATCHING: Mutex<()> = Mutex::new(());
 
     /// Raw key events reach every client that asks, whichever window has the
     /// focus and even while another client grabs the keyboard. They say that
     /// Enter was pressed; the grab, where it succeeds, keeps it from the app.
     pub fn watch(signals: &Signals, on_enter: impl Fn()) -> Result<(), Box<dyn Error>> {
+        let _watching = WATCHING.lock().unwrap_or_else(PoisonError::into_inner);
         let (conn, screen) = x11rb::connect(None)?;
         let root = conn.setup().roots[screen].root;
         conn.xinput_xi_query_version(2, 2)?.reply()?;
@@ -161,24 +164,22 @@ mod x11 {
         if held.presses.is_empty() || signals.discard.load(Ordering::Acquire) {
             return Ok(());
         }
+        wait_until_released(&conn, root)?;
         // In another window, Enter could run or send something else.
         if focus != Some(conn.get_input_focus()?.reply()?.focus) {
             log::info!("The focus moved; not passing Enter on");
             return Ok(());
         }
-        let control = keycodes(&conn, &CONTROL)?.first().copied();
+        let control = keycodes(&conn, &[CONTROL_L])?.first().copied();
         for press in held.presses {
             let control = control.filter(|_| press.control);
-            let fake = |event: u8, keycode: u32| {
-                conn.xtest_fake_input(event, keycode as u8, CURRENT_TIME, x11rb::NONE, 0, 0, 0)
-            };
             if let Some(control) = control {
-                fake(KEY_PRESS_EVENT, control)?;
+                fake_key(&conn, KEY_PRESS_EVENT, control)?;
             }
-            fake(KEY_PRESS_EVENT, press.keycode)?;
-            fake(KEY_RELEASE_EVENT, press.keycode)?;
+            fake_key(&conn, KEY_PRESS_EVENT, press.keycode)?;
+            fake_key(&conn, KEY_RELEASE_EVENT, press.keycode)?;
             if let Some(control) = control {
-                fake(KEY_RELEASE_EVENT, control)?;
+                fake_key(&conn, KEY_RELEASE_EVENT, control)?;
             }
         }
         // Waits until the server has handled the presses.
@@ -276,19 +277,6 @@ mod x11 {
         fn release(&mut self, keycode: u32) {
             self.held.retain(|&held| held != keycode);
         }
-    }
-
-    /// The keycodes that produce one of `keysyms` without modifiers.
-    fn keycodes(conn: &impl Connection, keysyms: &[u32]) -> Result<Vec<u32>, Box<dyn Error>> {
-        let (min, max) = (conn.setup().min_keycode, conn.setup().max_keycode);
-        let mapping = conn.get_keyboard_mapping(min, max - min + 1)?.reply()?;
-        Ok(mapping
-            .keysyms
-            .chunks(mapping.keysyms_per_keycode.into())
-            .zip(u32::from(min)..)
-            .filter(|(syms, _)| syms.first().is_some_and(|sym| keysyms.contains(sym)))
-            .map(|(_, keycode)| keycode)
-            .collect())
     }
 
     #[cfg(test)]
