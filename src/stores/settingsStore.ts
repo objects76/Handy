@@ -211,6 +211,8 @@ const settingUpdaters: {
       throw new Error(result.error);
     }
   },
+  korean_numbers_as_digits: (value) =>
+    commands.changeKoreanNumbersAsDigitsSetting(value as boolean),
   filler_word_removal_enabled: (value) =>
     commands.changeFillerWordRemovalEnabledSetting(value as boolean),
   chinese_script: (value) =>

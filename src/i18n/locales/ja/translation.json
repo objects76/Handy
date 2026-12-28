@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "オーバーレイ",
-          "description": "録音中のオーバーレイを選択します。「なし」は非表示、「ミニマル」はコンパクトなカプセル型表示、「ライブ」はリアルタイムで文字起こしを表示します(ストリーミング対応モデルのみ。モデル選択画面の「ストリーミング」表示を確認してください)。Linux では「なし」を推奨します。",
+          "description": "録音中のオーバーレイを選択します。「なし」は非表示、「ミニマル」はコンパクトなカプセル型表示、「ライブ」はリアルタイムで文字起こしを表示します(ストリーミング対応モデルのみ。モデル選択画面の「ストリーミング」表示を確認してください)。Linux (Wayland) では「なし」を推奨します。",
           "options": {
             "none": "なし",
             "minimal": "ミニマル",
@@ -588,7 +588,9 @@
         "placeholder": "単語を追加",
         "add": "追加",
         "remove": "{{word}}を削除",
-        "duplicate": "「{{word}}」は既に存在します"
+        "duplicate": "「{{word}}」は既に存在します",
+        "edit": "{{word}} を編集",
+        "save": "保存"
       },
       "voiceActivityDetection": {
         "title": "音声区間検出 (VAD)",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "フィラー語を削除",
         "description": "文字起こしから一般的なフィラー語を削除します。残すにはオフにしてください。"
+      },
+      "koreanNumbers": {
+        "title": "韓国語の数を数字で表記",
+        "description": "単位の前にある韓国語の数を数字で書きます（例：세시 삼십분 → 3시 30분）。数のように見えるだけの言葉はそのまま残します。"
       },
       "chineseScript": {
         "title": "中国語の表記",
@@ -716,7 +722,11 @@
       "showMore": "もっと見る",
       "showLess": "閉じる",
       "dropTitle": "ドロップして文字起こし",
-      "dropDescription": "履歴に表示されます。"
+      "dropDescription": "履歴に表示されます。",
+      "correctWord": "単語を修正",
+      "correctWordDescription": "次の音声入力から、ここに入力したとおりに書きます。",
+      "wordHeard": "誤って書かれた単語",
+      "wordCorrect": "正しい単語"
     },
     "debug": {
       "title": "デバッグ",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "文字起こし中…",
     "processing": "処理中…",
-    "loadingModel": "モデルを読み込み中…"
+    "loadingModel": "モデルを読み込み中…",
+    "ended": "聞き取りを終了しました"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} が1個のショートカットをブロックしている可能性があります",

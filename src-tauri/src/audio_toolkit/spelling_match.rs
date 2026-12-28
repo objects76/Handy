@@ -73,7 +73,7 @@ const VERB_STARTS: &[&str] = &[
 
 /// Whether `text`, the rest of a word after a term, is something Korean
 /// attaches to a noun rather than part of a longer word.
-fn is_ending(text: &str) -> bool {
+pub(super) fn is_ending(text: &str) -> bool {
     text.is_empty()
         || VERB_STARTS.iter().any(|v| text.starts_with(v))
         || is_particles(text, MAX_PARTICLES)

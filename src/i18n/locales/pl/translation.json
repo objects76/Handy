@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "Nakładka",
-          "description": "Wybierz nakładkę nagrywania: „Brak“ ją ukrywa, „Minimalna“ pokazuje kompaktowy wskaźnik, „Na żywo“ wyświetla transkrypcję w czasie rzeczywistym podczas mówienia (tylko modele obsługujące streaming — poszukaj etykiety „Streaming“ w selektorze modeli). W systemie Linux zalecana jest opcja „Brak“.",
+          "description": "Wybierz nakładkę nagrywania: „Brak“ ją ukrywa, „Minimalna“ pokazuje kompaktowy wskaźnik, „Na żywo“ wyświetla transkrypcję w czasie rzeczywistym podczas mówienia (tylko modele obsługujące streaming — poszukaj etykiety „Streaming“ w selektorze modeli). W systemie Linux (Wayland) zalecana jest opcja „Brak“.",
           "options": {
             "none": "Brak",
             "minimal": "Minimalna",
@@ -588,7 +588,9 @@
         "placeholder": "Dodaj słowo",
         "add": "Dodaj",
         "remove": "Usuń {{word}}",
-        "duplicate": "\"{{word}}\" już istnieje"
+        "duplicate": "\"{{word}}\" już istnieje",
+        "edit": "Edytuj {{word}}",
+        "save": "Zapisz"
       },
       "voiceActivityDetection": {
         "title": "Wykrywanie aktywności głosowej",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "Usuń wyrazy wypełniające",
         "description": "Usuwa typowe słowa wyrażające wahanie z transkrypcji. Wyłącz, aby je zachować."
+      },
+      "koreanNumbers": {
+        "title": "Zapisuj koreańskie liczby cyframi",
+        "description": "Zapisuje cyframi koreańskie liczby stojące przed jednostką, na przykład 3시 30분 zamiast 세시 삼십분. Słowa, które tylko przypominają liczby, pozostają bez zmian."
       },
       "chineseScript": {
         "title": "Pismo chińskie",
@@ -716,7 +722,11 @@
       "showMore": "Pokaż więcej",
       "showLess": "Pokaż mniej",
       "dropTitle": "Upuść, aby transkrybować",
-      "dropDescription": "Pojawi się w historii."
+      "dropDescription": "Pojawi się w historii.",
+      "correctWord": "Popraw słowo",
+      "correctWordDescription": "Od następnego dyktowania Handy będzie zapisywać słowo tak, jak je tu wpiszesz.",
+      "wordHeard": "Handy zapisał",
+      "wordCorrect": "Powinno być"
     },
     "debug": {
       "title": "Debugowanie",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "Transkrypcja...",
     "processing": "Przetwarzanie...",
-    "loadingModel": "Wczytywanie modelu..."
+    "loadingModel": "Wczytywanie modelu...",
+    "ended": "Koniec słuchania"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} może blokować 1 skrót",

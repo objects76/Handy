@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Välj inspelningsöverlägget: ”Ingen” döljer det, ”Minimal” visar en kompakt indikator, ”Live” visar transkriberingen i realtid medan du talar (endast modeller med streamingstöd — leta efter Streaming-märket i modellväljaren). På Linux rekommenderas ”Ingen”.",
+          "description": "Välj inspelningsöverlägget: ”Ingen” döljer det, ”Minimal” visar en kompakt indikator, ”Live” visar transkriberingen i realtid medan du talar (endast modeller med streamingstöd — leta efter Streaming-märket i modellväljaren). På Linux (Wayland) rekommenderas ”Ingen”.",
           "options": {
             "none": "Ingen",
             "minimal": "Minimal",
@@ -588,7 +588,9 @@
         "placeholder": "Lägg till ett ord",
         "add": "Lägg till",
         "remove": "Ta bort {{word}}",
-        "duplicate": "\"{{word}}\" finns redan"
+        "duplicate": "\"{{word}}\" finns redan",
+        "edit": "Redigera {{word}}",
+        "save": "Spara"
       },
       "voiceActivityDetection": {
         "title": "Röstaktivitetsdetektering",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "Ta bort utfyllnadsord",
         "description": "Tar bort vanliga tvekljud från transkriberingar. Stäng av för att behålla dem."
+      },
+      "koreanNumbers": {
+        "title": "Skriv koreanska tal med siffror",
+        "description": "Skriver koreanska tal före en enhet med siffror, till exempel 3시 30분 i stället för 세시 삼십분. Ord som bara liknar tal ändras inte."
       },
       "chineseScript": {
         "title": "Kinesisk skrift",
@@ -716,7 +722,11 @@
       "showMore": "Visa mer",
       "showLess": "Visa mindre",
       "dropTitle": "Släpp för att transkribera",
-      "dropDescription": "Den visas i historiken."
+      "dropDescription": "Den visas i historiken.",
+      "correctWord": "Rätta ett ord",
+      "correctWordDescription": "Från nästa diktering skriver Handy ordet så som du anger det här.",
+      "wordHeard": "Handy skrev",
+      "wordCorrect": "Ska vara"
     },
     "debug": {
       "title": "Felsökning",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "Transkriberar...",
     "processing": "Bearbetar...",
-    "loadingModel": "Laddar modell..."
+    "loadingModel": "Laddar modell...",
+    "ended": "Slutade lyssna"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} kanske blockerar 1 kortkommando",

@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Scegli l'overlay di registrazione: 'Nessuno' lo nasconde, 'Minimo' mostra una barra compatta, 'In tempo reale' mostra la trascrizione in tempo reale mentre parli (solo per modelli che supportano lo streaming — cerca il badge 'Streaming' nel selettore del modello). Su Linux si raccomanda l'opzione 'Nessuno'.",
+          "description": "Scegli l'overlay di registrazione: 'Nessuno' lo nasconde, 'Minimo' mostra una barra compatta, 'In tempo reale' mostra la trascrizione in tempo reale mentre parli (solo per modelli che supportano lo streaming — cerca il badge 'Streaming' nel selettore del modello). Su Linux (Wayland) si raccomanda l'opzione 'Nessuno'.",
           "options": {
             "none": "Nessuno",
             "minimal": "Minimo",
@@ -588,7 +588,9 @@
         "placeholder": "Aggiungi una parola",
         "add": "Aggiungi",
         "remove": "Rimuovi {{word}}",
-        "duplicate": "\"{{word}}\" esiste già"
+        "duplicate": "\"{{word}}\" esiste già",
+        "edit": "Modifica {{word}}",
+        "save": "Salva"
       },
       "voiceActivityDetection": {
         "title": "Rilevamento dell'attività vocale",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "Rimuovi le parole riempitive",
         "description": "Rimuove le parole di esitazione più comuni dalle trascrizioni. Disattiva per mantenerle."
+      },
+      "koreanNumbers": {
+        "title": "Scrivi i numeri coreani in cifre",
+        "description": "Scrive in cifre i numeri coreani davanti a un'unità, ad esempio 3시 30분 invece di 세시 삼십분. Le parole che sembrano soltanto numeri restano invariate."
       },
       "chineseScript": {
         "title": "Scrittura cinese",
@@ -716,7 +722,11 @@
       "showMore": "Mostra di più",
       "showLess": "Mostra di meno",
       "dropTitle": "Rilascia per trascrivere",
-      "dropDescription": "Comparirà nella cronologia."
+      "dropDescription": "Comparirà nella cronologia.",
+      "correctWord": "Correggi una parola",
+      "correctWordDescription": "Dalla prossima dettatura Handy scriverà la parola come la inserisci qui.",
+      "wordHeard": "Handy ha scritto",
+      "wordCorrect": "Parola corretta"
     },
     "debug": {
       "title": "Debug",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "Trascrizione...",
     "processing": "Elaborazione...",
-    "loadingModel": "Caricamento del modello..."
+    "loadingModel": "Caricamento del modello...",
+    "ended": "Ascolto terminato"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} potrebbe bloccare 1 scorciatoia",

@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "懸浮窗",
-          "description": "選擇錄音懸浮窗的樣式：「無」會隱藏懸浮窗，「精簡」顯示小巧的膠囊狀指示，「即時」在您說話時即時顯示轉錄內容（僅限支援串流的模型——請在模型選擇器中尋找「串流」標籤）。在 Linux 上建議選擇「無」",
+          "description": "選擇錄音懸浮窗的樣式：「無」會隱藏懸浮窗，「精簡」顯示小巧的膠囊狀指示，「即時」在您說話時即時顯示轉錄內容（僅限支援串流的模型——請在模型選擇器中尋找「串流」標籤）。在 Linux (Wayland) 上建議選擇「無」",
           "options": {
             "none": "無",
             "minimal": "精簡",
@@ -588,7 +588,9 @@
         "placeholder": "新增詞彙",
         "add": "新增",
         "remove": "刪除 {{word}}",
-        "duplicate": "「{{word}}」已存在"
+        "duplicate": "「{{word}}」已存在",
+        "edit": "編輯 {{word}}",
+        "save": "儲存"
       },
       "voiceActivityDetection": {
         "title": "語音活動偵測",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "移除語助詞",
         "description": "從轉錄中移除常見的語助詞。關閉此選項即可保留這些詞。"
+      },
+      "koreanNumbers": {
+        "title": "將韓語數字寫成阿拉伯數字",
+        "description": "將單位前的韓語數字寫成阿拉伯數字，例如把 세시 삼십분 寫成 3시 30분。只是看起來像數字的詞維持不變。"
       },
       "chineseScript": {
         "title": "繁簡轉換",
@@ -716,7 +722,11 @@
       "showMore": "顯示更多",
       "showLess": "收合",
       "dropTitle": "拖放到此處進行轉錄",
-      "dropDescription": "它會出現在歷史記錄中。"
+      "dropDescription": "它會出現在歷史記錄中。",
+      "correctWord": "更正詞語",
+      "correctWordDescription": "從下次聽寫起，Handy 會依您在此輸入的寫法書寫該詞。",
+      "wordHeard": "Handy 寫成",
+      "wordCorrect": "應為"
     },
     "debug": {
       "title": "偵錯",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "正在轉錄...",
     "processing": "處理中...",
-    "loadingModel": "正在載入模型..."
+    "loadingModel": "正在載入模型...",
+    "ended": "已停止聆聽"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻擋 1 個快捷鍵",

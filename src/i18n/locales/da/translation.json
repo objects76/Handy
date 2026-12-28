@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Vælg optagelses-overlay: Ingen skjuler det, Minimal viser en kompakt pille, Live viser transskription i realtid, mens du taler (kun modeller med streaming-understøttelse — se efter Streaming-mærket i modelvælgeren). På Linux anbefales 'Ingen'.",
+          "description": "Vælg optagelses-overlay: Ingen skjuler det, Minimal viser en kompakt pille, Live viser transskription i realtid, mens du taler (kun modeller med streaming-understøttelse — se efter Streaming-mærket i modelvælgeren). På Linux (Wayland) anbefales 'Ingen'.",
           "options": {
             "none": "Ingen",
             "minimal": "Minimal",
@@ -588,7 +588,9 @@
         "placeholder": "Tilføj et ord",
         "add": "Tilføj",
         "remove": "Fjern {{word}}",
-        "duplicate": "\"{{word}}\" findes allerede"
+        "duplicate": "\"{{word}}\" findes allerede",
+        "edit": "Rediger {{word}}",
+        "save": "Gem"
       },
       "voiceActivityDetection": {
         "title": "Stemmeaktivitetsdetektion",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "Fjern fyldord",
         "description": "Fjerner almindelige tøveord fra transskriptioner. Slå fra for at beholde dem."
+      },
+      "koreanNumbers": {
+        "title": "Skriv koreanske tal med cifre",
+        "description": "Skriver koreanske tal foran en enhed med cifre, f.eks. 3시 30분 i stedet for 세시 삼십분. Ord, der kun ligner tal, ændres ikke."
       },
       "chineseScript": {
         "title": "Kinesisk skrift",
@@ -716,7 +722,11 @@
       "showMore": "Vis mere",
       "showLess": "Vis mindre",
       "dropTitle": "Slip for at transskribere",
-      "dropDescription": "Den vises i historikken."
+      "dropDescription": "Den vises i historikken.",
+      "correctWord": "Ret et ord",
+      "correctWordDescription": "Fra næste diktering skriver Handy ordet, som du angiver det her.",
+      "wordHeard": "Handy skrev",
+      "wordCorrect": "Skal være"
     },
     "debug": {
       "title": "Fejlfinding",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "Transskriberer...",
     "processing": "Behandler...",
-    "loadingModel": "Indlæser model..."
+    "loadingModel": "Indlæser model...",
+    "ended": "Lytter ikke længere"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",

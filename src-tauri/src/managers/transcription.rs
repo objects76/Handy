@@ -1,7 +1,7 @@
 use crate::audio_toolkit::chunking;
 use crate::audio_toolkit::{
     apply_custom_words, apply_spellings, detect_output_language, normalize_transcription_output,
-    parse_custom_word, remove_filler_words, OutputLanguageEvidence,
+    parse_custom_word, remove_filler_words, write_korean_numbers, OutputLanguageEvidence,
 };
 use crate::chinese_script::{chinese_variety_for_text, convert_chinese_script};
 use crate::engine_supervisor::tinyasr;
@@ -1753,6 +1753,12 @@ fn post_process_transcription_text(
         );
 
         let text = normalize_transcription_output(&without_fillers);
+        // By its own words and not the output language: only Korean has them.
+        let text = if settings.korean_numbers_as_digits {
+            write_korean_numbers(&text)
+        } else {
+            text
+        };
         // Short, wordless clips often come back as just "." or "?".
         if text.chars().any(char::is_alphanumeric) {
             text

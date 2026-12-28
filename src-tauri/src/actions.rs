@@ -12,6 +12,7 @@ use crate::notices::{self, Notice, NoticeCode, NoticeSource};
 use crate::request_ending::ends_in_request;
 use crate::settings::{get_settings, AppSettings, OverlayStyle, APPLE_INTELLIGENCE_PROVIDER_ID};
 use crate::shortcut;
+use crate::transcription_coordinator::ended_on_its_own;
 use crate::tray::{set_tray_state, TrayIconState};
 use crate::typing_queue::TypingTurn;
 use crate::utils::{
@@ -89,6 +90,7 @@ fn finish_without_text(
     app: &AppHandle,
     outcome: TranscriptionOutcome,
     only_other_voices: bool,
+    ended_on_its_own: bool,
     sample_count: usize,
     stop_time: Instant,
 ) {
@@ -105,7 +107,7 @@ fn finish_without_text(
             Notice::new(NoticeCode::MicrophoneSilent, NoticeSource::Dictation),
         );
     } else {
-        utils::hide_recording_overlay(app);
+        utils::finish_recording_overlay(app, ended_on_its_own);
     }
     set_tray_state(app, TrayIconState::Idle);
     emit_transcription_complete(app, outcome, sample_count, stop_time);
@@ -727,7 +729,7 @@ impl ShortcutAction for TranscribeAction {
         );
     }
 
-    fn stop(&self, app: &AppHandle, binding_id: &str, _shortcut_str: &str) {
+    fn stop(&self, app: &AppHandle, binding_id: &str, shortcut_str: &str) {
         // Prevent a slow microphone from emitting a ready event or start chime
         // after the user has already requested stop.
         app.state::<Arc<AudioRecordingManager>>()
@@ -768,6 +770,7 @@ impl ShortcutAction for TranscribeAction {
         let binding_id = binding_id.to_string(); // Clone binding_id for the async task
         let post_process = self.post_process;
         let cancel_generation = rm.cancel_generation();
+        let ended_on_its_own = ended_on_its_own(shortcut_str);
         let mut turn = TypingTurn::join(RECORDING_SESSION.load(Ordering::SeqCst));
 
         tauri::async_runtime::spawn(async move {
@@ -809,6 +812,7 @@ impl ShortcutAction for TranscribeAction {
                         &ah,
                         empty_outcome(input_silent, turn.follows_text()),
                         only_other_voices,
+                        ended_on_its_own,
                         0,
                         stop_time,
                     );
@@ -931,6 +935,7 @@ impl ShortcutAction for TranscribeAction {
                                     &ah,
                                     empty_outcome(input_silent, turn.follows_text()),
                                     false,
+                                    ended_on_its_own,
                                     sample_count,
                                     stop_time,
                                 );
@@ -1007,9 +1012,10 @@ impl ShortcutAction for TranscribeAction {
                                             (true, Some(notice)) => {
                                                 notices::raise(&ah_clone, notice)
                                             }
-                                            (true, None) => {
-                                                utils::hide_recording_overlay(&ah_clone)
-                                            }
+                                            (true, None) => utils::finish_recording_overlay(
+                                                &ah_clone,
+                                                ended_on_its_own,
+                                            ),
                                             (false, Some(notice)) => {
                                                 notices::raise_without_overlay(&ah_clone, notice)
                                             }

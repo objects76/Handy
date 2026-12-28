@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Pilih overlay perekaman: Tidak Ada menyembunyikannya, Minimal menampilkan indikator ringkas, dan Langsung menampilkan transkripsi secara waktu nyata saat Anda berbicara (hanya model yang mendukung streaming — cari lencana Streaming di pemilih model). Di Linux, 'Tidak Ada' direkomendasikan.",
+          "description": "Pilih overlay perekaman: Tidak Ada menyembunyikannya, Minimal menampilkan indikator ringkas, dan Langsung menampilkan transkripsi secara waktu nyata saat Anda berbicara (hanya model yang mendukung streaming — cari lencana Streaming di pemilih model). Di Linux (Wayland), 'Tidak Ada' direkomendasikan.",
           "options": {
             "none": "Tidak Ada",
             "minimal": "Minimal",
@@ -588,7 +588,9 @@
         "placeholder": "Tambahkan kata",
         "add": "Tambah",
         "remove": "Hapus {{word}}",
-        "duplicate": "\"{{word}}\" sudah ada"
+        "duplicate": "\"{{word}}\" sudah ada",
+        "edit": "Edit {{word}}",
+        "save": "Simpan"
       },
       "voiceActivityDetection": {
         "title": "Deteksi Aktivitas Suara",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "Hapus Kata Pengisi",
         "description": "Menghapus kata pengisi umum dari transkripsi. Nonaktifkan untuk mempertahankannya."
+      },
+      "koreanNumbers": {
+        "title": "Tulis angka Korea dengan digit",
+        "description": "Menulis angka Korea di depan satuan sebagai digit, misalnya 3시 30분 untuk 세시 삼십분. Kata yang hanya mirip angka tidak diubah."
       },
       "chineseScript": {
         "title": "Aksara Tionghoa",
@@ -716,7 +722,11 @@
       "showMore": "Tampilkan lebih banyak",
       "showLess": "Tampilkan lebih sedikit",
       "dropTitle": "Lepaskan untuk mentranskripsi",
-      "dropDescription": "Akan muncul di Riwayat."
+      "dropDescription": "Akan muncul di Riwayat.",
+      "correctWord": "Perbaiki kata",
+      "correctWordDescription": "Mulai dikte berikutnya, Handy menulis kata ini seperti yang Anda masukkan di sini.",
+      "wordHeard": "Handy menulis",
+      "wordCorrect": "Seharusnya"
     },
     "debug": {
       "title": "Debug",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "Mentranskripsikan...",
     "processing": "Memproses...",
-    "loadingModel": "Memuat model..."
+    "loadingModel": "Memuat model...",
+    "ended": "Berhenti mendengarkan"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",

@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "Superposición",
-          "description": "Elige la superposición de grabación: Ninguna la oculta, Minimalista muestra una píldora compacta, En vivo muestra la transcripción en tiempo real mientras hablas (solo modelos compatibles con streaming — busca la insignia Streaming en el selector de modelos). En Linux se recomienda 'Ninguna'.",
+          "description": "Elige la superposición de grabación: Ninguna la oculta, Minimalista muestra una píldora compacta, En vivo muestra la transcripción en tiempo real mientras hablas (solo modelos compatibles con streaming — busca la insignia Streaming en el selector de modelos). En Linux (Wayland) se recomienda 'Ninguna'.",
           "options": {
             "none": "Ninguna",
             "minimal": "Minimalista",
@@ -588,7 +588,9 @@
         "placeholder": "Agregar una palabra",
         "add": "Agregar",
         "remove": "Eliminar {{word}}",
-        "duplicate": "\"{{word}}\" ya existe"
+        "duplicate": "\"{{word}}\" ya existe",
+        "edit": "Editar {{word}}",
+        "save": "Guardar"
       },
       "voiceActivityDetection": {
         "title": "Detección de actividad de voz",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "Eliminar muletillas",
         "description": "Elimina las muletillas más comunes de las transcripciones. Desactívalo para conservarlas."
+      },
+      "koreanNumbers": {
+        "title": "Escribir números coreanos con cifras",
+        "description": "Escribe con cifras los números coreanos que van delante de una unidad, como 3시 30분 en lugar de 세시 삼십분. Las palabras que solo parecen números no cambian."
       },
       "chineseScript": {
         "title": "Escritura china",
@@ -716,7 +722,11 @@
       "showMore": "Mostrar más",
       "showLess": "Mostrar menos",
       "dropTitle": "Suelta para transcribir",
-      "dropDescription": "Aparecerá en el historial."
+      "dropDescription": "Aparecerá en el historial.",
+      "correctWord": "Corregir una palabra",
+      "correctWordDescription": "A partir del próximo dictado, Handy escribirá la palabra tal como la introduzcas aquí.",
+      "wordHeard": "Handy escribió",
+      "wordCorrect": "Debería ser"
     },
     "debug": {
       "title": "Depuración",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "Transcribiendo...",
     "processing": "Procesando...",
-    "loadingModel": "Cargando modelo..."
+    "loadingModel": "Cargando modelo...",
+    "ended": "Dejó de escuchar"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} puede estar bloqueando 1 atajo",
