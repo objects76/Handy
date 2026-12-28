@@ -80,14 +80,14 @@ def make_s3():
 
 
 def offered_models(catalog):
-    """Mirror every root-level Cohere ASR default Handy can download, plus the
+    """Mirror every root-level Cohere Transcribe 2 default Handy can download, plus the
     language detector the catalog names (catalog::LANGUAGE_DETECTOR), which
     Handy fetches alongside models without their own language detection.
     Matches catalog::CatalogModel::is_mirrored (the models directory is flat)."""
     detector = catalog.get("languageDetector")
     for m in catalog["models"]:
         default = m["files"].get(m["quant"])
-        wanted = (m["role"] == "asr" and m["family"].startswith("cohere")) or (m["role"] == "langid" and m["id"] == detector)
+        wanted = (m["role"] == "asr" and m["family"] == "cohere_v2") or (m["role"] == "langid" and m["id"] == detector)
         if wanted and default and "/" not in default["filename"]:
             yield m
 

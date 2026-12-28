@@ -26,7 +26,7 @@ The process is entirely local:
 
 - Silence is filtered using VAD (Voice Activity Detection) with Silero
 - Transcription uses your choice of models:
-  - **Cohere Transcribe** (2, 2 Nano, 03-2026, Arabic) - 14 languages, with GPU acceleration when available
+  - **Cohere Transcribe** (2 and 2 Nano) - 14 languages, with GPU acceleration when available
   - **TinyASR Korean** - a 36 MB Korean model that runs on any CPU
 - Works on Windows, macOS, and Linux
 
@@ -379,9 +379,9 @@ TinyASR Korean goes in `models/models/ko.tzf.gz` (a `models` folder inside the `
 3. Your manually installed models should now appear as "Downloaded"
 4. Select the model you want to use and test transcription
 
-### Custom Cohere Models
+### Custom Cohere Transcribe 2 Models
 
-Handy lists other Cohere Transcribe models in GGUF format, such as a fine-tuned one, when you place the `.gguf` file in your `models` directory (see paths above) and restart Handy. Files of any other model family are ignored.
+Handy lists other Cohere Transcribe 2 models in GGUF format, such as a fine-tuned one, when you place the `.gguf` file in your `models` directory (see paths above) and restart Handy. Files of any other model family, the first Cohere Transcribe included, are ignored.
 
 ### Linux Startup Crashes or Instability
 

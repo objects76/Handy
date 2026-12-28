@@ -23,10 +23,12 @@ use std::path::Path;
 use super::gguf_meta::{self, GgufError, GgufMetadata};
 
 /// The GGUF architectures Handy offers, as stored in `general.architecture`:
-/// Cohere's. transcribe-cpp can load more, but this build keeps only Cohere and
-/// TinyASR models, so any other GGUF is [`Compatibility::MaybeIncompatible`] and
-/// neither the catalog nor the on-disk scans list it.
-pub const KNOWN_ARCHES: &[&str] = &["cohere", "cohere_asr", "cohere_v2"];
+/// Cohere Transcribe 2's. transcribe-cpp can load more, the first Cohere
+/// Transcribe (`cohere_asr`) included, but this build keeps only Cohere
+/// Transcribe 2 and TinyASR models, so any other GGUF is
+/// [`Compatibility::MaybeIncompatible`] and neither the catalog nor the on-disk
+/// scans list it.
+pub const KNOWN_ARCHES: &[&str] = &["cohere_v2"];
 
 // GGUF metadata keys transcribe-cpp writes for ASR models.
 const KEY_ARCH: &str = "general.architecture";

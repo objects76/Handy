@@ -7,7 +7,7 @@
 //! the curated subset. It is compiled into the binary so Handy ships a
 //! complete model list with zero network access.
 //!
-//! This build offers only two families of it: Cohere's models from
+//! This build offers only two families of it: Cohere Transcribe 2 from
 //! `catalog.json`, and TinyASR's from `tinyasr.json`, a hand-written file in the
 //! same shape (transcribe.cpp doesn't publish those). The rest of the package's
 //! catalog stays in the file but is never listed; `src/lib/models/offered.ts`
@@ -47,8 +47,6 @@ const HANDY_RANKING: &[(&str, u32, bool)] = &[
     ("cohere-transcribe-2.0-nano", 1, true),
     ("cohere-transcribe-2.0", 2, true),
     ("tinyasr-ko", 3, false),
-    ("cohere-transcribe-03-2026", 4, false),
-    ("cohere-transcribe-arabic-07-2026", 5, false),
 ];
 
 #[derive(Deserialize)]
@@ -328,7 +326,7 @@ static ROOT: Lazy<CatalogRoot> = Lazy::new(|| {
     root
 });
 
-/// The transcription models this build offers: Cohere's and TinyASR's.
+/// The transcription models this build offers: Cohere Transcribe 2 and TinyASR's.
 /// Language ID, VAD and diarization models are published alongside them but
 /// produce no text.
 fn transcription_models() -> impl Iterator<Item = &'static CatalogModel> {
@@ -538,16 +536,14 @@ mod tests {
     }
 
     #[test]
-    fn offers_only_cohere_and_tinyasr() {
+    fn offers_only_cohere_2_and_tinyasr() {
         let mut ids: Vec<&str> = transcription_models().map(|m| m.id.as_str()).collect();
         ids.sort_unstable();
         assert_eq!(
             ids,
             [
-                "cohere-transcribe-03-2026",
                 "cohere-transcribe-2.0",
                 "cohere-transcribe-2.0-nano",
-                "cohere-transcribe-arabic-07-2026",
                 "tinyasr-ko",
             ]
         );

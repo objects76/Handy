@@ -773,7 +773,7 @@ const RETIRED_ONNX_MODELS: &[RetiredOnnxModel] = &[RetiredOnnxModel {
     name: "Cohere",
     disk_names: &["cohere-int8"],
     size_mb: 1708,
-    replacement_repo: "handy-computer/cohere-transcribe-03-2026-gguf",
+    replacement_repo: "handy-computer/cohere-transcribe-2.0-gguf",
 }];
 
 /// A retired ONNX model found on disk.
@@ -817,7 +817,7 @@ impl ModelManager {
         // find. Additive — see `seed_catalog_models`.
         Self::seed_catalog_models(&mut available_models);
 
-        // Auto-discover custom Cohere models (.gguf) in the models directory
+        // Auto-discover custom Cohere Transcribe 2 models (.gguf) in the models directory
         if let Err(e) = Self::discover_custom_transcribe_models(&models_dir, &mut available_models)
         {
             warn!("Failed to discover custom models: {}", e);
@@ -2910,6 +2910,20 @@ mod tests {
         fs::write(repo.join("refs").join("main"), "abc123").unwrap();
         write_synthetic_gguf(
             &repo.join("snapshots").join("abc123").join("cohere-q8.gguf"),
+            "cohere_v2",
+            &["en", "de"],
+        );
+
+        // The first Cohere Transcribe -> no longer offered, must be ignored.
+        let repo1 = root.join("models--handy-computer--cohere-v1-test");
+        fs::create_dir_all(repo1.join("snapshots").join("abc456")).unwrap();
+        fs::create_dir_all(repo1.join("refs")).unwrap();
+        fs::write(repo1.join("refs").join("main"), "abc456").unwrap();
+        write_synthetic_gguf(
+            &repo1
+                .join("snapshots")
+                .join("abc456")
+                .join("cohere-v1-q8.gguf"),
             "cohere_asr",
             &["en", "de"],
         );
