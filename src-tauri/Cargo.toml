@@ -222,6 +222,10 @@ transcribe-cpp = { version = "0.6.0", default-features = false, features = [
 # that, but Nix's importCargoLock vendors both to the same `tao-macros-0.1.3`
 # dir and fails with a symlink collision. Unifying the source removes the dup.
 [patch.crates-io]
+# 2.11.4 with a backport of tauri-apps/tauri#15411: AppHandle clones copied tao's
+# non-atomic Rc on every thread, so its count drifted until the window list was
+# freed while in use. Can go once we move to tauri 2.13.
+tauri-runtime-wry = { path = "vendor/tauri-runtime-wry" }
 tao = { git = "https://github.com/cjpais/tao", rev = "0d64c7bd716b7b24e092353c7839a728118927cc" }
 tao-macros = { git = "https://github.com/cjpais/tao", rev = "0d64c7bd716b7b24e092353c7839a728118927cc" }
 

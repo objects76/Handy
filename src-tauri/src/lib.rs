@@ -869,6 +869,13 @@ pub fn run(cli_args: CliArgs) {
         .plugin(
             LogBuilder::new()
                 .level(log::LevelFilter::Trace) // Set to most verbose level globally
+                // Tract traces every step of the voice model. At the trace level
+                // that is thousands of lines per embedding, in the file and in
+                // the debug panel.
+                .level_for("tract_core", log::LevelFilter::Info)
+                .level_for("tract_onnx", log::LevelFilter::Info)
+                .level_for("tract_hir", log::LevelFilter::Info)
+                .level_for("tract_linalg", log::LevelFilter::Info)
                 .max_file_size(500_000)
                 .rotation_strategy(RotationStrategy::KeepOne)
                 .clear_targets()
