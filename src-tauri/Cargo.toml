@@ -18,6 +18,9 @@ opt-level = 3
 [profile.dev.package.tract-linalg]
 opt-level = 3
 
+[profile.dev.package.tinyasr]
+opt-level = 3
+
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
@@ -97,6 +100,11 @@ libc = "0.2"
 transcribe-cpp = { version = "0.6.0", default-features = false, features = [
   "serde",
 ] }
+# Runs the TinyASR models. GPL-3.0-or-later, so a build of Handy that links it
+# can only be distributed under the GPL.
+tinyasr = { path = "vendor/tinyasr" }
+# Unpacks TinyASR model files.
+flate2 = "1"
 handy-keys = "0.3.5"
 ferrous-opencc = "0.2.3"
 clap = { version = "4", features = ["derive"] }

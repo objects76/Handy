@@ -1,9 +1,9 @@
-//! Process isolation for transcribe.cpp.
+//! Process isolation for the transcription engines.
 //!
 //! All transcribe.cpp native code (backend init, device enumeration, model
 //! load, inference, streaming) runs in a child process: the Handy executable
 //! re-launched with [`WORKER_FLAG`]. A GPU driver fault, `GGML_ASSERT` abort,
-//! or hang then kills only the worker.
+//! or hang then kills only the worker. TinyASR models run there too.
 //!
 //! [`EngineSupervisor`] is the single owner of that worker. It loads and
 //! unloads models, runs and streams transcriptions, cancels them, and
@@ -22,9 +22,11 @@
 //! - `protocol`: the framed request/response protocol between the two.
 //! - `supervisor`: the parent side ([`EngineSupervisor`]).
 //! - `worker`: the child process.
+//! - `tinyasr`: the engine for TinyASR models, used by the worker.
 
 mod protocol;
 mod supervisor;
+pub mod tinyasr;
 mod worker;
 
 pub use protocol::{DeviceInfo, DeviceSelector, LoadedInfo};

@@ -34,28 +34,6 @@
       "download": "Scarica modelli ({{size}})",
       "continue": "Continua"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "Veloce e abbastanza accurato."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "Buona accuratezza, velocità nella media"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "Bilanciato fra accuratezza e velocità."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "Buona accuratezza, ma lento."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "Ottimizzato per il mandarino taiwanese. Supporto per il code-switching."
-      }
-    },
     "errors": {
       "selectModel": "Impossibile selezionare il modello"
     },
@@ -275,7 +253,7 @@
     "accuracy": "Accuratezza",
     "search": "Cerca modelli",
     "allLabel": "Modelli vocali",
-    "noMatch": "Nessun risultato per «{{query}}». Prova con una lingua o con una famiglia come Whisper o Parakeet",
+    "noMatch": "Nessun risultato per «{{query}}». Prova con una lingua o con una famiglia come Cohere o TinyASR",
     "noFilterMatch": "Nessun modello corrisponde a questi filtri",
     "speedUntested": "Velocità non ancora misurata",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "Manca una lingua",
     "allLanguages": "Tutte",
     "downloadingLine": "Download del {{percent}}% di {{total}}",
-    "customLine": "Aggiunto dalla tua cartella dei modelli. Non valutato.",
-    "legacyLine": "Un download precedente. Non valutato."
+    "customLine": "Aggiunto dalla tua cartella dei modelli. Non valutato."
   },
   "languagePicker": {
     "search": "Cerca lingue",

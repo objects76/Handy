@@ -19,15 +19,15 @@ Handy was created to fill the gap for a truly open source, extensible speech-to-
 
 1. **Press** a configurable keyboard shortcut: hold it to record and release to stop, or tap it to toggle recording on and off (Hold-only and Toggle-only modes are also available)
 2. **Speak** your words while the shortcut is active
-3. **Release** and Handy processes your speech using Whisper
+3. **Release** and Handy processes your speech on your computer
 4. **Get** your transcribed text pasted directly into whatever app you're using
 
 The process is entirely local:
 
 - Silence is filtered using VAD (Voice Activity Detection) with Silero
 - Transcription uses your choice of models:
-  - **Whisper models** (Small/Medium/Turbo/Large) with GPU acceleration when available
-  - **Parakeet V3** - CPU-optimized model with excellent performance and automatic language detection
+  - **Cohere Transcribe** (2, 2 Nano, 03-2026, Arabic) - 14 languages, with GPU acceleration when available
+  - **TinyASR Korean** - a 36 MB Korean model that runs on any CPU
 - Works on Windows, macOS, and Linux
 
 ## Quick Start
@@ -358,38 +358,18 @@ New-Item -ItemType Directory -Force -Path "$env:APPDATA\com.pais.handy\models"
 
 Download the models you want from below
 
-**Whisper Models (single .bin files):**
-
-- Small (487 MB): `https://blob.handy.computer/ggml-small.bin`
-- Medium (492 MB): `https://blob.handy.computer/whisper-medium-q4_1.bin`
-- Turbo (1600 MB): `https://blob.handy.computer/ggml-large-v3-turbo.bin`
-- Large (1100 MB): `https://blob.handy.computer/ggml-large-v3-q5_0.bin`
-
-**Parakeet Unified EN 0.6B (single `.gguf` file, recommended):**
-
-- Q8_0 (731 MB): `https://huggingface.co/handy-computer/parakeet-unified-en-0.6b-gguf/resolve/main/parakeet-unified-en-0.6b-Q8_0.gguf`
+- Cohere Transcribe 2 Nano (Q8_0): `https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf/resolve/main/cohere-transcribe-2.0-nano-Q8_0.gguf`
+- Cohere Transcribe 2 (Q8_0, 2.4 GB): `https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/main/cohere-transcribe-2.0-Q8_0.gguf`
 
 #### Step 4: Install Models
 
-**For Whisper Models (.bin files):**
+Place the `.gguf` file directly into the `models` directory. Handy also picks up models already present in the shared Hugging Face cache (`~/.cache/huggingface/hub`), so a copy downloaded by another tool works without being moved.
 
-Simply place the `.bin` file directly into the `models` directory:
-
-```
-{app_data_dir}/models/
-├── ggml-small.bin
-├── whisper-medium-q4_1.bin
-├── ggml-large-v3-turbo.bin
-└── ggml-large-v3-q5_0.bin
-```
-
-**For GGUF Models (.gguf files):**
-
-Place the `.gguf` file directly into the `models` directory, exactly like the Whisper `.bin` files above. Handy also picks up models already present in the shared Hugging Face cache (`~/.cache/huggingface/hub`), so a copy downloaded by another tool works without being moved.
+TinyASR Korean goes in `models/models/ko.tzf.gz` (a `models` folder inside the `models` directory), from `https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/ko.tzf.gz`.
 
 **Important Notes:**
 
-- Do not rename the `.bin` or `.gguf` files—use the exact filenames from the download URLs
+- Do not rename the files—use the exact filenames from the download URLs
 - After placing the files, restart Handy to detect the new models
 
 #### Step 5: Verify Installation
@@ -399,22 +379,9 @@ Place the `.gguf` file directly into the `models` directory, exactly like the Wh
 3. Your manually installed models should now appear as "Downloaded"
 4. Select the model you want to use and test transcription
 
-### Custom Whisper Models
+### Custom Cohere Models
 
-Handy can auto-discover custom Whisper GGML models placed in the `models` directory. This is useful for users who want to use fine-tuned or community models not included in the default model list.
-
-**How to use:**
-
-1. Obtain a Whisper model in GGML `.bin` format (e.g., from [Hugging Face](https://huggingface.co/models?search=whisper%20ggml))
-2. Place the `.bin` file in your `models` directory (see paths above)
-3. Restart Handy to discover the new model
-4. The model will appear in the "Custom Models" section of the Models settings page
-
-**Important:**
-
-- Community models are user-provided and may not receive troubleshooting assistance
-- The model must be a valid Whisper GGML format (`.bin` file)
-- Model name is derived from the filename (e.g., `my-custom-model.bin` → "My Custom Model")
+Handy lists other Cohere Transcribe models in GGUF format, such as a fine-tuned one, when you place the `.gguf` file in your `models` directory (see paths above) and restart Handy. Files of any other model family are ignored.
 
 ### Linux Startup Crashes or Instability
 
@@ -534,11 +501,13 @@ The goal is to create both a useful tool and a foundation for others to build up
 
 MIT License - see [LICENSE](LICENSE) file for details.
 
+This build also links [TinyASR](https://github.com/dkaraush/tinyasr) (`src-tauri/vendor/tinyasr`), and downloads its Korean model, both under GPL-3.0. An app that contains it can only be distributed under the GPL's terms, which include offering its full source code.
+
 Handy is open-source software, but the Handy name, logo, icon, and brand assets are not open-source. Unofficial forks, rewrites, and redistributions must use their own branding and must not imply endorsement or affiliation.
 
 ## Acknowledgments
 
-- **Whisper** by OpenAI for the speech recognition model
+- **Cohere Transcribe** by Cohere and **TinyASR** by Telegram for the speech recognition models
 - **ggml** for an amazing cross-platform tensor library
 - **Silero** for great lightweight VAD
 - **Tauri** team for the excellent Rust-based app framework

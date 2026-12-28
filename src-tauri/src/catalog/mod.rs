@@ -7,8 +7,11 @@
 //! the curated subset. It is compiled into the binary so Handy ships a
 //! complete model list with zero network access.
 //!
-//! Every supported transcription model is offered for download and mirrored
-//! at the package's default quant, independently of recommendation ranking.
+//! This build offers only two families of it: Cohere's models from
+//! `catalog.json`, and TinyASR's from `tinyasr.json`, a hand-written file in the
+//! same shape (transcribe.cpp doesn't publish those). The rest of the package's
+//! catalog stays in the file but is never listed; `src/lib/models/offered.ts`
+//! makes the same cut for the frontend.
 //!
 //! Each entry is normalised into a [`ModelDescriptor`] — the same source-agnostic
 //! shape every other producer (HF discovery, on-disk scans, the legacy table)
@@ -22,8 +25,9 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use once_cell::sync::Lazy;
 use serde::Deserialize;
 
+use crate::engine_supervisor::tinyasr;
 use crate::managers::model::{default_quant_file, ModelDescriptor, ModelSource, QuantFile};
-use crate::managers::model_capabilities::{CapabilityProbe, Compatibility};
+use crate::managers::model_capabilities::{CapabilityProbe, Compatibility, KNOWN_ARCHES};
 
 /// Catalog schema this loader understands. The package bumps it on any
 /// breaking change; additive fields are ignored.
@@ -40,16 +44,11 @@ const MIRRORS: &[&str] = &["https://blob.handy.computer"];
 /// `(id, rank, recommended)`: rank is the editorial sort position (lower =
 /// higher); recommended is the small badged onboarding subset.
 const HANDY_RANKING: &[(&str, u32, bool)] = &[
-    ("parakeet-unified-en-0.6b", 1, true),
-    ("nemotron-3.5-asr-streaming-0.6b", 2, true),
-    ("canary-180m-flash", 3, true),
-    ("cohere-transcribe-03-2026", 4, true),
-    ("whisper-medium", 5, true),
-    ("Voxtral-Mini-4B-Realtime-2602", 6, false),
-    ("parakeet-tdt-0.6b-v3", 7, false),
-    ("parakeet-tdt-0.6b-v2", 8, false),
-    ("Qwen3-ASR-0.6B", 9, false),
-    ("Fun-ASR-MLT-Nano-2512", 10, false),
+    ("cohere-transcribe-2.0-nano", 1, true),
+    ("cohere-transcribe-2.0", 2, true),
+    ("tinyasr-ko", 3, false),
+    ("cohere-transcribe-03-2026", 4, false),
+    ("cohere-transcribe-arabic-07-2026", 5, false),
 ];
 
 #[derive(Deserialize)]
@@ -66,6 +65,13 @@ struct CatalogRoot {
     language_detector: Option<String>,
     /// Benchmark results keyed by catalog id.
     #[serde(default)]
+    results: HashMap<String, ModelResults>,
+}
+
+/// `tinyasr.json`: entries and results in `catalog.json`'s shape.
+#[derive(Deserialize)]
+struct TinyAsrCatalog {
+    models: Vec<CatalogModel>,
     results: HashMap<String, ModelResults>,
 }
 
@@ -142,11 +148,15 @@ impl CatalogModel {
         self.files.get(&self.quant)
     }
 
-    /// Handy uses a flat models directory for mirror downloads, so only
-    /// transcription models with root-level default files can be offered.
-    /// Must match `offered_models` in `scripts/mirror_models.py`.
-    fn is_offered(&self) -> bool {
-        self.role == "asr"
+    fn is_tinyasr(&self) -> bool {
+        self.family == tinyasr::FAMILY
+    }
+
+    /// Whether the mirrors hold it. Handy uses a flat models directory for
+    /// mirror downloads, so only models with root-level default files can be
+    /// there. Must match `offered_models` in `scripts/mirror_models.py`.
+    fn is_mirrored(&self) -> bool {
+        !self.is_tinyasr()
             && self
                 .default_file()
                 .is_some_and(|file| !file.filename.contains('/'))
@@ -305,8 +315,12 @@ impl From<&CatalogModel> for ModelDescriptor {
 /// stays out of [`ModelDescriptor`] (mirrors, results) can
 /// be looked up separately.
 static ROOT: Lazy<CatalogRoot> = Lazy::new(|| {
-    let root: CatalogRoot = serde_json::from_str(include_str!("catalog.json"))
+    let mut root: CatalogRoot = serde_json::from_str(include_str!("catalog.json"))
         .expect("bundled catalog.json is valid JSON matching the catalog schema");
+    let tinyasr: TinyAsrCatalog = serde_json::from_str(include_str!("tinyasr.json"))
+        .expect("bundled tinyasr.json is valid JSON matching the catalog schema");
+    root.models.extend(tinyasr.models);
+    root.results.extend(tinyasr.results);
     assert_eq!(
         root.schema, SCHEMA,
         "bundled catalog.json has an unsupported schema"
@@ -314,10 +328,13 @@ static ROOT: Lazy<CatalogRoot> = Lazy::new(|| {
     root
 });
 
-/// Transcription models: the only role Handy can load. Language ID, VAD and
-/// diarization models are published alongside them but produce no text.
+/// The transcription models this build offers: Cohere's and TinyASR's.
+/// Language ID, VAD and diarization models are published alongside them but
+/// produce no text.
 fn transcription_models() -> impl Iterator<Item = &'static CatalogModel> {
-    ROOT.models.iter().filter(|m| m.role == "asr")
+    ROOT.models.iter().filter(|m| {
+        m.role == "asr" && (KNOWN_ARCHES.contains(&m.family.as_str()) || m.is_tinyasr())
+    })
 }
 
 /// Every language a transcription model in the catalog hears, as identities:
@@ -334,12 +351,8 @@ pub fn offers_language(identity: &str) -> bool {
 }
 
 /// Every transcription model Handy can download, normalised into descriptors.
-pub static CATALOG: Lazy<Vec<ModelDescriptor>> = Lazy::new(|| {
-    transcription_models()
-        .filter(|m| m.is_offered())
-        .map(ModelDescriptor::from)
-        .collect()
-});
+pub static CATALOG: Lazy<Vec<ModelDescriptor>> =
+    Lazy::new(|| transcription_models().map(ModelDescriptor::from).collect());
 
 /// The spoken-language detector the catalog names (`languageDetector`): the
 /// file Handy fetches, at the package's default quant, and the labels it can
@@ -381,14 +394,14 @@ pub struct MirrorFile {
     pub size_bytes: u64,
 }
 
-/// Ordered mirror URLs for an offered catalog model's file — any listed quant,
+/// Ordered mirror URLs for a mirrored catalog model's file — any listed quant,
 /// not just the default — or empty when the model isn't offered from the
-/// catalog. `model_id` is the registry id (`"{repo_id}/{filename}"`). (The
+/// catalog, or has no mirror (TinyASR). `model_id` is the registry id (`"{repo_id}/{filename}"`). (The
 /// mirror only hosts default quants; a miss there just 404s and the caller
 /// reports it, so listing every quant here costs nothing.)
 pub fn mirror_fallbacks(model_id: &str) -> Vec<MirrorFile> {
     let Some((m, file)) = transcription_models()
-        .filter(|m| m.is_offered())
+        .filter(|m| m.is_mirrored())
         .find_map(|m| {
             m.files
                 .values()
@@ -485,7 +498,6 @@ pub fn rank_of(model_id: &str) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::managers::model_capabilities::KNOWN_ARCHES;
 
     #[test]
     fn catalog_parses_and_offers_models() {
@@ -526,17 +538,32 @@ mod tests {
     }
 
     #[test]
-    fn all_flat_asr_models_are_offered_at_the_package_default() {
-        for m in transcription_models()
-            .filter(|m| m.default_file().is_some_and(|f| !f.filename.contains('/')))
-        {
-            let id = format!("{}/{}", m.repository, m.default_file().unwrap().filename);
-            let desc = CATALOG
-                .iter()
-                .find(|d| d.id == id)
-                .expect("ASR model is offered");
-            assert_eq!(desc.default_quant.as_deref(), Some(m.quant.as_str()));
-            assert_eq!(m.quant, "Q8_0");
+    fn offers_only_cohere_and_tinyasr() {
+        let mut ids: Vec<&str> = transcription_models().map(|m| m.id.as_str()).collect();
+        ids.sort_unstable();
+        assert_eq!(
+            ids,
+            [
+                "cohere-transcribe-03-2026",
+                "cohere-transcribe-2.0",
+                "cohere-transcribe-2.0-nano",
+                "cohere-transcribe-arabic-07-2026",
+                "tinyasr-ko",
+            ]
+        );
+        assert_eq!(CATALOG.len(), ids.len());
+    }
+
+    #[test]
+    fn tinyasr_files_go_to_the_tinyasr_engine() {
+        for d in CATALOG.iter() {
+            let path = std::path::Path::new(&d.default_file().unwrap().filename);
+            assert_eq!(
+                tinyasr::is_model_file(path),
+                d.caps.architecture.as_deref() == Some(tinyasr::FAMILY),
+                "{}",
+                d.id
+            );
         }
     }
 
@@ -558,10 +585,10 @@ mod tests {
     #[test]
     fn handy_ranking_names_offered_models() {
         for (id, _, _) in HANDY_RANKING {
-            let model = transcription_models()
-                .find(|m| m.id == *id)
-                .unwrap_or_else(|| panic!("ranked model {id} is not in the catalog"));
-            assert!(model.is_offered(), "ranked model {id} is not offered");
+            assert!(
+                transcription_models().any(|m| m.id == *id),
+                "ranked model {id} is not offered"
+            );
         }
         assert_eq!(
             CATALOG.iter().filter(|d| d.recommended).count(),
@@ -570,10 +597,14 @@ mod tests {
     }
 
     #[test]
-    fn every_offered_model_has_mirror_fallbacks_with_hashes() {
+    fn every_cohere_model_has_mirror_fallbacks_with_hashes() {
         // The mirror fallback is the safety net for HF outages and blocked
-        // networks; an offered entry without one silently loses that net.
-        for d in CATALOG.iter() {
+        // networks; an entry without one silently loses that net. TinyASR's
+        // files are only on Hugging Face.
+        for d in CATALOG
+            .iter()
+            .filter(|d| d.caps.architecture.as_deref() != Some(tinyasr::FAMILY))
+        {
             let mirrors = mirror_fallbacks(&d.id);
             assert!(!mirrors.is_empty(), "{}: no mirror fallbacks", d.id);
             for m in &mirrors {
@@ -620,29 +651,11 @@ mod tests {
     }
 
     #[test]
-    fn catalog_architectures_are_known_to_capability_probe() {
-        let missing: BTreeSet<&str> = CATALOG
-            .iter()
-            .filter_map(|d| d.caps.architecture.as_deref())
-            .filter(|arch| !KNOWN_ARCHES.contains(arch))
-            .collect();
-
-        assert!(
-            missing.is_empty(),
-            "catalog architecture(s) missing from KNOWN_ARCHES: {:?}",
-            missing
-        );
-    }
-
-    #[test]
     fn generated_descriptions_read_naturally() {
-        let gigaam = transcription_models()
-            .find(|m| m.id == "gigaam-v3-ctc")
-            .unwrap();
-        assert!(generated_description(gigaam).starts_with("Russian speech-to-text"));
-        let whisper = transcription_models()
-            .find(|m| m.id == "whisper-tiny")
-            .unwrap();
-        assert!(generated_description(whisper).contains("-language speech-to-text with"));
+        let entry = |id: &str| ROOT.models.iter().find(|m| m.id == id).unwrap();
+        assert!(generated_description(entry("gigaam-v3-ctc")).starts_with("Russian speech-to-text"));
+        assert!(
+            generated_description(entry("whisper-tiny")).contains("-language speech-to-text with")
+        );
     }
 }

@@ -305,10 +305,12 @@ export const ModelTable: React.FC<ModelTableProps> = ({
                 className="h-full min-w-0 flex-1 bg-transparent text-body text-text outline-none placeholder:text-ink-3 [&::-webkit-search-cancel-button]:appearance-none"
               />
             </label>
-            <span
-              aria-hidden="true"
-              className="me-[2px] h-[16px] w-px shrink-0 bg-line"
-            />
+            {CAPABILITY_KEYS.length > 0 && (
+              <span
+                aria-hidden="true"
+                className="me-[2px] h-[16px] w-px shrink-0 bg-line"
+              />
+            )}
             {CAPABILITY_KEYS.map(filter)}
           </div>
         </div>

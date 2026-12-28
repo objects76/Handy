@@ -34,28 +34,6 @@
       "download": "Unduh model ({{size}})",
       "continue": "Lanjutkan"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "Cepat dan cukup akurat."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "Akurasi baik, kecepatan sedang"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "Seimbang antara akurasi dan kecepatan."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "Akurasi baik, tetapi lambat."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "Dioptimalkan untuk Mandarin Taiwan. Mendukung alih kode."
-      }
-    },
     "errors": {
       "selectModel": "Gagal memilih model"
     },
@@ -275,7 +253,7 @@
     "accuracy": "Akurasi",
     "search": "Cari model",
     "allLabel": "Model ucapan",
-    "noMatch": "Tidak ada yang cocok dengan “{{query}}”. Coba bahasa, atau keluarga seperti Whisper atau Parakeet",
+    "noMatch": "Tidak ada yang cocok dengan “{{query}}”. Coba bahasa, atau keluarga seperti Cohere atau TinyASR",
     "noFilterMatch": "Tidak ada model yang cocok dengan filter ini",
     "speedUntested": "Kecepatan belum diukur",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "Bahasa tidak ada",
     "allLanguages": "Semua",
     "downloadingLine": "Mengunduh {{percent}}% dari {{total}}",
-    "customLine": "Ditambahkan dari folder model Anda. Tidak dinilai.",
-    "legacyLine": "Unduhan lama. Tidak dinilai."
+    "customLine": "Ditambahkan dari folder model Anda. Tidak dinilai."
   },
   "languagePicker": {
     "search": "Cari bahasa",

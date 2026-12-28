@@ -34,28 +34,6 @@
       "download": "Modellen downloaden ({{size}})",
       "continue": "Doorgaan"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "Snel en redelijk nauwkeurig."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "Goede nauwkeurigheid, gemiddelde snelheid."
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "Balans tussen nauwkeurigheid en snelheid."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "Hoge nauwkeurigheid, maar traag."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "Geoptimaliseerd voor Taiwanees-Mandarijn. Ondersteunt codewisseling."
-      }
-    },
     "errors": {
       "selectModel": "Model selecteren mislukt"
     },
@@ -275,7 +253,7 @@
     "accuracy": "Nauwkeurigheid",
     "search": "Modellen zoeken",
     "allLabel": "Spraakmodellen",
-    "noMatch": "Niets gevonden voor „{{query}}”. Probeer een taal of een familie zoals Whisper of Parakeet",
+    "noMatch": "Niets gevonden voor „{{query}}”. Probeer een taal of een familie zoals Cohere of TinyASR",
     "noFilterMatch": "Geen modellen die bij deze filters passen",
     "speedUntested": "Snelheid nog niet gemeten",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "Een taal ontbreekt",
     "allLanguages": "Alle",
     "downloadingLine": "{{percent}}% van {{total}} gedownload",
-    "customLine": "Toegevoegd vanuit je modellenmap. Niet beoordeeld.",
-    "legacyLine": "Een oudere download. Niet beoordeeld."
+    "customLine": "Toegevoegd vanuit je modellenmap. Niet beoordeeld."
   },
   "languagePicker": {
     "search": "Talen zoeken",

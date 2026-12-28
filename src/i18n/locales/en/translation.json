@@ -34,28 +34,6 @@
       "download": "Download models ({{size}})",
       "continue": "Continue"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "Fast and fairly accurate."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "Good accuracy, medium speed"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "Balanced accuracy and speed."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "Good accuracy, but slow."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "Optimized for Taiwanese Mandarin. Code-switching support."
-      }
-    },
     "errors": {
       "selectModel": "Failed to select model"
     },
@@ -275,7 +253,7 @@
     "accuracy": "Accuracy",
     "search": "Search models",
     "allLabel": "Speech models",
-    "noMatch": "Nothing matches “{{query}}”. Try a language, or a family like Whisper or Parakeet",
+    "noMatch": "Nothing matches “{{query}}”. Try a language, or a family like Cohere or TinyASR",
     "noFilterMatch": "No models match these filters",
     "speedUntested": "Speed not measured yet",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "Missing a language",
     "allLanguages": "All",
     "downloadingLine": "Downloading {{percent}}% of {{total}}",
-    "customLine": "Added from your models folder. Not graded.",
-    "legacyLine": "An older download. Not graded."
+    "customLine": "Added from your models folder. Not graded."
   },
   "languagePicker": {
     "search": "Search languages",

@@ -34,28 +34,6 @@
       "download": "Modellek letöltése ({{size}})",
       "continue": "Tovább"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "Gyors és meglehetősen pontos."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "Jó pontosság, közepes sebesség"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "Kiegyensúlyozott pontosság és sebesség."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "Jó pontosság, de lassú."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "Tajvani mandarinra optimalizálva. Támogatja a nyelvek közti váltást."
-      }
-    },
     "errors": {
       "selectModel": "A modell kiválasztása sikertelen"
     },
@@ -275,7 +253,7 @@
     "accuracy": "Pontosság",
     "search": "Modellek keresése",
     "allLabel": "Beszédmodellek",
-    "noMatch": "Nincs találat erre: „{{query}}”. Próbálj nyelvet vagy modellcsaládot, például Whisper vagy Parakeet",
+    "noMatch": "Nincs találat erre: „{{query}}”. Próbálj nyelvet vagy modellcsaládot, például Cohere vagy TinyASR",
     "noFilterMatch": "Egy modell sem felel meg a szűrőknek",
     "speedUntested": "A sebességet még nem mértük",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "Hiányzik egy nyelv",
     "allLanguages": "Mind",
     "downloadingLine": "{{percent}}% letöltve ({{total}})",
-    "customLine": "A modellek mappájából hozzáadva. Nincs értékelve.",
-    "legacyLine": "Régebbi letöltés. Nincs értékelve."
+    "customLine": "A modellek mappájából hozzáadva. Nincs értékelve."
   },
   "languagePicker": {
     "search": "Nyelvek keresése",

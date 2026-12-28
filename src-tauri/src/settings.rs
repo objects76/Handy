@@ -1311,7 +1311,10 @@ fn apply_settings_migrations(
         .and_then(|v| v.as_str())
         == Some("traditional")
     {
-        let hong_kong = settings.spoken_languages.iter().any(|l| l == "yue")
+        // The selected language counts too: the backfill above leaves Cantonese
+        // out when no offered model hears it.
+        let hong_kong = settings.selected_language == "yue"
+            || settings.spoken_languages.iter().any(|l| l == "yue")
             || os_languages().iter().find_map(|tag| {
                 match crate::chinese_script::chinese_script_for_locale(tag) {
                     Some(s @ (ChineseScript::TraditionalTw | ChineseScript::TraditionalHk)) => {
@@ -1958,13 +1961,14 @@ mod tests {
     }
 
     #[test]
-    fn spoken_languages_backfill_keeps_cantonese_on_hong_kong_forms() {
+    fn spoken_languages_backfill_keeps_cantonese_hong_kong_forms() {
         let settings = backfilled(serde_json::json!({
             "selected_language": "yue",
             "chinese_script": "traditional"
         }));
 
-        assert_eq!(settings.spoken_languages, vec!["yue", "en"]);
+        // No offered model hears Cantonese, so only its script carries over.
+        assert_eq!(settings.spoken_languages, vec!["en"]);
         assert_eq!(settings.chinese_script, ChineseScript::TraditionalHk);
     }
 

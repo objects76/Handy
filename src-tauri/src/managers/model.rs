@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 mod download;
 
@@ -26,12 +26,6 @@ use download::{
 /// for downloading and on-disk resolution.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub enum ModelSource {
-    /// Direct HTTP download from a URL (current blob.handy.computer hosting).
-    Url {
-        url: String,
-        /// Expected SHA-256 for integrity verification; `None` skips it.
-        sha256: Option<String>,
-    },
     /// A file inside a Hugging Face Hub repo, fetched via hf-hub into the shared
     /// HF cache (so other tools reuse it). The file within the repo is
     /// [`ModelInfo::filename`].
@@ -141,8 +135,8 @@ pub struct DiskStatus {
 /// The spec of a bundled catalog model: everything in `catalog.json` normalised
 /// into one shape, rendered into the frontend-facing [`ModelInfo`] via
 /// [`ModelDescriptor::to_model_info`] by combining it with a [`DiskStatus`].
-/// (The catalog is the only producer that routes through this; the legacy table
-/// and on-disk scans build `ModelInfo` directly.)
+/// (The catalog is the only producer that routes through this; the on-disk
+/// scans build `ModelInfo` directly.)
 #[derive(Debug, Clone)]
 pub struct ModelDescriptor {
     pub id: String,
@@ -499,8 +493,7 @@ fn probed_display_name(probe: &CapabilityProbe) -> Option<String> {
 }
 
 /// Capability fields for a locally-discovered on-disk model, derived from its
-/// GGUF header probe. Anything without readable GGUF metadata — a legacy `.bin`
-/// file, or a header that simply omits a key — collapses to "no advertised
+/// GGUF header probe. A header that simply omits a key collapses to "no advertised
 /// capability"; transcribe-cpp still reconciles the real values at load time.
 /// Shared by both local discovery paths (custom models dir + HF cache) so they
 /// surface capabilities identically.
@@ -775,85 +768,13 @@ struct RetiredOnnxModel {
     replacement_repo: &'static str,
 }
 
-const RETIRED_ONNX_MODELS: &[RetiredOnnxModel] = &[
-    RetiredOnnxModel {
-        id: "parakeet-tdt-0.6b-v2",
-        name: "Parakeet V2",
-        disk_names: &["parakeet-tdt-0.6b-v2-int8"],
-        size_mb: 451,
-        replacement_repo: "handy-computer/parakeet-tdt-0.6b-v2-gguf",
-    },
-    RetiredOnnxModel {
-        id: "parakeet-tdt-0.6b-v3",
-        name: "Parakeet V3",
-        disk_names: &["parakeet-tdt-0.6b-v3-int8"],
-        size_mb: 456,
-        replacement_repo: "handy-computer/parakeet-tdt-0.6b-v3-gguf",
-    },
-    RetiredOnnxModel {
-        id: "moonshine-base",
-        name: "Moonshine Base",
-        disk_names: &["moonshine-base"],
-        size_mb: 55,
-        replacement_repo: "handy-computer/moonshine-base-gguf",
-    },
-    RetiredOnnxModel {
-        id: "moonshine-tiny-streaming-en",
-        name: "Moonshine V2 Tiny",
-        disk_names: &["moonshine-tiny-streaming-en"],
-        size_mb: 31,
-        replacement_repo: "handy-computer/moonshine-streaming-tiny-gguf",
-    },
-    RetiredOnnxModel {
-        id: "moonshine-small-streaming-en",
-        name: "Moonshine V2 Small",
-        disk_names: &["moonshine-small-streaming-en"],
-        size_mb: 99,
-        replacement_repo: "handy-computer/moonshine-streaming-small-gguf",
-    },
-    RetiredOnnxModel {
-        id: "moonshine-medium-streaming-en",
-        name: "Moonshine V2 Medium",
-        disk_names: &["moonshine-medium-streaming-en"],
-        size_mb: 192,
-        replacement_repo: "handy-computer/moonshine-streaming-medium-gguf",
-    },
-    RetiredOnnxModel {
-        id: "sense-voice-int8",
-        name: "SenseVoice",
-        disk_names: &["sense-voice-int8"],
-        size_mb: 152,
-        replacement_repo: "handy-computer/SenseVoiceSmall-gguf",
-    },
-    RetiredOnnxModel {
-        id: "gigaam-v3-e2e-ctc",
-        name: "GigaAM v3",
-        disk_names: &["giga-am-v3-int8", "giga-am-v3.int8.onnx"],
-        size_mb: 151,
-        replacement_repo: "handy-computer/gigaam-v3-e2e-ctc-gguf",
-    },
-    RetiredOnnxModel {
-        id: "canary-180m-flash",
-        name: "Canary 180M Flash",
-        disk_names: &["canary-180m-flash"],
-        size_mb: 146,
-        replacement_repo: "handy-computer/canary-180m-flash-gguf",
-    },
-    RetiredOnnxModel {
-        id: "canary-1b-v2",
-        name: "Canary 1B v2",
-        disk_names: &["canary-1b-v2"],
-        size_mb: 691,
-        replacement_repo: "handy-computer/canary-1b-v2-gguf",
-    },
-    RetiredOnnxModel {
-        id: "cohere-int8",
-        name: "Cohere",
-        disk_names: &["cohere-int8"],
-        size_mb: 1708,
-        replacement_repo: "handy-computer/cohere-transcribe-03-2026-gguf",
-    },
-];
+const RETIRED_ONNX_MODELS: &[RetiredOnnxModel] = &[RetiredOnnxModel {
+    id: "cohere-int8",
+    name: "Cohere",
+    disk_names: &["cohere-int8"],
+    size_mb: 1708,
+    replacement_repo: "handy-computer/cohere-transcribe-03-2026-gguf",
+}];
 
 /// A retired ONNX model found on disk.
 #[derive(Serialize, Clone, Debug, Type)]
@@ -890,180 +811,13 @@ impl ModelManager {
 
         let mut available_models = HashMap::new();
 
-        // Whisper supported languages (99 languages from tokenizer)
-        let whisper_languages: Vec<String> = vec![
-            "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca", "nl", "ar",
-            "sv", "it", "id", "hi", "fi", "vi", "he", "uk", "el", "ms", "cs", "ro", "da", "hu",
-            "ta", "no", "th", "ur", "hr", "bg", "lt", "la", "mi", "ml", "cy", "sk", "te", "fa",
-            "lv", "bn", "sr", "az", "sl", "kn", "et", "mk", "br", "eu", "is", "hy", "ne", "mn",
-            "bs", "kk", "sq", "sw", "gl", "mr", "pa", "si", "km", "sn", "yo", "so", "af", "oc",
-            "ka", "be", "tg", "sd", "gu", "am", "yi", "lo", "uz", "fo", "ht", "ps", "tk", "nn",
-            "mt", "sa", "lb", "my", "bo", "tl", "mg", "as", "tt", "haw", "ln", "ha", "ba", "jw",
-            "su", "yue",
-        ]
-        .into_iter()
-        .map(String::from)
-        .collect();
-
-        available_models.insert(
-            "small".to_string(),
-            ModelInfo {
-                id: "small".to_string(),
-                name: "Whisper Small".to_string(),
-                description: "Fast and fairly accurate.".to_string(),
-                filename: "ggml-small.bin".to_string(),
-                source: ModelSource::Url {
-                    url: "https://blob.handy.computer/ggml-small.bin".to_string(),
-                    sha256: Some(
-                        "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"
-                            .to_string(),
-                    ),
-                },
-                size_mb: 465,
-                is_downloaded: false,
-                is_downloading: false,
-                partial_size: 0,
-                accuracy_score: 0.60,
-                speed_score: 0.85,
-                supports_translation: true,
-                is_recommended: false,
-                supported_languages: whisper_languages.clone(),
-                supports_language_selection: true,
-                is_custom: false,
-                supports_streaming: false,
-                supports_language_detection: true,
-            },
-        );
-
-        // Add downloadable models
-        available_models.insert(
-            "medium".to_string(),
-            ModelInfo {
-                id: "medium".to_string(),
-                name: "Whisper Medium".to_string(),
-                description: "Good accuracy, medium speed".to_string(),
-                filename: "whisper-medium-q4_1.bin".to_string(),
-                source: ModelSource::Url {
-                    url: "https://blob.handy.computer/whisper-medium-q4_1.bin".to_string(),
-                    sha256: Some(
-                        "79283fc1f9fe12ca3248543fbd54b73292164d8df5a16e095e2bceeaaabddf57"
-                            .to_string(),
-                    ),
-                },
-                size_mb: 469,
-                is_downloaded: false,
-                is_downloading: false,
-                partial_size: 0,
-                accuracy_score: 0.75,
-                speed_score: 0.60,
-                supports_translation: true,
-                is_recommended: false,
-                supported_languages: whisper_languages.clone(),
-                supports_language_selection: true,
-                is_custom: false,
-                supports_streaming: false,
-                supports_language_detection: true,
-            },
-        );
-
-        available_models.insert(
-            "turbo".to_string(),
-            ModelInfo {
-                id: "turbo".to_string(),
-                name: "Whisper Turbo".to_string(),
-                description: "Balanced accuracy and speed.".to_string(),
-                filename: "ggml-large-v3-turbo.bin".to_string(),
-                source: ModelSource::Url {
-                    url: "https://blob.handy.computer/ggml-large-v3-turbo.bin".to_string(),
-                    sha256: Some(
-                        "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69"
-                            .to_string(),
-                    ),
-                },
-                size_mb: 1549,
-                is_downloaded: false,
-                is_downloading: false,
-                partial_size: 0,
-                accuracy_score: 0.80,
-                speed_score: 0.40,
-                supports_translation: false, // Turbo doesn't support translation
-                is_recommended: false,
-                supported_languages: whisper_languages.clone(),
-                supports_language_selection: true,
-                is_custom: false,
-                supports_streaming: false,
-                supports_language_detection: true,
-            },
-        );
-
-        available_models.insert(
-            "large".to_string(),
-            ModelInfo {
-                id: "large".to_string(),
-                name: "Whisper Large".to_string(),
-                description: "Good accuracy, but slow.".to_string(),
-                filename: "ggml-large-v3-q5_0.bin".to_string(),
-                source: ModelSource::Url {
-                    url: "https://blob.handy.computer/ggml-large-v3-q5_0.bin".to_string(),
-                    sha256: Some(
-                        "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1"
-                            .to_string(),
-                    ),
-                },
-                size_mb: 1031,
-                is_downloaded: false,
-                is_downloading: false,
-                partial_size: 0,
-                accuracy_score: 0.85,
-                speed_score: 0.30,
-                supports_translation: true,
-                is_recommended: false,
-                supported_languages: whisper_languages.clone(),
-                supports_language_selection: true,
-                is_custom: false,
-                supports_streaming: false,
-                supports_language_detection: true,
-            },
-        );
-
-        available_models.insert(
-            "breeze-asr".to_string(),
-            ModelInfo {
-                id: "breeze-asr".to_string(),
-                name: "Breeze ASR".to_string(),
-                description: "Optimized for Taiwanese Mandarin. Code-switching support."
-                    .to_string(),
-                filename: "breeze-asr-q5_k.bin".to_string(),
-                source: ModelSource::Url {
-                    url: "https://blob.handy.computer/breeze-asr-q5_k.bin".to_string(),
-                    sha256: Some(
-                        "8efbf0ce8a3f50fe332b7617da787fb81354b358c288b008d3bdef8359df64c6"
-                            .to_string(),
-                    ),
-                },
-                size_mb: 1030,
-                is_downloaded: false,
-                is_downloading: false,
-                partial_size: 0,
-                accuracy_score: 0.85,
-                speed_score: 0.35,
-                supports_translation: false,
-                is_recommended: false,
-                supported_languages: whisper_languages,
-                supports_language_selection: true,
-                is_custom: false,
-                supports_streaming: false,
-                supports_language_detection: true,
-            },
-        );
-
         // Seed the bundled offline catalog before the on-disk scans, so a model
         // already in the HF cache dedups onto its richer catalog entry (the scans
         // only insert ids not already present) instead of showing as a bare cache
         // find. Additive — see `seed_catalog_models`.
         Self::seed_catalog_models(&mut available_models);
 
-        // Auto-discover custom transcribe-cpp models (.bin / .gguf) in the models directory
+        // Auto-discover custom Cohere models (.gguf) in the models directory
         if let Err(e) = Self::discover_custom_transcribe_models(&models_dir, &mut available_models)
         {
             warn!("Failed to discover custom models: {}", e);
@@ -1080,9 +834,6 @@ impl ModelManager {
             is_rescanning: Arc::new(AtomicBool::new(false)),
             detector_download: tokio::sync::Mutex::new(()),
         };
-
-        // Migrate any bundled models to user directory
-        manager.migrate_bundled_models()?;
 
         // Check which models are already downloaded
         manager.update_download_status()?;
@@ -1116,11 +867,8 @@ impl ModelManager {
     /// Seed every bundled catalog default into the registry (additive).
     /// Alternate quants are discovered from disk instead.
     ///
-    /// Catalog (`.gguf`, `HuggingFace`) and legacy (`.bin`/ONNX, `Url`) entries
-    /// stay SEPARATE — different files, ids, and runtimes. Nothing is merged or
-    /// removed; the UI just hides not-on-disk `Url` entries to deprecate legacy
-    /// downloads, while already-downloaded ones stay runnable. Runs before the
-    /// on-disk scans so a cached model dedups onto its catalog entry.
+    /// Runs before the on-disk scans so a cached model dedups onto its catalog
+    /// entry.
     fn seed_catalog_models(available_models: &mut HashMap<String, ModelInfo>) {
         use std::collections::hash_map::Entry;
         let mut added = 0usize;
@@ -1237,33 +985,6 @@ impl ModelManager {
                 model.supported_languages = supported_languages;
             }
         }
-    }
-
-    fn migrate_bundled_models(&self) -> Result<()> {
-        // Check for bundled models and copy them to user directory
-        let bundled_models = ["ggml-small.bin"]; // Add other bundled models here if any
-
-        for filename in &bundled_models {
-            let bundled_path = self.app_handle.path().resolve(
-                format!("resources/models/{}", filename),
-                tauri::path::BaseDirectory::Resource,
-            );
-
-            if let Ok(bundled_path) = bundled_path {
-                if bundled_path.exists() {
-                    let user_path = self.models_dir.join(filename);
-
-                    // Only copy if user doesn't already have the model
-                    if !user_path.exists() {
-                        info!("Migrating bundled model {} to user directory", filename);
-                        fs::copy(&bundled_path, &user_path)?;
-                        info!("Successfully migrated {}", filename);
-                    }
-                }
-            }
-        }
-
-        Ok(())
     }
 
     fn is_retired_on_disk(&self, model: &RetiredOnnxModel) -> bool {
@@ -1506,9 +1227,9 @@ impl ModelManager {
         Ok(())
     }
 
-    /// Discover custom Whisper-family models in the models directory: legacy
-    /// GGML `.bin` files and `.gguf` files (both load through transcribe-cpp).
-    /// Skips files that match predefined model filenames.
+    /// Discover custom Cohere `.gguf` models in the models directory. Skips
+    /// files that match predefined model filenames, and models of any other
+    /// architecture, which this build doesn't offer.
     fn discover_custom_transcribe_models(
         models_dir: &Path,
         available_models: &mut HashMap<String, ModelInfo>,
@@ -1523,7 +1244,7 @@ impl ModelManager {
             .map(|m| m.filename.clone())
             .collect();
 
-        // Scan models directory for .bin / .gguf files
+        // Scan models directory for .gguf files
         for entry in fs::read_dir(models_dir)? {
             let entry = match entry {
                 Ok(e) => e,
@@ -1535,7 +1256,7 @@ impl ModelManager {
 
             let path = entry.path();
 
-            // Skip directories; the .bin / .gguf extension filter is below.
+            // Skip directories; the .gguf extension filter is below.
             if !path.is_file() {
                 continue;
             }
@@ -1550,16 +1271,10 @@ impl ModelManager {
                 continue;
             }
 
-            // Only process Whisper-family model files: legacy GGML `.bin` or
-            // GGUF `.gguf` (both load through transcribe-cpp). Anything else —
-            // including `.partial` downloads like "model.bin.partial" — is
-            // skipped, since it ends in neither extension. The model ID is the
-            // filename with its extension removed.
-            let (model_id, is_gguf) = if let Some(stem) = filename.strip_suffix(".bin") {
-                (stem.to_string(), false)
-            } else if let Some(stem) = filename.strip_suffix(".gguf") {
-                (stem.to_string(), true)
-            } else {
+            // Only process `.gguf` files. Anything else — including `.partial`
+            // downloads like "model.gguf.partial" — is skipped. The model ID is
+            // the filename with its extension removed.
+            let Some(model_id) = filename.strip_suffix(".gguf").map(str::to_string) else {
                 continue;
             };
 
@@ -1623,15 +1338,14 @@ impl ModelManager {
                 }
             };
 
-            // Probe GGUF headers for advertised capabilities so a dropped-in
-            // model surfaces streaming / translation / languages just like a
-            // Handy-downloaded one. Legacy `.bin` files have no GGUF header, so
-            // they stay "unknown" until transcribe-cpp reconciles them at load.
-            let probe = if is_gguf {
-                GgufHeaderProber.probe_file(&path)
-            } else {
-                CapabilityProbe::default()
-            };
+            // Probe the GGUF header for the architecture and the advertised
+            // capabilities, so a dropped-in model surfaces its languages just
+            // like a Handy-downloaded one.
+            let probe = GgufHeaderProber.probe_file(&path);
+            if probe.verdict != Compatibility::Compatible {
+                debug!("Skipping {}: not a Cohere model", filename);
+                continue;
+            }
             let caps = local_caps(&probe);
             let display_name = probed_display_name(&probe).unwrap_or(fallback_display_name);
 
@@ -1670,9 +1384,9 @@ impl ModelManager {
 
     /// Discover transcribe-cpp-compatible GGUF models already present in the
     /// shared Hugging Face cache, so models downloaded by Handy (or any other
-    /// tool) appear in "Your Models" without re-downloading. Only architectures
-    /// transcribe-cpp recognises are surfaced; arbitrary (e.g. LLM) GGUFs that
-    /// share the cache are ignored.
+    /// tool) appear in "Your Models" without re-downloading. Only the
+    /// architectures Handy offers (`KNOWN_ARCHES`) are surfaced; other GGUFs
+    /// that share the cache are ignored.
     fn discover_hf_cache_models(available_models: &mut HashMap<String, ModelInfo>) {
         for cache in hf_caches() {
             Self::discover_hf_cache_models_in(cache.path(), available_models);
@@ -1764,7 +1478,7 @@ impl ModelManager {
 
                     let path = snapshot.join(&fname);
                     let probe = prober.probe_file(&path);
-                    // Only surface models transcribe-cpp recognises.
+                    // Only surface the architectures Handy offers.
                     if probe.verdict != Compatibility::Compatible {
                         continue;
                     }
@@ -2270,102 +1984,13 @@ impl ModelManager {
         let model_info =
             model_info.ok_or_else(|| anyhow::anyhow!("Model not found: {}", model_id))?;
 
-        let (url, expected_sha256) = match &model_info.source {
-            ModelSource::Url { url, sha256 } => (url.clone(), sha256.clone()),
+        match &model_info.source {
             ModelSource::HuggingFace { repo_id, revision } => {
-                return self
-                    .download_hf_model(&model_info, repo_id.clone(), revision.clone())
-                    .await;
+                self.download_hf_model(&model_info, repo_id.clone(), revision.clone())
+                    .await
             }
-            ModelSource::Local => {
-                return Err(anyhow::anyhow!("No download source for model"));
-            }
-        };
-        let model_path = self.models_dir.join(&model_info.filename);
-        let partial_path = self
-            .models_dir
-            .join(format!("{}.partial", &model_info.filename));
-
-        // Don't download if complete version already exists
-        if model_path.exists() {
-            // Clean up any partial file that might exist
-            if partial_path.exists() {
-                let _ = fs::remove_file(&partial_path);
-            }
-            self.update_download_status()?;
-            return Ok(());
+            ModelSource::Local => Err(anyhow::anyhow!("No download source for model")),
         }
-
-        // Mark as downloading
-        {
-            let mut models = self.available_models.lock().unwrap();
-            if let Some(model) = models.get_mut(model_id) {
-                model.is_downloading = true;
-            }
-        }
-
-        // Create cancellation token for this download
-        let cancel_token = CancellationToken::new();
-        {
-            let mut flags = self.cancel_flags.lock().unwrap();
-            flags.insert(model_id.to_string(), cancel_token.clone());
-        }
-
-        // Guard ensures is_downloading and cancel_flags are cleaned up on every
-        // error path. Disarmed only on success (which sets is_downloaded = true).
-        let mut cleanup = DownloadCleanup {
-            available_models: &self.available_models,
-            cancel_flags: &self.cancel_flags,
-            model_id: model_id.to_string(),
-            disarmed: false,
-        };
-
-        // URL sources carry no authoritative size, so the helper falls back to
-        // the server's content-length for progress and completeness checks.
-        match self
-            .download_http_resumable(
-                &ProgressTarget::own(model_id),
-                &url,
-                &partial_path,
-                None,
-                expected_sha256.as_deref(),
-                &cancel_token,
-            )
-            .await?
-        {
-            HttpDownloadOutcome::Cancelled => {
-                info!("Download cancelled for: {}", model_id);
-                // Keep partial file for resume functionality.
-                // Guard handles is_downloading + cancel_flags cleanup on drop.
-                return Ok(());
-            }
-            HttpDownloadOutcome::Completed => {}
-        }
-
-        fs::rename(&partial_path, &model_path)?;
-
-        // Disarm the guard — success path does its own cleanup because it
-        // additionally sets is_downloaded = true.
-        cleanup.disarmed = true;
-        {
-            let mut models = self.available_models.lock().unwrap();
-            if let Some(model) = models.get_mut(model_id) {
-                model.is_downloading = false;
-                model.is_downloaded = true;
-                model.partial_size = 0;
-            }
-        }
-        self.cancel_flags.lock().unwrap().remove(model_id);
-
-        // Emit completion event
-        let _ = self.app_handle.emit("model-download-complete", model_id);
-
-        info!(
-            "Successfully downloaded model {} to {:?}",
-            model_id, model_path
-        );
-
-        Ok(())
     }
 
     pub fn delete_model(&self, model_id: &str) -> Result<()> {
@@ -2635,8 +2260,6 @@ mod tests {
         let p = model.progress(350, 700, Some(1.0));
         assert_eq!((p.downloaded, p.total), (395, 745));
     }
-    use std::fs::File;
-    use std::io::Write;
     use tempfile::TempDir;
 
     fn add_cached_model(cache: &Path, repo_id: &str, revision: &str, filename: &str) -> PathBuf {
@@ -2793,7 +2416,7 @@ mod tests {
 
     #[test]
     fn test_old_q5_is_discovered_and_survives_deleting_all_q8_copies() {
-        let desc = catalog_model("handy-computer/whisper-large-v3-gguf/");
+        let desc = catalog_model("handy-computer/cohere-transcribe-2.0-nano-gguf/");
         let (repo, revision) = hf_source(desc);
         let q5 = desc.files.iter().find(|f| f.quant == "Q5_K_M").unwrap();
         let q8 = desc.default_file().unwrap();
@@ -2877,7 +2500,7 @@ mod tests {
         // fail the delete, not report success while the model stays on disk.
         use std::os::unix::fs::PermissionsExt;
 
-        let desc = catalog_model("handy-computer/canary-180m-flash-gguf/");
+        let desc = catalog_model("handy-computer/cohere-transcribe-2.0-gguf/");
         let (repo_id, revision) = hf_source(desc);
         let filename = &desc.default_file().unwrap().filename;
         let caches_in = |cache: &TempDir| vec![Cache::new(cache.path().to_path_buf())];
@@ -3032,95 +2655,35 @@ mod tests {
         let temp_dir = TempDir::new().unwrap();
         let models_dir = temp_dir.path().to_path_buf();
 
-        // Create test .bin files
-        let mut custom_file = File::create(models_dir.join("my-custom-model.bin")).unwrap();
-        custom_file.write_all(b"fake model data").unwrap();
+        let gguf = |arch: &str| {
+            build_test_gguf_string_metadata(&[
+                ("general.architecture", arch),
+                ("general.name", "Friendly GGUF Name"),
+            ])
+        };
+        fs::write(models_dir.join("my-cohere.gguf"), gguf("cohere_v2")).unwrap();
 
-        let mut another_file = File::create(models_dir.join("whisper_medical_v2.bin")).unwrap();
-        another_file.write_all(b"another fake model").unwrap();
+        // Files that should be ignored
+        fs::write(models_dir.join("my-whisper.gguf"), gguf("whisper")).unwrap(); // Not offered
+        fs::write(models_dir.join("ggml-small.bin"), b"whisper").unwrap(); // Not offered
+        fs::write(models_dir.join(".hidden.gguf"), gguf("cohere_v2")).unwrap(); // Hidden file
+        fs::write(models_dir.join("readme.txt"), b"").unwrap(); // Non-model file
+        fs::write(models_dir.join("download.gguf.partial"), b"").unwrap(); // Partial download
+        fs::create_dir(models_dir.join("some-directory.gguf")).unwrap(); // Directory
 
-        // Custom GGUF model (also supported by transcribe-cpp)
-        let mut gguf_file = File::create(models_dir.join("my-gguf-model.gguf")).unwrap();
-        gguf_file
-            .write_all(&build_test_gguf_string_metadata(&[(
-                "general.name",
-                "Friendly GGUF Name",
-            )]))
-            .unwrap();
-
-        // Create files that should be ignored
-        File::create(models_dir.join(".hidden-model.bin")).unwrap(); // Hidden file
-        File::create(models_dir.join("readme.txt")).unwrap(); // Non-model file
-        File::create(models_dir.join("ggml-small.bin")).unwrap(); // Predefined filename
-        File::create(models_dir.join("download.bin.partial")).unwrap(); // Partial download
-        fs::create_dir(models_dir.join("some-directory.bin")).unwrap(); // Directory
-
-        // Set up available_models with a predefined Whisper model
         let mut models = HashMap::new();
-        models.insert(
-            "small".to_string(),
-            ModelInfo {
-                id: "small".to_string(),
-                name: "Whisper Small".to_string(),
-                description: "Test".to_string(),
-                filename: "ggml-small.bin".to_string(),
-                source: ModelSource::Url {
-                    url: "https://example.com".to_string(),
-                    sha256: None,
-                },
-                size_mb: 100,
-                is_downloaded: false,
-                is_downloading: false,
-                partial_size: 0,
-                accuracy_score: 0.5,
-                speed_score: 0.5,
-                supports_translation: true,
-                is_recommended: false,
-                supported_languages: vec!["en".to_string()],
-                supports_language_selection: true,
-                is_custom: false,
-                supports_streaming: false,
-                // Legacy entry: preserve the historical "Auto offered" behavior.
-                // (Catalog GGUFs and on-disk probes derive this from metadata.)
-                supports_language_detection: true,
-            },
-        );
-
-        // Discover custom models
         ModelManager::discover_custom_transcribe_models(&models_dir, &mut models).unwrap();
 
-        // Should have discovered 2 custom models (my-custom-model and whisper_medical_v2)
-        assert!(models.contains_key("my-custom-model"));
-        assert!(models.contains_key("whisper_medical_v2"));
-
-        // Verify custom model properties
-        let custom = models.get("my-custom-model").unwrap();
-        assert_eq!(custom.name, "My Custom Model");
-        assert_eq!(custom.filename, "my-custom-model.bin");
+        assert_eq!(models.keys().collect::<Vec<_>>(), ["my-cohere"]);
+        let custom = &models["my-cohere"];
+        assert_eq!(custom.name, "Friendly GGUF Name");
+        assert_eq!(custom.filename, "my-cohere.gguf");
         assert!(matches!(custom.source, ModelSource::Local)); // Custom models have no remote source
         assert!(custom.is_downloaded);
         assert!(custom.is_custom);
         assert!(ModelManager::disappears_when_missing(custom));
         assert_eq!(custom.accuracy_score, 0.0);
         assert_eq!(custom.speed_score, 0.0);
-        assert!(custom.supported_languages.is_empty());
-
-        // Verify underscore handling
-        let medical = models.get("whisper_medical_v2").unwrap();
-        assert_eq!(medical.name, "Whisper Medical V2");
-
-        // Verify .gguf models are discovered too (extension stripped for the id)
-        assert!(models.contains_key("my-gguf-model"));
-        let gguf = models.get("my-gguf-model").unwrap();
-        assert_eq!(gguf.filename, "my-gguf-model.gguf");
-        assert_eq!(gguf.name, "Friendly GGUF Name");
-        assert!(gguf.is_custom);
-
-        // Should NOT have discovered hidden, non-model, predefined, partial, or directories
-        assert!(!models.contains_key(".hidden-model"));
-        assert!(!models.contains_key("readme"));
-        assert!(!models.contains_key("download.bin"));
-        assert!(!models.contains_key("some-directory"));
     }
 
     #[test]
@@ -3309,17 +2872,17 @@ mod tests {
         // HF repo ids are case-insensitive, so another tool can cache a catalog
         // repo under other casing. On a case-sensitive filesystem only that
         // casing finds the file again, so it must not take the catalog's.
-        let filename = "SenseVoiceSmall-Q8_0.gguf";
-        let folder_repo = "handy-computer/sensevoicesmall-gguf";
+        let filename = "cohere-transcribe-2.0-nano-Q8_0.gguf";
+        let folder_repo = "handy-computer/Cohere-Transcribe-2.0-Nano-gguf";
         assert!(crate::catalog::file_in_catalog(
             filename,
-            Some("handy-computer/SenseVoiceSmall-gguf")
+            Some("handy-computer/cohere-transcribe-2.0-nano-gguf")
         )
         .is_some());
 
         let cache = TempDir::new().unwrap();
         let path = add_cached_model(cache.path(), folder_repo, "main", filename);
-        write_synthetic_gguf(&path, "sensevoice", &["en", "zh"]);
+        write_synthetic_gguf(&path, "cohere_v2", &["en", "zh"]);
 
         let mut models = HashMap::new();
         ModelManager::discover_hf_cache_models_in(cache.path(), &mut models);
@@ -3340,21 +2903,18 @@ mod tests {
         let tmp = TempDir::new().unwrap();
         let root = tmp.path();
 
-        // ASR repo: a whisper gguf -> should be discovered.
-        let repo = root.join("models--handy-computer--whisper-test");
+        // Offered architecture: a cohere gguf -> should be discovered.
+        let repo = root.join("models--handy-computer--cohere-test");
         fs::create_dir_all(repo.join("snapshots").join("abc123")).unwrap();
         fs::create_dir_all(repo.join("refs")).unwrap();
         fs::write(repo.join("refs").join("main"), "abc123").unwrap();
         write_synthetic_gguf(
-            &repo
-                .join("snapshots")
-                .join("abc123")
-                .join("whisper-q8.gguf"),
-            "whisper",
+            &repo.join("snapshots").join("abc123").join("cohere-q8.gguf"),
+            "cohere_asr",
             &["en", "de"],
         );
 
-        // Non-ASR (llama) gguf -> must be ignored.
+        // Any other architecture -> must be ignored.
         let repo2 = root.join("models--someone--llama-7b");
         fs::create_dir_all(repo2.join("snapshots").join("def456")).unwrap();
         fs::create_dir_all(repo2.join("refs")).unwrap();
@@ -3368,12 +2928,12 @@ mod tests {
         let mut models = HashMap::new();
         ModelManager::discover_hf_cache_models_in(root, &mut models);
 
-        let id = "handy-computer/whisper-test/whisper-q8.gguf";
-        let m = models.get(id).expect("whisper gguf should be discovered");
+        let id = "handy-computer/cohere-test/cohere-q8.gguf";
+        let m = models.get(id).expect("cohere gguf should be discovered");
         assert!(m.is_downloaded);
         assert!(
             matches!(&m.source, ModelSource::HuggingFace { repo_id, revision }
-            if repo_id == "handy-computer/whisper-test" && revision == "abc123")
+            if repo_id == "handy-computer/cohere-test" && revision == "abc123")
         );
         assert_eq!(
             m.supported_languages,
@@ -3381,7 +2941,7 @@ mod tests {
         );
         assert!(
             !models.contains_key("someone/llama-7b/llama-q8.gguf"),
-            "non-ASR gguf must be ignored"
+            "other architectures must be ignored"
         );
     }
 }

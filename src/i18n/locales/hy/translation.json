@@ -34,28 +34,6 @@
       "download": "Ներբեռնել մոդելները ({{size}})",
       "continue": "Շարունակել"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "Արագ և բավականին ճշգրիտ։"
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "Լավ ճշգրտություն, միջին արագություն"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "Հավասարակշռված ճշգրտություն և արագություն։"
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "Լավ ճշգրտություն, բայց դանդաղ։"
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "Օպտիմալացված է թայվանական մանդարինի համար։ Աջակցում է խոսքում լեզուների փոխարկմանը։"
-      }
-    },
     "errors": {
       "selectModel": "Չհաջողվեց ընտրել մոդելը"
     },
@@ -275,7 +253,7 @@
     "accuracy": "Ճշգրտություն",
     "search": "Որոնել մոդելներ",
     "allLabel": "Խոսքի մոդելներ",
-    "noMatch": "«{{query}}»-ին ոչինչ չի համապատասխանում։ Փորձեք լեզու կամ մոդելների ընտանիք, օրինակ՝ Whisper կամ Parakeet",
+    "noMatch": "«{{query}}»-ին ոչինչ չի համապատասխանում։ Փորձեք լեզու կամ մոդելների ընտանիք, օրինակ՝ Cohere կամ TinyASR",
     "noFilterMatch": "Այս զտիչներին համապատասխանող մոդելներ չկան",
     "speedUntested": "Արագությունը դեռ չափված չէ",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "Լեզու է բացակայում",
     "allLanguages": "Բոլորը",
     "downloadingLine": "Ներբեռնվում է {{percent}}%՝ {{total}}-ից",
-    "customLine": "Ավելացված է ձեր մոդելների պանակից։ Գնահատված չէ։",
-    "legacyLine": "Ավելի հին ներբեռնում։ Գնահատված չէ։"
+    "customLine": "Ավելացված է ձեր մոդելների պանակից։ Գնահատված չէ։"
   },
   "languagePicker": {
     "search": "Որոնել լեզուներ",

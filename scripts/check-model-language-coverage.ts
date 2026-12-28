@@ -1,10 +1,10 @@
-import catalog from "../src-tauri/src/catalog/catalog.json";
+import { catalog } from "../src/lib/models/offered.ts";
 import { LANGUAGES, supportsLanguage } from "../src/lib/constants/languages.ts";
 
 interface CatalogModel {
   name: string;
   role: string;
-  languages?: string[];
+  languages?: readonly string[];
 }
 
 const failures: string[] = [];
@@ -24,7 +24,7 @@ for (const [a, b] of [
 
 // Only transcription models reach the language picker; the catalog also lists
 // the language-ID, VAD and diarization models transcribe.cpp publishes.
-const transcriptionModels = (catalog.models as CatalogModel[]).filter(
+const transcriptionModels: CatalogModel[] = catalog.models.filter(
   (model) => model.role === "asr",
 );
 

@@ -1,0 +1,47 @@
+{
+  "note": "Hand-written, in catalog.json's shape: transcribe.cpp doesn't publish TinyASR models. The error is the FLEURS test CER from https://dkaraush.github.io/tinyasr/benchmark.html. The speed is estimated for the package's benchmark machine: Cohere Transcribe 2 Nano's CPU result times 1.85, how much faster TinyASR ran than Nano on the same 4-core CPU. It has no GPU code, so both speeds are the CPU's.",
+  "models": [
+    {
+      "id": "tinyasr-ko",
+      "name": "TinyASR Korean",
+      "description": "Smallest and fastest for Korean, on any CPU. Other voices nearby can confuse it",
+      "repository": "TelegramMessenger/TinyASR",
+      "revision": "7a22af6ecb5b28aab96afb92be6b528b079a4d7d",
+      "previousRevisions": [],
+      "license": "gpl-3.0",
+      "family": "tinyasr",
+      "parameters": null,
+      "languages": ["ko"],
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "languageDetection": false,
+        "timestamps": false,
+        "diarize": false
+      },
+      "quant": "INT4",
+      "role": "asr",
+      "curated": true,
+      "files": {
+        "INT4": {
+          "filename": "models/ko.tzf.gz",
+          "size": 37771646,
+          "sha256": "90628502ceb88b0d06f7d47a0d01f2a2c5be7ff5df940050c8a58837396a24f0"
+        }
+      }
+    }
+  ],
+  "results": {
+    "tinyasr-ko": {
+      "accuracy": {
+        "ko": {
+          "error": 5.51
+        }
+      },
+      "performance": {
+        "accelerated": 35.0,
+        "cpu": 35.0
+      }
+    }
+  }
+}

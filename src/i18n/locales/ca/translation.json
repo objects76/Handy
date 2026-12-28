@@ -34,28 +34,6 @@
       "download": "Baixa els models ({{size}})",
       "continue": "Continua"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "Ràpid i força precís."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "Bona precisió i velocitat mitjana."
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "Equilibri entre precisió i velocitat."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "Bona precisió, però lent."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "Optimitzat per al xinès mandarí de Taiwan. Admet l'alternança de llengües."
-      }
-    },
     "errors": {
       "selectModel": "No s'ha pogut seleccionar el model"
     },
@@ -275,7 +253,7 @@
     "accuracy": "Precisió",
     "search": "Cerca models",
     "allLabel": "Models de veu",
-    "noMatch": "Cap resultat per a «{{query}}». Proveu una llengua o una família com Whisper o Parakeet",
+    "noMatch": "Cap resultat per a «{{query}}». Proveu una llengua o una família com Cohere o TinyASR",
     "noFilterMatch": "Cap model coincideix amb aquests filtres",
     "speedUntested": "Velocitat encara sense mesurar",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "Falta una llengua",
     "allLanguages": "Totes",
     "downloadingLine": "S'està baixant el {{percent}} % de {{total}}",
-    "customLine": "Afegit des de la carpeta de models. Sense puntuar.",
-    "legacyLine": "Una baixada antiga. Sense puntuar."
+    "customLine": "Afegit des de la carpeta de models. Sense puntuar."
   },
   "languagePicker": {
     "search": "Cerca llengües",

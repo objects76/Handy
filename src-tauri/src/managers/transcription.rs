@@ -4,6 +4,7 @@ use crate::audio_toolkit::{
     parse_custom_word, remove_filler_words, OutputLanguageEvidence,
 };
 use crate::chinese_script::{chinese_variety_for_text, convert_chinese_script};
+use crate::engine_supervisor::tinyasr;
 use crate::engine_supervisor::{
     CancelMark, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec, LoadedInfo,
     Unloading,
@@ -601,6 +602,8 @@ impl TranscriptionManager {
         // to a device handle, and rejects an index that isn't a
         // loadable device (a host without GPU access lists none).
         let (backend, device) = match device_index {
+            // TinyASR has no GPU code, so whatever was chosen is about other models.
+            _ if tinyasr::is_model_file(&model_path) => (Backend::Cpu, DeviceSelector::Auto),
             Some(index) => (Backend::Auto, DeviceSelector::Index(index)),
             None => {
                 let settings = get_settings(&self.app_handle);

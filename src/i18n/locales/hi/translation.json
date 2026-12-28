@@ -34,28 +34,6 @@
       "download": "मॉडल डाउनलोड करें ({{size}})",
       "continue": "जारी रखें"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "तेज़ और काफ़ी सटीक."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "अच्छी सटीकता, मध्यम स्पीड"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "सटीकता और स्पीड का संतुलन."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "अच्छी सटीकता, लेकिन धीमा."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "ताइवानी मैंडरिन के लिए ऑप्टिमाइज़ किया गया. कोड-स्विचिंग की सुविधा."
-      }
-    },
     "errors": {
       "selectModel": "मॉडल चुना नहीं जा सका"
     },
@@ -275,7 +253,7 @@
     "accuracy": "सटीकता",
     "search": "मॉडल खोजें",
     "allLabel": "स्पीच मॉडल",
-    "noMatch": "“{{query}}” से कुछ मेल नहीं खाता. कोई भाषा आज़माएं, या Whisper या Parakeet जैसा कोई परिवार",
+    "noMatch": "“{{query}}” से कुछ मेल नहीं खाता. कोई भाषा आज़माएं, या Cohere या TinyASR जैसा कोई परिवार",
     "noFilterMatch": "इन फ़िल्टर से कोई मॉडल मेल नहीं खाता",
     "speedUntested": "गति अभी मापी नहीं गई",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "कोई भाषा नहीं मिली?",
     "allLanguages": "सभी",
     "downloadingLine": "{{total}} में से {{percent}}% डाउनलोड हुआ",
-    "customLine": "आपके मॉडल फ़ोल्डर से जोड़ा गया. ग्रेड नहीं दिया गया.",
-    "legacyLine": "पुराना डाउनलोड. ग्रेड नहीं दिया गया."
+    "customLine": "आपके मॉडल फ़ोल्डर से जोड़ा गया. ग्रेड नहीं दिया गया."
   },
   "languagePicker": {
     "search": "भाषाएं खोजें",

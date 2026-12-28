@@ -34,28 +34,6 @@
       "download": "הורדת מודלים ({{size}})",
       "continue": "המשך"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "מהיר ודי מדויק."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "דיוק טוב, מהירות בינונית"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "איזון טוב בין דיוק למהירות."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "דיוק טוב, אבל איטי."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "מותאם למנדרינית טאיוואנית. תמיכה במעבר בין שפות."
-      }
-    },
     "errors": {
       "selectModel": "בחירת המודל נכשלה"
     },
@@ -275,7 +253,7 @@
     "accuracy": "דיוק",
     "search": "חיפוש מודלים",
     "allLabel": "מודלי דיבור",
-    "noMatch": "אין תוצאות עבור „{{query}}”. נסה שפה, או משפחה כמו Whisper או Parakeet",
+    "noMatch": "אין תוצאות עבור „{{query}}”. נסה שפה, או משפחה כמו Cohere או TinyASR",
     "noFilterMatch": "אין מודלים שמתאימים למסננים האלה",
     "speedUntested": "המהירות עדיין לא נמדדה",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "חסרה שפה",
     "allLanguages": "הכול",
     "downloadingLine": "מוריד {{percent}}% מתוך {{total}}",
-    "customLine": "נוסף מתיקיית המודלים שלך. לא מדורג.",
-    "legacyLine": "הורדה ישנה יותר. לא מדורג."
+    "customLine": "נוסף מתיקיית המודלים שלך. לא מדורג."
   },
   "languagePicker": {
     "search": "חיפוש שפות",
