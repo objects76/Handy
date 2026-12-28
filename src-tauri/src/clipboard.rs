@@ -79,6 +79,8 @@ fn paste_via_clipboard(
     paste_delay_after_ms: u64,
 ) -> Result<(), String> {
     let clipboard = app_handle.clipboard();
+    #[cfg(target_os = "linux")]
+    let saved_formats = crate::clipboard_formats::save(app_handle);
     let saved_text = clipboard.read_text().ok().filter(|t| !t.is_empty());
     // Only probe for an image when there is no text to restore. Text is by far the
     // common case, and reading an image decodes the full bitmap, so this keeps the
@@ -144,11 +146,18 @@ fn paste_via_clipboard(
     })();
 
     finish_clipboard_paste(paste_result, paste_delay_after_ms, || {
+        #[cfg(target_os = "linux")]
+        let restored = saved_formats
+            .is_some_and(|formats| crate::clipboard_formats::restore(app_handle, formats));
+        #[cfg(not(target_os = "linux"))]
+        let restored = false;
         // Restore original clipboard content even when key injection failed.
         // Text takes priority so this path stays identical to the previous behavior;
         // an image is only restored when the clipboard held no text at all, which is
         // the case that used to silently wipe screenshots.
-        if let Some(clipboard_content) = saved_text {
+        if restored {
+            info!("Restored the clipboard with all its formats");
+        } else if let Some(clipboard_content) = saved_text {
             let _ = write_text_to_clipboard(app_handle, &clipboard_content);
         } else if let Some(image) = saved_image {
             info!("Restoring image to clipboard");
