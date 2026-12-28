@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "悬浮窗",
-          "description": "选择录音悬浮窗的样式：「无」会隐藏悬浮窗，「精简」显示小巧的胶囊状指示，「实时」在您说话时实时显示转录内容（仅限支持流式的模型——请在模型选择器中查找「流式」标签）。在 Linux 上建议选择「无」。",
+          "description": "选择录音悬浮窗的样式：「无」会隐藏悬浮窗，「精简」显示小巧的胶囊状指示，「实时」在您说话时实时显示转录内容（仅限支持流式的模型——请在模型选择器中查找「流式」标签）。在 Linux (Wayland) 上建议选择「无」。",
           "options": {
             "none": "无",
             "minimal": "精简",
@@ -588,7 +588,9 @@
         "placeholder": "添加词汇",
         "add": "添加",
         "remove": "删除 {{word}}",
-        "duplicate": "\"{{word}}\" 已存在"
+        "duplicate": "\"{{word}}\" 已存在",
+        "edit": "编辑 {{word}}",
+        "save": "保存"
       },
       "voiceActivityDetection": {
         "title": "语音活动检测",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "移除语气词",
         "description": "从转录中移除常见的语气词。关闭此选项即可保留这些词。"
+      },
+      "koreanNumbers": {
+        "title": "将韩语数字写成阿拉伯数字",
+        "description": "将单位前的韩语数字写成阿拉伯数字，例如把 세시 삼십분 写成 3시 30분。只是看起来像数字的词保持不变。"
       },
       "chineseScript": {
         "title": "简繁转换",
@@ -716,7 +722,11 @@
       "showMore": "显示更多",
       "showLess": "收起",
       "dropTitle": "拖放到此处进行转录",
-      "dropDescription": "它会出现在历史记录中。"
+      "dropDescription": "它会出现在历史记录中。",
+      "correctWord": "更正词语",
+      "correctWordDescription": "从下次听写起，Handy 会按您在此输入的写法书写该词。",
+      "wordHeard": "Handy 写成",
+      "wordCorrect": "应为"
     },
     "debug": {
       "title": "调试",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "正在转录...",
     "processing": "处理中...",
-    "loadingModel": "正在加载模型..."
+    "loadingModel": "正在加载模型...",
+    "ended": "已停止聆听"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻止 1 个快捷键",

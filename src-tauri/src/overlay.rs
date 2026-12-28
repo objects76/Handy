@@ -61,6 +61,13 @@ const LIVE_NOTICE_STATE: &str = "live_notice";
 /// How long a notice holds before the overlay fades it.
 const NOTICE_HOLD: Duration = Duration::from_secs(4);
 
+/// A recording ended without the user ending it: they can't otherwise tell that
+/// Handy has stopped listening.
+const ENDED_STATE: &str = "ended";
+
+/// How long that shows before the overlay fades.
+const ENDED_HOLD: Duration = Duration::from_millis(1500);
+
 fn is_live_state(state: &str) -> bool {
     state == "streaming" || state == LIVE_NOTICE_STATE
 }
@@ -690,12 +697,37 @@ pub fn show_overlay_notice(app_handle: &AppHandle, notice: &Notice) {
 
         let generation = OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst);
         OVERLAY_NOTICE_GENERATION.store(generation, Ordering::SeqCst);
-        std::thread::spawn(move || {
-            std::thread::sleep(NOTICE_HOLD);
-            if OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst) == generation {
-                hide_recording_overlay(&handle);
-            }
-        });
+        hide_after(&handle, NOTICE_HOLD);
+    });
+}
+
+/// Ends the session's overlay. One that ended on its own first says so for a
+/// moment.
+pub fn finish_recording_overlay(app_handle: &AppHandle, ended_on_its_own: bool) {
+    if !ended_on_its_own || !OVERLAY_ENABLED.load(Ordering::Relaxed) {
+        hide_recording_overlay(app_handle);
+        return;
+    }
+    OVERLAY_SESSION_SHOWING.store(false, Ordering::SeqCst);
+    OVERLAY_SESSION_LIVE.store(false, Ordering::SeqCst);
+    let handle = app_handle.clone();
+    // On the main thread for the same reason as show_overlay_state.
+    let _ = app_handle.run_on_main_thread(move || {
+        show_overlay_state_on_main(&handle, ENDED_STATE);
+        hide_after(&handle, ENDED_HOLD);
+    });
+}
+
+/// Hides what the overlay shows now after `hold`, unless something newer has
+/// shown by then.
+fn hide_after(app_handle: &AppHandle, hold: Duration) {
+    let generation = OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst);
+    let handle = app_handle.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(hold);
+        if OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst) == generation {
+            hide_recording_overlay(&handle);
+        }
     });
 }
 

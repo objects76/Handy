@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Choisissez l'overlay d'enregistrement : « Aucun » le masque, « Minimal » affiche une pilule compacte, « Live » affiche la transcription en temps réel pendant que vous parlez (uniquement pour les modèles compatibles avec le streaming — recherchez le badge Streaming dans le sélecteur de modèle). Sur Linux, « Aucun » est recommandé.",
+          "description": "Choisissez l'overlay d'enregistrement : « Aucun » le masque, « Minimal » affiche une pilule compacte, « Live » affiche la transcription en temps réel pendant que vous parlez (uniquement pour les modèles compatibles avec le streaming — recherchez le badge Streaming dans le sélecteur de modèle). Sur Linux (Wayland), « Aucun » est recommandé.",
           "options": {
             "none": "Aucune",
             "minimal": "Minimal",
@@ -588,7 +588,9 @@
         "placeholder": "Ajouter un mot",
         "add": "Ajouter",
         "remove": "Supprimer {{word}}",
-        "duplicate": "\"{{word}}\" existe déjà"
+        "duplicate": "\"{{word}}\" existe déjà",
+        "edit": "Modifier {{word}}",
+        "save": "Enregistrer"
       },
       "voiceActivityDetection": {
         "title": "Détection d'activité vocale (VAD)",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "Supprimer les mots de remplissage",
         "description": "Supprime les hésitations courantes des transcriptions. Désactivez cette option pour les conserver."
+      },
+      "koreanNumbers": {
+        "title": "Écrire les nombres coréens en chiffres",
+        "description": "Écrit en chiffres les nombres coréens placés devant une unité, par exemple 3시 30분 au lieu de 세시 삼십분. Les mots qui ressemblent seulement à des nombres restent tels quels."
       },
       "chineseScript": {
         "title": "Écriture chinoise",
@@ -716,7 +722,11 @@
       "showMore": "Afficher plus",
       "showLess": "Afficher moins",
       "dropTitle": "Déposez pour transcrire",
-      "dropDescription": "Il apparaîtra dans l'historique."
+      "dropDescription": "Il apparaîtra dans l'historique.",
+      "correctWord": "Corriger un mot",
+      "correctWordDescription": "Dès la prochaine dictée, Handy écrira le mot tel que vous le saisissez ici.",
+      "wordHeard": "Handy a écrit",
+      "wordCorrect": "Mot correct"
     },
     "debug": {
       "title": "Débogage",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "Transcription...",
     "processing": "Traitement...",
-    "loadingModel": "Chargement du modèle..."
+    "loadingModel": "Chargement du modèle...",
+    "ended": "Écoute terminée"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",

@@ -21,6 +21,7 @@ type OverlayState =
   | "streaming"
   | "transcribing"
   | "processing"
+  | "ended"
   | "notice"
   | "live_notice";
 
@@ -337,6 +338,17 @@ const RecordingOverlay: React.FC = () => {
     </div>
   );
 
+  // Handy ended the recording on its own (a long silence, or a request).
+  const endedRow = (
+    <div className="sbase">
+      <div className="sbase-l">
+        <span className="sended" />
+      </div>
+      <span className="swork-label">{t("overlay.ended")}</span>
+      <div className="sbase-r" />
+    </div>
+  );
+
   const noticeRow = (
     <div className="sbase snotice">
       <NoticeBadgeIcon className="nglyph" />
@@ -433,6 +445,8 @@ const RecordingOverlay: React.FC = () => {
   // spinner + label (transcribing / processing). Never both. The pill animates its
   // width between them; the cancel button is in both rows so it stays put.
   const working = state === "transcribing" || state === "processing";
+  // Kept wide, so the pill doesn't shrink around its last words.
+  const wide = working || state === "ended";
   const workLabel =
     state === "processing" ? t("overlay.processing") : transcribingLabel;
 
@@ -443,15 +457,17 @@ const RecordingOverlay: React.FC = () => {
     >
       {noticeProbe}
       <div
-        className={`scard compact ${working && isVisible ? "cworking" : ""} ${noticeClass}`}
+        className={`scard compact ${wide && isVisible ? "cworking" : ""} ${noticeClass}`}
         style={shownNotice ? { width: noticeWidth } : undefined}
         onClick={dismissNotice}
       >
         {shownNotice
           ? noticeRow
-          : working
-            ? workingRow(workLabel, true)
-            : listeningRow(false, true)}
+          : state === "ended"
+            ? endedRow
+            : working
+              ? workingRow(workLabel, true)
+              : listeningRow(false, true)}
       </div>
     </div>
   );

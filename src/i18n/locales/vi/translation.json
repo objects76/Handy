@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "Lớp phủ",
-          "description": "Chọn lớp phủ khi ghi âm: 'Không có' sẽ ẩn nó, 'Tối giản' hiển thị một chỉ báo nhỏ gọn, 'Trực tiếp' hiển thị bản chép lời theo thời gian thực khi bạn nói (chỉ với các mô hình hỗ trợ truyền trực tiếp — hãy tìm huy hiệu 'Truyền trực tiếp' trong bộ chọn mô hình). Trên Linux, khuyến nghị chọn 'Không có'.",
+          "description": "Chọn lớp phủ khi ghi âm: 'Không có' sẽ ẩn nó, 'Tối giản' hiển thị một chỉ báo nhỏ gọn, 'Trực tiếp' hiển thị bản chép lời theo thời gian thực khi bạn nói (chỉ với các mô hình hỗ trợ truyền trực tiếp — hãy tìm huy hiệu 'Truyền trực tiếp' trong bộ chọn mô hình). Trên Linux (Wayland), khuyến nghị chọn 'Không có'.",
           "options": {
             "none": "Không có",
             "minimal": "Tối giản",
@@ -588,7 +588,9 @@
         "placeholder": "Thêm một từ",
         "add": "Thêm",
         "remove": "Xóa {{word}}",
-        "duplicate": "\"{{word}}\" đã tồn tại"
+        "duplicate": "\"{{word}}\" đã tồn tại",
+        "edit": "Sửa {{word}}",
+        "save": "Lưu"
       },
       "voiceActivityDetection": {
         "title": "Phát hiện hoạt động giọng nói",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "Loại bỏ từ đệm",
         "description": "Loại bỏ các từ ngập ngừng phổ biến khỏi bản chép lời. Tắt để giữ lại các từ này."
+      },
+      "koreanNumbers": {
+        "title": "Viết số tiếng Hàn bằng chữ số",
+        "description": "Viết các số tiếng Hàn đứng trước đơn vị bằng chữ số, ví dụ 3시 30분 thay cho 세시 삼십분. Những từ chỉ trông giống số được giữ nguyên."
       },
       "chineseScript": {
         "title": "Chữ Hán giản thể/phồn thể",
@@ -716,7 +722,11 @@
       "showMore": "Xem thêm",
       "showLess": "Thu gọn",
       "dropTitle": "Thả để chép lời",
-      "dropDescription": "Nó sẽ xuất hiện trong Lịch sử."
+      "dropDescription": "Nó sẽ xuất hiện trong Lịch sử.",
+      "correctWord": "Sửa từ",
+      "correctWordDescription": "Từ lần đọc tiếp theo, Handy sẽ viết từ này đúng như bạn nhập ở đây.",
+      "wordHeard": "Handy đã viết",
+      "wordCorrect": "Từ đúng"
     },
     "debug": {
       "title": "Gỡ lỗi",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "Đang chuyển đổi...",
     "processing": "Đang xử lý...",
-    "loadingModel": "Đang tải mô hình..."
+    "loadingModel": "Đang tải mô hình...",
+    "ended": "Đã ngừng nghe"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} có thể đang chặn 1 phím tắt",

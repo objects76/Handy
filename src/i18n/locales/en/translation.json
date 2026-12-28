@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Choose the recording overlay: None hides it, Minimal shows a compact pill, Live shows transcription in real time as you speak (streaming-capable models only — look for the Streaming badge in the model picker). On Linux 'None' is recommended.",
+          "description": "Choose the recording overlay: None hides it, Minimal shows a compact pill, Live shows transcription in real time as you speak (streaming-capable models only — look for the Streaming badge in the model picker). On Linux (Wayland) 'None' is recommended.",
           "options": {
             "none": "None",
             "minimal": "Minimal",
@@ -588,7 +588,9 @@
         "placeholder": "Add a word",
         "add": "Add",
         "remove": "Remove {{word}}",
-        "duplicate": "\"{{word}}\" already exists"
+        "duplicate": "\"{{word}}\" already exists",
+        "edit": "Edit {{word}}",
+        "save": "Save"
       },
       "voiceActivityDetection": {
         "title": "Voice Activity Detection",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "Remove Filler Words",
         "description": "Removes common hesitation words from transcriptions. Turn off to keep them."
+      },
+      "koreanNumbers": {
+        "title": "Write Korean Numbers as Digits",
+        "description": "Writes Korean numbers in front of a unit as digits, such as 3시 30분 for 세시 삼십분. Words that only look like numbers stay as they are."
       },
       "chineseScript": {
         "title": "Chinese Script",
@@ -716,7 +722,11 @@
       "showMore": "Show more",
       "showLess": "Show less",
       "dropTitle": "Drop to transcribe",
-      "dropDescription": "It'll show up in History."
+      "dropDescription": "It'll show up in History.",
+      "correctWord": "Correct a word",
+      "correctWordDescription": "From the next dictation on, Handy writes the word the way you enter it here.",
+      "wordHeard": "Handy wrote",
+      "wordCorrect": "Should be"
     },
     "debug": {
       "title": "Debug",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "Transcribing...",
     "processing": "Processing...",
-    "loadingModel": "Loading model..."
+    "loadingModel": "Loading model...",
+    "ended": "Stopped listening"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} may be blocking 1 shortcut",

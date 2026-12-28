@@ -10,6 +10,7 @@ import { readFile } from "@tauri-apps/plugin-fs";
 import {
   Check,
   Copy,
+  PencilLine,
   FileAudio,
   FilePlus,
   FolderOpen,
@@ -34,6 +35,7 @@ import {
 import { formatDateTime } from "@/utils/dateFormat";
 import { AudioPlayer, AudioPlayerGroup } from "../../ui/AudioPlayer";
 import { Button } from "../../ui/Button";
+import { CorrectWordDialog } from "./CorrectWordDialog";
 import { copyToClipboard } from "./clipboard";
 import {
   pickAndTranscribeFiles,
@@ -43,13 +45,15 @@ import {
 
 const IconButton: React.FC<{
   onClick: () => void;
+  onMouseDown?: (event: React.MouseEvent) => void;
   title: string;
   disabled?: boolean;
   active?: boolean;
   children: React.ReactNode;
-}> = ({ onClick, title, disabled, active, children }) => (
+}> = ({ onClick, onMouseDown, title, disabled, active, children }) => (
   <button
     onClick={onClick}
+    onMouseDown={onMouseDown}
     disabled={disabled}
     className={`p-1.5 rounded-md flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed disabled:text-text/20 ${
       active
@@ -404,6 +408,8 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const textRef = useRef<HTMLParagraphElement>(null);
+  // The words being corrected, while the dialog is open.
+  const [correcting, setCorrecting] = useState<string | null>(null);
 
   // Queued or being transcribed in the background.
   const retrying = job !== undefined;
@@ -442,6 +448,14 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
 
     setShowCopied(true);
     setTimeout(() => setShowCopied(false), 2000);
+  };
+
+  const handleCorrectWord = () => {
+    const selection = window.getSelection();
+    const inText =
+      textRef.current?.contains(selection?.anchorNode ?? null) &&
+      textRef.current?.contains(selection?.focusNode ?? null);
+    setCorrecting(inText ? (selection?.toString().trim() ?? "") : "");
   };
 
   const handleDeleteEntry = async () => {
@@ -490,6 +504,15 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
             ) : (
               <Copy width={16} height={16} />
             )}
+          </IconButton>
+          <IconButton
+            onClick={handleCorrectWord}
+            // Pressing a button would drop the selection it is about.
+            onMouseDown={(event) => event.preventDefault()}
+            disabled={!hasTranscription || retrying}
+            title={t("settings.history.correctWord")}
+          >
+            <PencilLine width={16} height={16} />
           </IconButton>
           <IconButton
             onClick={onToggleSaved}
@@ -581,6 +604,13 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
       </div>
 
       <AudioPlayer onLoadRequest={handleLoadAudio} className="w-full" />
+
+      {correcting !== null && (
+        <CorrectWordDialog
+          selected={correcting}
+          onClose={() => setCorrecting(null)}
+        />
+      )}
     </div>
   );
 };

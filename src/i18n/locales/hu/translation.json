@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "Lebegő jelző",
-          "description": "Válaszd ki a felvétel lebegő jelzőjét: a Nincs elrejti, a Minimális kis kapszulát mutat, az Élő beszéd közben valós időben mutatja az átírást (csak valós idejű modelleknél: keresd a Valós idejű jelvényt a modellválasztóban). Linuxon a „Nincs” ajánlott.",
+          "description": "Válaszd ki a felvétel lebegő jelzőjét: a Nincs elrejti, a Minimális kis kapszulát mutat, az Élő beszéd közben valós időben mutatja az átírást (csak valós idejű modelleknél: keresd a Valós idejű jelvényt a modellválasztóban). Linuxon (Wayland) a „Nincs” ajánlott.",
           "options": {
             "none": "Nincs",
             "minimal": "Minimális",
@@ -588,7 +588,9 @@
         "placeholder": "Szó hozzáadása",
         "add": "Hozzáadás",
         "remove": "Eltávolítás: {{word}}",
-        "duplicate": "„{{word}}” már szerepel a listában"
+        "duplicate": "„{{word}}” már szerepel a listában",
+        "edit": "{{word}} szerkesztése",
+        "save": "Mentés"
       },
       "voiceActivityDetection": {
         "title": "Hangaktivitás-észlelés",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "Töltelékszavak eltávolítása",
         "description": "Eltávolítja az átiratokból a gyakori töltelékszavakat. Kapcsold ki, ha meg akarod tartani őket."
+      },
+      "koreanNumbers": {
+        "title": "Koreai számok számjegyekkel",
+        "description": "A mértékegység előtt álló koreai számokat számjegyekkel írja, például 3시 30분 a 세시 삼십분 helyett. A csak számnak látszó szavak változatlanok maradnak."
       },
       "chineseScript": {
         "title": "Kínai írásmód",
@@ -716,7 +722,11 @@
       "showMore": "Több megjelenítése",
       "showLess": "Kevesebb megjelenítése",
       "dropTitle": "Engedd el az átíráshoz",
-      "dropDescription": "Megjelenik az Előzményekben."
+      "dropDescription": "Megjelenik az Előzményekben.",
+      "correctWord": "Szó javítása",
+      "correctWordDescription": "A következő diktálástól a Handy úgy írja a szót, ahogy itt megadja.",
+      "wordHeard": "A Handy ezt írta",
+      "wordCorrect": "Helyesen"
     },
     "debug": {
       "title": "Hibakeresés",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "Átírás...",
     "processing": "Feldolgozás...",
-    "loadingModel": "Modell betöltése..."
+    "loadingModel": "Modell betöltése...",
+    "ended": "Figyelés vége"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 billentyűparancsot blokkolhat",

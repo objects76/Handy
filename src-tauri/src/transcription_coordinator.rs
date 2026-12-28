@@ -15,6 +15,17 @@ use tauri_specta::Event;
 
 const DEBOUNCE: Duration = Duration::from_millis(30);
 const RELEASE_GRACE: Duration = Duration::from_millis(50);
+/// Given in place of the shortcut when a recording ends without the user
+/// ending it.
+const ENDED_BY_SILENCE: &str = "silence";
+const ENDED_BY_REQUEST: &str = "request";
+
+/// Whether a stop with this shortcut string was Handy's own doing, which the
+/// user may not have noticed.
+pub fn ended_on_its_own(shortcut_str: &str) -> bool {
+    matches!(shortcut_str, ENDED_BY_SILENCE | ENDED_BY_REQUEST)
+}
+
 /// Typing at pauses keeps the microphone on until the user ends the session.
 /// This much silence ends it for someone who walked away.
 const END_AFTER_SILENCE: Duration = Duration::from_secs(30);
@@ -536,7 +547,7 @@ impl CoordinatorState {
             return Some(Effect::TypeSoFar { binding_id });
         }
         debug!("Silent for {silence:?}; stopping '{binding_id}'");
-        Some(self.begin_processing(binding_id, "silence".to_string()))
+        Some(self.begin_processing(binding_id, ENDED_BY_SILENCE.to_string()))
     }
 
     /// The user pressed Enter in whatever app they dictate into, so they are
@@ -551,7 +562,7 @@ impl CoordinatorState {
     fn on_request_typed(&mut self) -> Option<Effect> {
         let binding_id = self.locked_recording()?.to_string();
         debug!("A question or request was typed; stopping '{binding_id}'");
-        Some(self.begin_processing(binding_id, "request".to_string()))
+        Some(self.begin_processing(binding_id, ENDED_BY_REQUEST.to_string()))
     }
 
     fn on_cancel(&mut self, recording_was_active: bool) {

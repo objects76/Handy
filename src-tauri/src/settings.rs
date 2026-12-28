@@ -544,6 +544,9 @@ pub struct AppSettings {
     pub typing_tool: TypingTool,
     #[serde(default)]
     pub external_script_path: Option<String>,
+    /// Writes Korean numbers in front of a unit as digits: "세시" as "3시".
+    #[serde(default = "default_korean_numbers_as_digits")]
+    pub korean_numbers_as_digits: bool,
     #[serde(default = "default_filler_word_removal_enabled")]
     pub filler_word_removal_enabled: bool,
     #[serde(default)]
@@ -643,17 +646,20 @@ fn default_selected_language() -> String {
 
 fn default_overlay_position() -> OverlayPosition {
     // Position only matters when the overlay is shown; whether it shows at all is
-    // `overlay_style` (Linux defaults that to None). So a single default suffices.
+    // `overlay_style` (Wayland defaults that to None). So a single default suffices.
     OverlayPosition::Bottom
 }
 
 fn default_overlay_style() -> OverlayStyle {
-    // Linux hides the overlay by default; other platforms show the live overlay.
+    // A recording can end on its own, so people have to see whether Handy is
+    // listening. Only Wayland starts without the overlay: compositors without
+    // layer shell may give it the focus, and the text would go nowhere.
     // Position is independent and only selects top vs. bottom placement.
     #[cfg(target_os = "linux")]
-    return OverlayStyle::None;
-    #[cfg(not(target_os = "linux"))]
-    return OverlayStyle::Live;
+    if crate::utils::is_wayland() {
+        return OverlayStyle::None;
+    }
+    OverlayStyle::Live
 }
 
 fn default_vad_enabled() -> bool {
@@ -666,6 +672,10 @@ fn default_long_form_chunking() -> bool {
 
 fn default_language_detection_window_secs() -> u32 {
     5
+}
+
+fn default_korean_numbers_as_digits() -> bool {
+    true
 }
 
 fn default_filler_word_removal_enabled() -> bool {
@@ -1088,6 +1098,7 @@ pub fn get_default_settings() -> AppSettings {
         reliable_paste: false,
         typing_tool: default_typing_tool(),
         external_script_path: None,
+        korean_numbers_as_digits: default_korean_numbers_as_digits(),
         filler_word_removal_enabled: default_filler_word_removal_enabled(),
         custom_filler_words: None,
         chinese_script: default_chinese_script(),
@@ -1844,10 +1855,14 @@ mod tests {
         );
     }
 
-    #[cfg(not(target_os = "linux"))]
     #[test]
     fn default_overlay_style_is_live_when_overlay_defaults_on() {
         let settings = get_default_settings();
+        #[cfg(target_os = "linux")]
+        if crate::utils::is_wayland() {
+            assert_eq!(settings.overlay_style, OverlayStyle::None);
+            return;
+        }
         assert_eq!(settings.overlay_style, OverlayStyle::Live);
     }
 

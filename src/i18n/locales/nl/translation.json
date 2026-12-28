@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "Overlay",
-          "description": "Kies de opname-overlay: 'Geen' verbergt deze, 'Minimaal' toont een compacte balk, 'Live' toont de tekst in realtime tijdens het spreken (alleen voor streaming-modellen). Op Linux wordt 'Geen' aanbevolen.",
+          "description": "Kies de opname-overlay: 'Geen' verbergt deze, 'Minimaal' toont een compacte balk, 'Live' toont de tekst in realtime tijdens het spreken (alleen voor streaming-modellen). Op Linux (Wayland) wordt 'Geen' aanbevolen.",
           "options": {
             "none": "Geen",
             "minimal": "Minimaal",
@@ -588,7 +588,9 @@
         "placeholder": "Woord toevoegen",
         "add": "Toevoegen",
         "remove": "{{word}} verwijderen",
-        "duplicate": "\"{{word}}\" bestaat al"
+        "duplicate": "\"{{word}}\" bestaat al",
+        "edit": "{{word}} bewerken",
+        "save": "Opslaan"
       },
       "voiceActivityDetection": {
         "title": "Spraakactiviteitsdetectie (VAD)",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "Opvulwoorden verwijderen",
         "description": "Verwijdert veelvoorkomende aarzelwoorden uit transcripties. Schakel dit uit om ze te behouden."
+      },
+      "koreanNumbers": {
+        "title": "Koreaanse getallen als cijfers",
+        "description": "Schrijft Koreaanse getallen vóór een eenheid als cijfers, zoals 3시 30분 in plaats van 세시 삼십분. Woorden die alleen op getallen lijken, blijven ongewijzigd."
       },
       "chineseScript": {
         "title": "Chinees schrift",
@@ -716,7 +722,11 @@
       "showMore": "Meer tonen",
       "showLess": "Minder tonen",
       "dropTitle": "Loslaten om te transcriberen",
-      "dropDescription": "Het verschijnt in de geschiedenis."
+      "dropDescription": "Het verschijnt in de geschiedenis.",
+      "correctWord": "Woord corrigeren",
+      "correctWordDescription": "Vanaf het volgende dictaat schrijft Handy het woord zoals je het hier invoert.",
+      "wordHeard": "Handy schreef",
+      "wordCorrect": "Moet zijn"
     },
     "debug": {
       "title": "Probleemoplossing",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "Transcriberen...",
     "processing": "Verwerken...",
-    "loadingModel": "Model laden..."
+    "loadingModel": "Model laden...",
+    "ended": "Gestopt met luisteren"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkeert mogelijk 1 sneltoets",

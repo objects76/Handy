@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "Finestra superposada",
-          "description": "Tria la finestra superposada d'enregistrament: Cap l'amaga, Mínima mostra un indicador compacte i En directe mostra la transcripció en temps real mentre parleu (només amb models compatibles; cerqueu el distintiu En temps real al selector de models). Al Linux es recomana Cap.",
+          "description": "Tria la finestra superposada d'enregistrament: Cap l'amaga, Mínima mostra un indicador compacte i En directe mostra la transcripció en temps real mentre parleu (només amb models compatibles; cerqueu el distintiu En temps real al selector de models). Al Linux (Wayland) es recomana Cap.",
           "options": {
             "none": "Cap",
             "minimal": "Mínima",
@@ -588,7 +588,9 @@
         "placeholder": "Afegiu una paraula",
         "add": "Afegiu",
         "remove": "Suprimiu {{word}}",
-        "duplicate": "«{{word}}» ja existeix"
+        "duplicate": "«{{word}}» ja existeix",
+        "edit": "Edita {{word}}",
+        "save": "Desa"
       },
       "voiceActivityDetection": {
         "title": "Detecció d'activitat de veu",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "Elimina les falques",
         "description": "Elimina les expressions de vacil·lació habituals de les transcripcions. Desactiveu aquesta opció per conservar-les."
+      },
+      "koreanNumbers": {
+        "title": "Escriu els nombres coreans amb xifres",
+        "description": "Escriu amb xifres els nombres coreans davant d'una unitat, com ara 3시 30분 en lloc de 세시 삼십분. Les paraules que només semblen nombres no canvien."
       },
       "chineseScript": {
         "title": "Escriptura xinesa",
@@ -716,7 +722,11 @@
       "showMore": "Mostra'n més",
       "showLess": "Mostra'n menys",
       "dropTitle": "Deixa anar per transcriure",
-      "dropDescription": "Apareixerà a l'historial."
+      "dropDescription": "Apareixerà a l'historial.",
+      "correctWord": "Corregeix una paraula",
+      "correctWordDescription": "A partir del proper dictat, Handy escriurà la paraula tal com l'introdueixis aquí.",
+      "wordHeard": "Handy ha escrit",
+      "wordCorrect": "Hauria de ser"
     },
     "debug": {
       "title": "Depuració",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "S'està transcrivint...",
     "processing": "S'està processant...",
-    "loadingModel": "S'està carregant el model..."
+    "loadingModel": "S'està carregant el model...",
+    "ended": "Ha deixat d'escoltar"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pot estar blocant 1 drecera",

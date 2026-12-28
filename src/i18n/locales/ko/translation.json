@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "오버레이",
-          "description": "녹음 오버레이를 선택하세요. '없음'은 오버레이를 숨기고, '간단'은 작은 알약 모양 표시를 보여주며, '실시간'은 말하는 동안 전사 결과를 실시간으로 표시합니다(스트리밍 지원 모델만 해당 — 모델 선택기에서 '스트리밍' 배지를 확인하세요). Linux에서는 '없음'을 권장합니다.",
+          "description": "녹음 오버레이를 선택하세요. '없음'은 오버레이를 숨기고, '간단'은 작은 알약 모양 표시를 보여주며, '실시간'은 말하는 동안 전사 결과를 실시간으로 표시합니다(스트리밍 지원 모델만 해당 — 모델 선택기에서 '스트리밍' 배지를 확인하세요). Linux (Wayland)에서는 '없음'을 권장합니다.",
           "options": {
             "none": "없음",
             "minimal": "간단",
@@ -588,7 +588,9 @@
         "placeholder": "단어 추가",
         "add": "추가",
         "remove": "{{word}} 제거",
-        "duplicate": "\"{{word}}\"이(가) 이미 존재합니다"
+        "duplicate": "\"{{word}}\"이(가) 이미 존재합니다",
+        "edit": "{{word}} 수정",
+        "save": "저장"
       },
       "voiceActivityDetection": {
         "title": "음성 활동 감지",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "군더더기 표현 제거",
         "description": "전사에서 흔한 머뭇거림 표현을 제거합니다. 그대로 두려면 이 옵션을 끄세요."
+      },
+      "koreanNumbers": {
+        "title": "숫자를 숫자로 쓰기",
+        "description": "단위가 붙은 한국어 숫자를 아라비아 숫자로 적습니다. 예: 세시 삼십분 → 3시 30분, 십이만 오천 원 → 12만 5천 원. '한 번 더'처럼 숫자로 쓰지 않는 말은 그대로 둡니다."
       },
       "chineseScript": {
         "title": "중국어 간체/번체",
@@ -716,7 +722,11 @@
       "showMore": "더 보기",
       "showLess": "간략히 보기",
       "dropTitle": "놓아서 받아쓰기",
-      "dropDescription": "기록에 표시됩니다."
+      "dropDescription": "기록에 표시됩니다.",
+      "correctWord": "틀린 단어 고치기",
+      "correctWordDescription": "다음 받아쓰기부터 여기에 적은 대로 씁니다.",
+      "wordHeard": "잘못 적힌 단어",
+      "wordCorrect": "올바른 단어"
     },
     "debug": {
       "title": "디버그",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "텍스트로 변환 중...",
     "processing": "처리 중...",
-    "loadingModel": "모델 로딩 중..."
+    "loadingModel": "모델 로딩 중...",
+    "ended": "듣기를 끝냈습니다"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}}이(가) 단축키 1개를 차단하고 있을 수 있습니다",

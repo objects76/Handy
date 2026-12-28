@@ -509,7 +509,7 @@
       "overlay": {
         "style": {
           "title": "Překryv",
-          "description": "Vyberte překryv při nahrávání: „Žádné“ jej skryje, „Minimální“ zobrazí kompaktní indikátor, „Živě“ zobrazuje přepis v reálném čase, když mluvíte (pouze modely podporující streaming — hledejte odznak „Streaming“ ve výběru modelů). Na Linuxu se doporučuje „Žádné“.",
+          "description": "Vyberte překryv při nahrávání: „Žádné“ jej skryje, „Minimální“ zobrazí kompaktní indikátor, „Živě“ zobrazuje přepis v reálném čase, když mluvíte (pouze modely podporující streaming — hledejte odznak „Streaming“ ve výběru modelů). Na Linuxu (Wayland) se doporučuje „Žádné“.",
           "options": {
             "none": "Žádné",
             "minimal": "Minimální",
@@ -588,7 +588,9 @@
         "placeholder": "Přidat slovo",
         "add": "Přidat",
         "remove": "Odebrat {{word}}",
-        "duplicate": "\"{{word}}\" již existuje"
+        "duplicate": "\"{{word}}\" již existuje",
+        "edit": "Upravit {{word}}",
+        "save": "Uložit"
       },
       "voiceActivityDetection": {
         "title": "Detekce hlasové aktivity",
@@ -615,6 +617,10 @@
       "fillerWordRemoval": {
         "title": "Odstranit výplňová slova",
         "description": "Odstraňuje běžná slova vyjadřující váhání z přepisů. Vypnutím je zachováte."
+      },
+      "koreanNumbers": {
+        "title": "Psát korejská čísla číslicemi",
+        "description": "Korejská čísla před jednotkou zapíše číslicemi, například 3시 30분 místo 세시 삼십분. Slova, která čísla jen připomínají, zůstanou beze změny."
       },
       "chineseScript": {
         "title": "Čínské písmo",
@@ -716,7 +722,11 @@
       "showMore": "Zobrazit více",
       "showLess": "Zobrazit méně",
       "dropTitle": "Pusťte pro přepis",
-      "dropDescription": "Zobrazí se v historii."
+      "dropDescription": "Zobrazí se v historii.",
+      "correctWord": "Opravit slovo",
+      "correctWordDescription": "Od příštího diktování bude Handy slovo psát tak, jak ho zadáte zde.",
+      "wordHeard": "Handy napsal",
+      "wordCorrect": "Správně"
     },
     "debug": {
       "title": "Ladění",
@@ -984,7 +994,8 @@
   "overlay": {
     "transcribing": "Přepisuji...",
     "processing": "Zpracovávám...",
-    "loadingModel": "Načítání modelu..."
+    "loadingModel": "Načítání modelu...",
+    "ended": "Poslech ukončen"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",
