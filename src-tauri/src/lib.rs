@@ -38,6 +38,8 @@ mod tray_i18n;
 mod typing_queue;
 mod utils;
 pub mod webkit_renderer;
+#[cfg(target_os = "linux")]
+mod x11_keys;
 
 pub use cli::CliArgs;
 #[cfg(debug_assertions)]
