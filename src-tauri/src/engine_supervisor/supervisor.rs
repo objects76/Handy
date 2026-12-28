@@ -350,6 +350,7 @@ impl EngineSupervisor {
             stream: None,
             unloads_done: 0,
             gpu_backend_error: false,
+            gpu_memory_short: false,
         };
         thread::Builder::new()
             .name("transcribe-engine".into())
@@ -580,6 +581,9 @@ enum Failure {
     /// transcribe.cpp returned a backend error (e.g. a lost GPU device). The
     /// worker answered, but its backend may fail every later run.
     Backend(String),
+    /// The model or a run did not fit in the device's free memory. The worker
+    /// is fine.
+    OutOfMemory(String),
     Cancelled,
 }
 
@@ -597,7 +601,7 @@ impl fmt::Display for Failure {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Failure::Spawn(e) => write!(f, "failed to start transcription worker: {e}"),
-            Failure::Remote(message) => f.write_str(message),
+            Failure::Remote(message) | Failure::OutOfMemory(message) => f.write_str(message),
             Failure::Crashed(detail) => write!(f, "transcription worker crashed ({detail})"),
             Failure::Hung(t) => write!(f, "transcription worker did not respond within {t:?}"),
             Failure::Backend(message) => write!(f, "transcription backend failed ({message})"),
@@ -650,6 +654,9 @@ struct Owner {
     /// one-off driver reset that a fresh process doesn't see. A second one
     /// marks the GPU unavailable, like a crash.
     gpu_backend_error: bool,
+    /// The GPU had too little free memory for the current model, so it runs on
+    /// CPU. Other programs come and go: the next load tries the GPU again.
+    gpu_memory_short: bool,
 }
 
 impl Owner {
@@ -702,6 +709,7 @@ impl Owner {
 
     fn load(&mut self, spec: LoadSpec) -> Result<LoadedInfo, EngineError> {
         self.unload();
+        self.gpu_memory_short = false;
         self.spec = Some(spec);
         let result = self.start();
         if result.is_err() {
@@ -728,9 +736,11 @@ impl Owner {
     }
 
     /// The spec a fresh worker should load: CPU while the GPU is marked
-    /// unavailable, unless the device was chosen explicitly.
+    /// unavailable or has too little memory for this model, unless the device
+    /// was chosen explicitly.
     fn effective_spec(&self, spec: &LoadSpec) -> LoadSpec {
-        if spec.pinned() || spec.cpu_only() || !self.shared.gpu_unavailable() {
+        let avoid_gpu = self.shared.gpu_unavailable() || self.gpu_memory_short;
+        if spec.pinned() || spec.cpu_only() || !avoid_gpu {
             return spec.clone();
         }
         info!("Loading the transcription model on CPU: the GPU failed earlier");
@@ -756,6 +766,7 @@ impl Owner {
     /// Start a worker and load the current spec in it. If a worker with GPU
     /// backends is lost on the way (backend init, device listing or the
     /// load), mark the GPU unavailable and retry once in a CPU-only worker.
+    /// Also retry there, without marking it, if the GPU lacks the memory.
     fn start(&mut self) -> Result<LoadedInfo, EngineError> {
         let spec = self.spec.clone().ok_or_else(not_loaded)?;
         let started = Instant::now();
@@ -771,6 +782,13 @@ impl Owner {
                     failure
                 ));
                 warn!("Retrying in a CPU-only worker");
+                self.start_worker(&wanted.cpu())?
+            }
+            Err(failure @ Failure::OutOfMemory(_))
+                if !self.cpu_only_worker(&wanted) && !wanted.pinned() =>
+            {
+                self.gpu_memory_short = true;
+                warn!("{failure}; loading the model on CPU until its next load");
                 self.start_worker(&wanted.cpu())?
             }
             Err(failure) => return Err(failure.into()),
@@ -908,7 +926,8 @@ impl Owner {
 
     /// Retry once after a crash, hang or backend error, on CPU if it happened
     /// on the GPU. A first backend error on the GPU retries on a fresh GPU
-    /// worker first, without using up that retry. Not after a hang or backend
+    /// worker first, without using up that retry. A lack of GPU memory moves
+    /// the model to CPU. Not after a hang or backend
     /// error on CPU, and never for an explicitly chosen device.
     fn transcribe(
         &mut self,
@@ -952,6 +971,14 @@ impl Owner {
                         warn!("Retrying the transcription in a fresh worker");
                         retried = true;
                     }
+                }
+                Err(failure @ Failure::OutOfMemory(_))
+                    if self.worker_on_gpu()
+                        && !self.spec.as_ref().is_some_and(LoadSpec::pinned) =>
+                {
+                    warn!("{failure}; retrying the transcription on CPU");
+                    self.gpu_memory_short = true;
+                    self.worker = None;
                 }
                 Err(failure) => return Err(failure.into()),
             }
@@ -1291,6 +1318,7 @@ impl Worker {
         match self.responses.recv_timeout(deadline) {
             Ok(Response::Error(message)) => Err(Failure::Remote(message)),
             Ok(Response::BackendError(message)) => Err(Failure::Backend(message)),
+            Ok(Response::OutOfMemory(message)) => Err(Failure::OutOfMemory(message)),
             Ok(response) => Ok(response),
             Err(mpsc::RecvTimeoutError::Timeout) => {
                 self.control.kill();
@@ -1888,6 +1916,32 @@ mod tests {
         assert!(engine.shared.gpu_unavailable());
         assert!(!engine.loaded().unwrap().on_gpu);
         set_fault(None, false);
+    }
+
+    /// Other programs fill the GPU's memory, before the model loads or before
+    /// it runs: the dictation succeeds on CPU, a replaced worker stays there,
+    /// and the next load tries the GPU again.
+    #[test]
+    #[ignore]
+    fn short_gpu_memory_uses_cpu_until_the_next_load() {
+        let pcm = test_pcm();
+        for stage in ["load", "run"] {
+            set_fault(Some(&format!("oom@{stage}")), true);
+            let engine = EngineSupervisor::new(true);
+            let info = engine.load(spec()).unwrap();
+            assert_eq!(info.on_gpu, stage == "run", "needs a GPU");
+            engine
+                .transcribe(pcm.clone(), RunOptions::default())
+                .unwrap();
+            assert!(!engine.loaded().unwrap().on_gpu);
+            assert!(!engine.shared.gpu_unavailable());
+            set_fault(None, false);
+            engine
+                .transcribe(pcm.clone(), RunOptions::default())
+                .unwrap();
+            assert!(!engine.loaded().unwrap().on_gpu, "no reload per run");
+            assert!(engine.load(spec()).unwrap().on_gpu);
+        }
     }
 
     /// A GPU driver that crashes while its backend registers, before the

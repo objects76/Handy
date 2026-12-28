@@ -109,13 +109,13 @@ pub fn run() -> i32 {
                         session = Some(loaded);
                         Response::Loaded(info)
                     }
-                    Err(e) => Response::Error(e),
+                    Err(error) => *error,
                 }
             }
             Request::Run { options } => match session.as_mut() {
                 Some((session, info)) => {
-                    if inject_fault("run", info.on_gpu) {
-                        injected_backend_error()
+                    if let Some(error) = inject_fault("run", info.on_gpu) {
+                        error
                     } else {
                         match session.run(&pcm, &options) {
                             Ok(transcript) => Response::Transcript(transcript),
@@ -201,8 +201,8 @@ fn serve_stream(
     while let Ok(Incoming { request, pcm }) = requests.recv() {
         let (response, done) = match request {
             Request::Feed => {
-                if inject_fault("feed", on_gpu) {
-                    write_message(output, &injected_backend_error(), None)?;
+                if let Some(error) = inject_fault("feed", on_gpu) {
+                    write_message(output, &error, None)?;
                     continue;
                 }
                 match stream.feed(&pcm) {
@@ -215,8 +215,8 @@ fn serve_stream(
                 }
             }
             Request::Finalize { want_language } => {
-                if inject_fault("finalize", on_gpu) {
-                    write_message(output, &injected_backend_error(), None)?;
+                if let Some(error) = inject_fault("finalize", on_gpu) {
+                    write_message(output, &error, None)?;
                     break;
                 }
                 match stream.finalize() {
@@ -264,24 +264,31 @@ fn not_loaded() -> Response {
 /// A failed run, feed or finalize. A backend error (a lost GPU device, a
 /// failed graph compute) can leave this process's backend unusable for
 /// every later run, so it gets its own response and the parent replaces
-/// the worker.
+/// the worker. So does a lack of memory, which a run on CPU may not have.
 fn run_error(e: transcribe_cpp::Error) -> Response {
-    if e.kind() == ErrorKind::Backend {
-        Response::BackendError(e.to_string())
-    } else {
-        Response::Error(e.to_string())
+    match e.kind() {
+        ErrorKind::Backend => Response::BackendError(e.to_string()),
+        ErrorKind::OutOfMemory => Response::OutOfMemory(e.to_string()),
+        _ => Response::Error(e.to_string()),
     }
 }
 
-fn injected_backend_error() -> Response {
-    Response::BackendError("injected backend error".to_string())
+/// `what` failed while loading a model. The parent starts another worker for
+/// CPU when the GPU's memory is short; any other failure is final.
+fn load_error(what: &str, e: transcribe_cpp::Error) -> Box<Response> {
+    let message = format!("{what}: {e}");
+    Box::new(if e.kind() == ErrorKind::OutOfMemory {
+        Response::OutOfMemory(message)
+    } else {
+        Response::Error(message)
+    })
 }
 
 fn load(
     path: &Path,
     backend: Backend,
     selector: DeviceSelector,
-) -> Result<(Session, LoadedInfo), String> {
+) -> Result<(Session, LoadedInfo), Box<Response>> {
     let device = match selector {
         DeviceSelector::Auto => None,
         DeviceSelector::Key(key) => {
@@ -302,19 +309,23 @@ fn load(
                 .into_iter()
                 .find(|d| d.index == Some(index))
                 .ok_or_else(|| {
-                    format!("No compute device with index {index} (see --list-devices)")
+                    Box::new(Response::Error(format!(
+                        "No compute device with index {index} (see --list-devices)"
+                    )))
                 })?;
             if matches!(device.device_type, DeviceType::Accel | DeviceType::Unknown) {
-                return Err(format!(
+                return Err(Box::new(Response::Error(format!(
                     "Device index {index} ({}) cannot host a model",
                     device.kind
-                ));
+                ))));
             }
             Some(device)
         }
     };
 
-    inject_fault("load", backend != Backend::Cpu);
+    if let Some(error) = inject_fault("load", backend != Backend::Cpu) {
+        return Err(Box::new(error));
+    }
     let model = Model::load_with(
         path,
         &ModelOptions {
@@ -323,10 +334,10 @@ fn load(
             ..Default::default()
         },
     )
-    .map_err(|e| format!("Failed to load model: {e}"))?;
+    .map_err(|e| load_error("Failed to load model", e))?;
     let session = model
         .session()
-        .map_err(|e| format!("Failed to create session: {e}"))?;
+        .map_err(|e| load_error("Failed to create session", e))?;
     let bound = model.device().ok().map(|d| DeviceInfo::from_device(&d));
     let backend_name = model.backend();
     let info = LoadedInfo {
@@ -344,7 +355,7 @@ fn load(
         device_uuid: bound.as_ref().and_then(|d| d.device_uuid.clone()),
         capabilities: model
             .capabilities()
-            .map_err(|e| format!("Failed to read model capabilities: {e}"))?,
+            .map_err(|e| load_error("Failed to read model capabilities", e))?,
         supports_initial_prompt: model.supports(Feature::InitialPrompt),
         supports_long_form: model.supports(Feature::LongForm),
         supports_vocabulary: model.supports(Feature::Vocabulary),
@@ -353,28 +364,27 @@ fn load(
 }
 
 /// Debug-build fault injection for exercising crash/hang recovery:
-/// `HANDY_WORKER_FAULT=<abort|segv|hang|backend>@<init|list|load|run|feed|finalize>`
+/// `HANDY_WORKER_FAULT=<abort|segv|hang|backend|oom>@<init|list|load|run|feed|finalize>`
 /// (`abort` is what `GGML_ASSERT` ends in, `segv` a real invalid memory write,
-/// `backend` a backend error such as a lost device, which returns true so the
-/// caller answers with it; only at `run`, `feed` and `finalize`)
+/// `backend` a backend error such as a lost device, `oom` a lack of memory:
+/// these two return the response for the caller to answer with, so they only
+/// work at `load`, `run`, `feed` and `finalize`)
 /// (`init` is backend registration, before the hello). With `HANDY_WORKER_FAULT_ONCE=<marker
 /// path>` it fires only in the first worker to reach that stage (the marker
 /// file records that it fired). With `HANDY_WORKER_FAULT_GPU_ONLY=1` it fires
 /// only on a GPU (backend init and device listing count as GPU work unless
 /// the worker is CPU-only), so recovery on CPU can succeed.
 #[cfg(debug_assertions)]
-fn inject_fault(stage: &str, on_gpu: bool) -> bool {
+fn inject_fault(stage: &str, on_gpu: bool) -> Option<Response> {
     let Ok(spec) = std::env::var("HANDY_WORKER_FAULT") else {
-        return false;
+        return None;
     };
-    let Some((kind, at)) = spec.split_once('@') else {
-        return false;
-    };
+    let (kind, at) = spec.split_once('@')?;
     if at != stage {
-        return false;
+        return None;
     }
     if !on_gpu && std::env::var_os("HANDY_WORKER_FAULT_GPU_ONLY").is_some() {
-        return false;
+        return None;
     }
     if let Some(marker) = std::env::var_os("HANDY_WORKER_FAULT_ONCE") {
         if std::fs::OpenOptions::new()
@@ -383,7 +393,7 @@ fn inject_fault(stage: &str, on_gpu: bool) -> bool {
             .open(&marker)
             .is_err()
         {
-            return false;
+            return None;
         }
     }
     eprintln!("injected fault: {kind} at {stage}");
@@ -398,19 +408,20 @@ fn inject_fault(stage: &str, on_gpu: bool) -> bool {
             #[cfg(unix)]
             libc::signal(libc::SIGSEGV, libc::SIG_DFL);
             std::ptr::write_volatile(std::ptr::null_mut::<u32>(), 1);
-            false
+            None
         },
         "hang" => loop {
             std::thread::sleep(std::time::Duration::from_secs(3600));
         },
-        "backend" => true,
-        _ => false,
+        "backend" => Some(Response::BackendError("injected backend error".to_string())),
+        "oom" => Some(Response::OutOfMemory("injected lack of memory".to_string())),
+        _ => None,
     }
 }
 
 #[cfg(not(debug_assertions))]
-fn inject_fault(_stage: &str, _on_gpu: bool) -> bool {
-    false
+fn inject_fault(_stage: &str, _on_gpu: bool) -> Option<Response> {
+    None
 }
 
 /// Logs go to stderr as `\x01LEVEL\ttarget\tmessage` lines; the parent
