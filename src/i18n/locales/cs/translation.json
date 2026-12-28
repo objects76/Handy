@@ -34,28 +34,6 @@
       "download": "Stáhnout modely ({{size}})",
       "continue": "Pokračovat"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "Rychlý a poměrně přesný."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "Dobrá přesnost, střední rychlost"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "Vyvážená přesnost a rychlost."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "Dobrá přesnost, ale pomalý."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "Optimalizováno pro tchajwanskou mandarínštinu. Podpora přepínání jazyků."
-      }
-    },
     "errors": {
       "selectModel": "Nepodařilo se vybrat model"
     },
@@ -275,7 +253,7 @@
     "accuracy": "Přesnost",
     "search": "Hledat modely",
     "allLabel": "Modely řeči",
-    "noMatch": "Pro „{{query}}“ nic nenalezeno. Zkuste jazyk nebo rodinu modelů, například Whisper či Parakeet",
+    "noMatch": "Pro „{{query}}“ nic nenalezeno. Zkuste jazyk nebo rodinu modelů, například Cohere či TinyASR",
     "noFilterMatch": "Těmto filtrům žádné modely neodpovídají",
     "speedUntested": "Rychlost zatím nebyla změřena",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "Chybí jazyk",
     "allLanguages": "Vše",
     "downloadingLine": "Stahuje se {{percent}} % z {{total}}",
-    "customLine": "Přidáno z vaší složky modelů. Nehodnoceno.",
-    "legacyLine": "Starší stažená verze. Nehodnoceno."
+    "customLine": "Přidáno z vaší složky modelů. Nehodnoceno."
   },
   "languagePicker": {
     "search": "Hledat jazyky",

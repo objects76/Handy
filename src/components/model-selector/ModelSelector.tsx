@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { listen } from "@tauri-apps/api/event";
 import { commands } from "@/bindings";
-import { getTranslatedModelName } from "../../lib/utils/modelTranslation";
 import { useModelStore } from "../../stores/modelStore";
 import { LANGUAGE_DETECTOR_ID } from "../../hooks/useLanguageDetector";
 import {
@@ -166,7 +165,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
         const modelId = verifyingKeys[0];
         const model = models.find((m) => m.id === modelId);
         const modelName = model
-          ? getTranslatedModelName(model, t)
+          ? model.name
           : t("modelSelector.verifyingGeneric").replace("...", "");
         return t("modelSelector.verifying", { modelName });
       } else {
@@ -195,25 +194,25 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
     switch (modelStatus) {
       case "ready":
         return currentModelInfo
-          ? getTranslatedModelName(currentModelInfo, t)
+          ? currentModelInfo.name
           : t("modelSelector.modelReady");
       case "loading":
         return currentModelInfo
           ? t("modelSelector.loading", {
-              modelName: getTranslatedModelName(currentModelInfo, t),
+              modelName: currentModelInfo.name,
             })
           : t("modelSelector.loadingGeneric");
       case "error":
         return modelError || t("modelSelector.modelError");
       case "unloaded":
         return currentModelInfo
-          ? getTranslatedModelName(currentModelInfo, t)
+          ? currentModelInfo.name
           : t("modelSelector.modelUnloaded");
       case "none":
         return t("modelSelector.noModelDownloadRequired");
       default:
         return currentModelInfo
-          ? getTranslatedModelName(currentModelInfo, t)
+          ? currentModelInfo.name
           : t("modelSelector.modelUnloaded");
     }
   };

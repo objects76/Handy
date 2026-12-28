@@ -34,28 +34,6 @@
       "download": "下载模型（{{size}}）",
       "continue": "继续"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "快速且相当准确。"
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "准确度高，速度适中"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "准确度和速度均衡。"
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "准确度高，但速度较慢。"
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "针对台湾国语优化。支持语码转换。"
-      }
-    },
     "errors": {
       "selectModel": "选择模型失败"
     },
@@ -275,7 +253,7 @@
     "accuracy": "准确度",
     "search": "搜索模型",
     "allLabel": "语音模型",
-    "noMatch": "没有与“{{query}}”匹配的内容。试试语言名称，或 Whisper、Parakeet 这样的模型系列",
+    "noMatch": "没有与“{{query}}”匹配的内容。试试语言名称，或 Cohere、TinyASR 这样的模型系列",
     "noFilterMatch": "没有符合这些筛选条件的模型",
     "speedUntested": "尚未测速",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "缺少某种语言",
     "allLanguages": "全部",
     "downloadingLine": "正在下载 {{percent}}%（共 {{total}}）",
-    "customLine": "从您的模型文件夹添加，未评级。",
-    "legacyLine": "较早下载的版本，未评级。"
+    "customLine": "从您的模型文件夹添加，未评级。"
   },
   "languagePicker": {
     "search": "搜索语言",

@@ -2,8 +2,8 @@ import { createContext, useContext } from "react";
 import type { CatalogModel } from "@handy-computer/models";
 import type { Grading } from "@/lib/models/grading";
 
-/** Curated (onboarding offers it), catalog (untested), custom or legacy. */
-export type ModelKind = "curated" | "catalog" | "custom" | "legacy";
+/** Curated (onboarding offers it), catalog (untested) or custom. */
+export type ModelKind = "curated" | "catalog" | "custom";
 
 /** A model as the table shows it, whichever page's list it came from. */
 export interface TableModel {
@@ -16,7 +16,7 @@ export interface TableModel {
   sizeMb: number;
   quant: string | null;
   kind: ModelKind;
-  /** Its catalog entry, which grades it; none for custom and legacy. */
+  /** Its catalog entry, which grades it; none for custom. */
   model?: CatalogModel;
 }
 

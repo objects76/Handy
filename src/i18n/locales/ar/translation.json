@@ -34,28 +34,6 @@
       "download": "تنزيل النماذج ({{size}})",
       "continue": "متابعة"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": ".سريع ودقيق إلى حد ما"
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": ".دقة جيدة، سرعة متوسطة"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": ".توازن بين الدقة والسرعة"
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": ".دقة جيدة، لكنه بطيء"
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "محسّن للماندرين التايوانية. دعم التبديل بين اللغات."
-      }
-    },
     "errors": {
       "selectModel": "فشل تحديد النموذج"
     },
@@ -275,7 +253,7 @@
     "accuracy": "الدقة",
     "search": "البحث عن النماذج",
     "allLabel": "نماذج الكلام",
-    "noMatch": "لا شيء يطابق «{{query}}». جرّب لغة، أو عائلة نماذج مثل Whisper أو Parakeet",
+    "noMatch": "لا شيء يطابق «{{query}}». جرّب لغة، أو عائلة نماذج مثل Cohere أو TinyASR",
     "noFilterMatch": "لا توجد نماذج تطابق هذه التصفيات",
     "speedUntested": "لم تُقَس السرعة بعد",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "لغة ناقصة",
     "allLanguages": "الكل",
     "downloadingLine": "جارٍ تنزيل {{percent}}% من {{total}}",
-    "customLine": "أُضيف من مجلد نماذجك. غير مُقيَّم.",
-    "legacyLine": "تنزيل أقدم. غير مُقيَّم."
+    "customLine": "أُضيف من مجلد نماذجك. غير مُقيَّم."
   },
   "languagePicker": {
     "search": "البحث عن اللغات",

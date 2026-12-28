@@ -22,36 +22,11 @@ use std::path::Path;
 
 use super::gguf_meta::{self, GgufError, GgufMetadata};
 
-/// Architecture strings transcribe-cpp can load — the `.name` of each arch under
-/// its `src/arch/`, which is exactly the value stored in `general.architecture`.
-/// Keep this in sync with transcribe-cpp; an arch absent here still parses, it's
-/// just surfaced as [`Compatibility::MaybeIncompatible`] rather than promised.
-pub const KNOWN_ARCHES: &[&str] = &[
-    "whisper",
-    "parakeet",
-    "qwen3_asr",
-    "voxtral",
-    "voxtral_realtime",
-    "cohere",
-    "cohere_asr",
-    "cohere_v2",
-    "canary",
-    "canary_qwen",
-    "moonshine",
-    "moonshine_streaming",
-    "sensevoice",
-    "gigaam",
-    "granite",
-    "granite_speech",
-    "granite_nar",
-    "granite_speech_nar",
-    "funasr_nano",
-    "granite5_ctc",
-    "granite_speech5_ctc",
-    "medasr",
-    "moss",
-    "sortformer",
-];
+/// The GGUF architectures Handy offers, as stored in `general.architecture`:
+/// Cohere's. transcribe-cpp can load more, but this build keeps only Cohere and
+/// TinyASR models, so any other GGUF is [`Compatibility::MaybeIncompatible`] and
+/// neither the catalog nor the on-disk scans list it.
+pub const KNOWN_ARCHES: &[&str] = &["cohere", "cohere_asr", "cohere_v2"];
 
 // GGUF metadata keys transcribe-cpp writes for ASR models.
 const KEY_ARCH: &str = "general.architecture";
@@ -235,11 +210,11 @@ mod tests {
     #[test]
     fn known_arch_is_compatible_and_reads_caps() {
         let meta = meta_with(vec![
-            ("general.architecture", GgufValue::String("parakeet".into())),
             (
-                "general.name",
-                GgufValue::String("Parakeet Unified EN 0.6B".into()),
+                "general.architecture",
+                GgufValue::String("cohere_v2".into()),
             ),
+            ("general.name", GgufValue::String("My Cohere".into())),
             ("stt.capability.streaming", GgufValue::Bool(true)),
             (
                 "general.languages",
@@ -248,29 +223,12 @@ mod tests {
         ]);
         let probe = CapabilityProbe::from_metadata(&meta);
         assert_eq!(probe.verdict, Compatibility::Compatible);
-        assert_eq!(
-            probe.display_name.as_deref(),
-            Some("Parakeet Unified EN 0.6B")
-        );
-        assert_eq!(probe.architecture.as_deref(), Some("parakeet"));
+        assert_eq!(probe.display_name.as_deref(), Some("My Cohere"));
+        assert_eq!(probe.architecture.as_deref(), Some("cohere_v2"));
         assert_eq!(probe.supports_streaming, Some(true));
         assert_eq!(probe.languages, Some(vec!["en".to_string()]));
         // Absent key stays unknown rather than defaulting to false.
         assert_eq!(probe.supports_translation, None);
-    }
-
-    #[test]
-    fn granite_speech5_ctc_is_compatible() {
-        // The catalog calls this family `granite5_ctc`, but transcribe.cpp writes
-        // `granite_speech5_ctc` into the GGUF.
-        let meta = meta_with(vec![(
-            "general.architecture",
-            GgufValue::String("granite_speech5_ctc".into()),
-        )]);
-        assert_eq!(
-            CapabilityProbe::from_metadata(&meta).verdict,
-            Compatibility::Compatible
-        );
     }
 
     #[test]

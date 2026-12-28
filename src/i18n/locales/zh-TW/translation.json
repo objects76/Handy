@@ -34,28 +34,6 @@
       "download": "下載模型（{{size}}）",
       "continue": "繼續"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "快速且相當準確"
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "準確度高，速度適中"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "準確度和速度均衡"
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "準確度高，但速度較慢"
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "針對臺灣華語最佳化。支援語碼轉換。"
-      }
-    },
     "errors": {
       "selectModel": "選擇模型失敗"
     },
@@ -275,7 +253,7 @@
     "accuracy": "準確度",
     "search": "搜尋模型",
     "allLabel": "語音模型",
-    "noMatch": "找不到符合「{{query}}」的項目。試試輸入語言，或是 Whisper、Parakeet 這類系列名稱",
+    "noMatch": "找不到符合「{{query}}」的項目。試試輸入語言，或是 Cohere、TinyASR 這類系列名稱",
     "noFilterMatch": "沒有符合這些篩選條件的模型",
     "speedUntested": "尚未測量速度",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "缺少某種語言",
     "allLanguages": "全部",
     "downloadingLine": "已下載 {{percent}}%（共 {{total}}）",
-    "customLine": "從您的模型資料夾新增。未評分。",
-    "legacyLine": "較舊的下載項目。未評分。"
+    "customLine": "從您的模型資料夾新增。未評分。"
   },
   "languagePicker": {
     "search": "搜尋語言",

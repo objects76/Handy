@@ -1,16 +1,16 @@
 /**
- * Grades, speeds and picks from @handy-computer/models (the same catalog as
- * src-tauri/src/catalog/catalog.json).
+ * Grades, speeds and picks for the offered models (`offered.ts`), by
+ * @handy-computer/models' method.
  */
 import {
   accuracyGrade,
   bestScore,
-  catalog,
   languageIdentity,
   modelMatchesLanguage,
   type CatalogModel,
   type MachineTier,
 } from "@handy-computer/models";
+import { catalog } from "./offered";
 import type { GradeLetter } from "@/components/shared/GradeChip";
 
 export type { CatalogModel, MachineTier };

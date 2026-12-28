@@ -34,28 +34,6 @@
       "download": "Download modeller ({{size}})",
       "continue": "Fortsæt"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "Hurtig og ret nøjagtig."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "God nøjagtighed, middel hastighed"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "Afbalanceret nøjagtighed og hastighed."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "God nøjagtighed, men langsom."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "Optimeret til taiwansk mandarin. Understøtter kodeskift."
-      }
-    },
     "errors": {
       "selectModel": "Kunne ikke vælge model"
     },
@@ -275,7 +253,7 @@
     "accuracy": "Nøjagtighed",
     "search": "Søg efter modeller",
     "allLabel": "Talemodeller",
-    "noMatch": "Intet matcher »{{query}}«. Prøv et sprog eller en familie som Whisper eller Parakeet",
+    "noMatch": "Intet matcher »{{query}}«. Prøv et sprog eller en familie som Cohere eller TinyASR",
     "noFilterMatch": "Ingen modeller matcher disse filtre",
     "speedUntested": "Hastighed er ikke målt endnu",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "Mangler et sprog",
     "allLanguages": "Alle",
     "downloadingLine": "Downloader {{percent}} % af {{total}}",
-    "customLine": "Tilføjet fra din modelmappe. Ikke bedømt.",
-    "legacyLine": "En ældre download. Ikke bedømt."
+    "customLine": "Tilføjet fra din modelmappe. Ikke bedømt."
   },
   "languagePicker": {
     "search": "Søg efter sprog",

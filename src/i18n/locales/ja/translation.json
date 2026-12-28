@@ -34,28 +34,6 @@
       "download": "モデルをダウンロード ({{size}})",
       "continue": "続行"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "高速でそこそこ正確。"
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "良好な精度、中程度の速度"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "精度と速度のバランスが良い。"
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "良好な精度、ただし低速。"
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "台湾華語に最適化。コードスイッチングに対応。"
-      }
-    },
     "errors": {
       "selectModel": "モデルの選択に失敗しました"
     },
@@ -275,7 +253,7 @@
     "accuracy": "精度",
     "search": "モデルを検索",
     "allLabel": "音声モデル一覧",
-    "noMatch": "「{{query}}」に一致するものはありません。言語名や、Whisper・Parakeet などのファミリー名で試してください",
+    "noMatch": "「{{query}}」に一致するものはありません。言語名や、Cohere・TinyASR などのファミリー名で試してください",
     "noFilterMatch": "この条件に一致するモデルはありません",
     "speedUntested": "速度は未測定です",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "言語が見つからない場合",
     "allLanguages": "すべて",
     "downloadingLine": "{{total}} のうち {{percent}}% をダウンロード中",
-    "customLine": "モデルフォルダから追加されました。評価対象外です。",
-    "legacyLine": "以前のダウンロードです。評価対象外です。"
+    "customLine": "モデルフォルダから追加されました。評価対象外です。"
   },
   "languagePicker": {
     "search": "言語を検索",

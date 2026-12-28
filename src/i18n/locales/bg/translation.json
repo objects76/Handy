@@ -34,28 +34,6 @@
       "download": "Изтегляне на модели ({{size}})",
       "continue": "Продължи"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "Бърз и доста точен."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "Добра точност, средна скорост."
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "Баланс между точност и скорост."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "Добра точност, но по-бавен."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "Оптимизиран за тайвански мандарин. Поддръжка на смесване на езици."
-      }
-    },
     "errors": {
       "selectModel": "Неуспешно избиране на модел"
     },
@@ -275,7 +253,7 @@
     "accuracy": "Точност",
     "search": "Търсене на модели",
     "allLabel": "Модели за реч",
-    "noMatch": "Нищо не съвпада с „{{query}}“. Опитайте с език или семейство като Whisper или Parakeet",
+    "noMatch": "Нищо не съвпада с „{{query}}“. Опитайте с език или семейство като Cohere или TinyASR",
     "noFilterMatch": "Няма модели, които отговарят на тези филтри",
     "speedUntested": "Скоростта още не е измерена",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "Липсва език",
     "allLanguages": "Всички",
     "downloadingLine": "Изтегляне {{percent}}% от {{total}}",
-    "customLine": "Добавен от папката ви с модели. Без оценка.",
-    "legacyLine": "По-старо изтегляне. Без оценка."
+    "customLine": "Добавен от папката ви с модели. Без оценка."
   },
   "languagePicker": {
     "search": "Търсене на езици",

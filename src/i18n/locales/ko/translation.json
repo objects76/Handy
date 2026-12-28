@@ -34,28 +34,6 @@
       "download": "모델 다운로드 ({{size}})",
       "continue": "계속"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "빠르고 상당히 정확합니다."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "좋은 정확도, 중간 속도"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "정확도와 속도의 균형."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "좋은 정확도지만 느립니다."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "대만 만다린에 최적화. 코드 스위칭 지원."
-      }
-    },
     "errors": {
       "selectModel": "모델을 선택하지 못했습니다"
     },
@@ -275,7 +253,7 @@
     "accuracy": "정확도",
     "search": "모델 검색",
     "allLabel": "음성 모델 목록",
-    "noMatch": "「{{query}}」와(과) 일치하는 항목이 없습니다. 언어나 Whisper, Parakeet 같은 계열을 검색해 보세요",
+    "noMatch": "「{{query}}」와(과) 일치하는 항목이 없습니다. 언어나 Cohere, TinyASR 같은 계열을 검색해 보세요",
     "noFilterMatch": "이 필터와 일치하는 모델이 없습니다",
     "speedUntested": "속도를 아직 측정하지 않았습니다",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "빠진 언어가 있나요?",
     "allLanguages": "전체",
     "downloadingLine": "{{total}} 중 {{percent}}% 다운로드 중",
-    "customLine": "모델 폴더에서 추가됨. 등급 없음.",
-    "legacyLine": "이전 다운로드입니다. 등급 없음."
+    "customLine": "모델 폴더에서 추가됨. 등급 없음."
   },
   "languagePicker": {
     "search": "언어 검색",
@@ -917,7 +894,7 @@
         "title": "감사의 말",
         "ggml": {
           "title": "ggml",
-          "description": "OpenAI의 Whisper 자동 음성 인식 모델의 고성능 추론",
+          "description": "기기에서 머신러닝 추론을 실행하는 고성능 텐서 라이브러리",
           "details": "Handy는 빠르고 로컬 음성-텍스트 처리를 위해 ggml를 사용합니다. Georgi Gerganov와 기여자들의 놀라운 작업에 감사드립니다."
         }
       }

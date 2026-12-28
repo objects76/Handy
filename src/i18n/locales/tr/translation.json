@@ -34,28 +34,6 @@
       "download": "Modelleri indir ({{size}})",
       "continue": "Devam et"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "Hızlı ve oldukça doğru."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "İyi doğruluk, orta hız."
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "Dengeli doğruluk ve hız."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "İyi doğruluk, ancak yavaş."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "Tayvan Mandarin Çincesi için optimize edilmiş. Dil değiştirme desteği."
-      }
-    },
     "errors": {
       "selectModel": "Model seçilemedi"
     },
@@ -275,7 +253,7 @@
     "accuracy": "Doğruluk",
     "search": "Model ara",
     "allLabel": "Konuşma modelleri",
-    "noMatch": "“{{query}}” ile eşleşen bir şey yok. Bir dil veya Whisper ya da Parakeet gibi bir aile deneyin",
+    "noMatch": "“{{query}}” ile eşleşen bir şey yok. Bir dil veya Cohere ya da TinyASR gibi bir aile deneyin",
     "noFilterMatch": "Bu filtrelerle eşleşen model yok",
     "speedUntested": "Hız henüz ölçülmedi",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "Eksik bir dil var",
     "allLanguages": "Tümü",
     "downloadingLine": "{{total}} içinden %{{percent}} indiriliyor",
-    "customLine": "Modeller klasörünüzden eklendi. Derecelendirilmedi.",
-    "legacyLine": "Eski bir indirme. Derecelendirilmedi."
+    "customLine": "Modeller klasörünüzden eklendi. Derecelendirilmedi."
   },
   "languagePicker": {
     "search": "Dil ara",

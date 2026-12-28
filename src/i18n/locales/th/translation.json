@@ -34,28 +34,6 @@
       "download": "ดาวน์โหลดโมเดล ({{size}})",
       "continue": "ดำเนินการต่อ"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "เร็วและแม่นยำพอสมควร"
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "แม่นยำดี ความเร็วปานกลาง"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "สมดุลระหว่างความแม่นยำและความเร็ว"
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "แม่นยำดี แต่ช้า"
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "ปรับแต่งเพื่อภาษาจีนกลางไต้หวัน รองรับการพูดสลับภาษา"
-      }
-    },
     "errors": {
       "selectModel": "เลือกโมเดลไม่สำเร็จ"
     },
@@ -275,7 +253,7 @@
     "accuracy": "ความแม่นยำ",
     "search": "ค้นหาโมเดล",
     "allLabel": "โมเดลรู้จำเสียง",
-    "noMatch": "ไม่พบรายการที่ตรงกับ “{{query}}” ลองค้นหาด้วยชื่อภาษา หรือตระกูลโมเดลอย่าง Whisper หรือ Parakeet",
+    "noMatch": "ไม่พบรายการที่ตรงกับ “{{query}}” ลองค้นหาด้วยชื่อภาษา หรือตระกูลโมเดลอย่าง Cohere หรือ TinyASR",
     "noFilterMatch": "ไม่มีโมเดลที่ตรงกับตัวกรองนี้",
     "speedUntested": "ยังไม่ได้วัดความเร็ว",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "ไม่มีภาษาที่ต้องการ",
     "allLanguages": "ทั้งหมด",
     "downloadingLine": "กำลังดาวน์โหลด {{percent}}% จาก {{total}}",
-    "customLine": "เพิ่มจากโฟลเดอร์โมเดลของคุณ ไม่มีการจัดระดับ",
-    "legacyLine": "ไฟล์ดาวน์โหลดรูปแบบเก่า ไม่มีการจัดระดับ"
+    "customLine": "เพิ่มจากโฟลเดอร์โมเดลของคุณ ไม่มีการจัดระดับ"
   },
   "languagePicker": {
     "search": "ค้นหาภาษา",

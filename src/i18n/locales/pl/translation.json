@@ -34,28 +34,6 @@
       "download": "Pobierz modele ({{size}})",
       "continue": "Kontynuuj"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "Szybki i dość dokładny."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "Dobra dokładność, średnia szybkość"
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "Zrównoważona dokładność i szybkość."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "Dobra dokładność, ale wolny."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "Zoptymalizowany dla tajwańskiego mandaryńskiego. Obsługa przełączania języków."
-      }
-    },
     "errors": {
       "selectModel": "Nie udało się wybrać modelu"
     },
@@ -275,7 +253,7 @@
     "accuracy": "Dokładność",
     "search": "Szukaj modeli",
     "allLabel": "Modele mowy",
-    "noMatch": "Nic nie pasuje do „{{query}}”. Spróbuj wpisać język lub rodzinę, np. Whisper albo Parakeet",
+    "noMatch": "Nic nie pasuje do „{{query}}”. Spróbuj wpisać język lub rodzinę, np. Cohere albo TinyASR",
     "noFilterMatch": "Żaden model nie pasuje do tych filtrów",
     "speedUntested": "Szybkość nie została jeszcze zmierzona",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "Brakuje języka",
     "allLanguages": "Wszystkie",
     "downloadingLine": "Pobieranie {{percent}}% z {{total}}",
-    "customLine": "Dodany z Twojego folderu modeli. Bez oceny.",
-    "legacyLine": "Starsza wersja pobrania. Bez oceny."
+    "customLine": "Dodany z Twojego folderu modeli. Bez oceny."
   },
   "languagePicker": {
     "search": "Szukaj języków",

@@ -34,28 +34,6 @@
       "download": "Загрузить модели ({{size}})",
       "continue": "Продолжить"
     },
-    "models": {
-      "small": {
-        "name": "Whisper Small",
-        "description": "Быстрая и достаточно точная."
-      },
-      "medium": {
-        "name": "Whisper Medium",
-        "description": "Хорошая точность, средняя скорость."
-      },
-      "turbo": {
-        "name": "Whisper Turbo",
-        "description": "Сбалансированная точность и скорость."
-      },
-      "large": {
-        "name": "Whisper Large",
-        "description": "Хорошая точность, но медленная."
-      },
-      "breeze-asr": {
-        "name": "Breeze ASR",
-        "description": "Оптимизирована для тайваньского мандаринского. Поддержка переключения языков."
-      }
-    },
     "errors": {
       "selectModel": "Не удалось выбрать модель"
     },
@@ -275,7 +253,7 @@
     "accuracy": "Точность",
     "search": "Поиск моделей",
     "allLabel": "Модели распознавания речи",
-    "noMatch": "Ничего не найдено по запросу «{{query}}». Попробуйте язык или семейство, например Whisper или Parakeet",
+    "noMatch": "Ничего не найдено по запросу «{{query}}». Попробуйте язык или семейство, например Cohere или TinyASR",
     "noFilterMatch": "Нет моделей, подходящих под эти фильтры",
     "speedUntested": "Скорость ещё не измерена",
     "speedWords": {
@@ -295,8 +273,7 @@
     "missingLanguage": "Нет нужного языка",
     "allLanguages": "Все",
     "downloadingLine": "Загрузка {{percent}} % из {{total}}",
-    "customLine": "Добавлена из вашей папки моделей. Не оценивается.",
-    "legacyLine": "Старая загрузка. Не оценивается."
+    "customLine": "Добавлена из вашей папки моделей. Не оценивается."
   },
   "languagePicker": {
     "search": "Поиск языков",
