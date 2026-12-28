@@ -86,6 +86,17 @@ impl Drop for TypingTurn {
     }
 }
 
+/// Runs `then`, off the async threads, once everything queued so far is typed.
+/// What is queued later waits for it in turn.
+pub fn after_typing(then: impl FnOnce() + Send + 'static) {
+    // No session is 0, so this passes nothing on.
+    let mut turn = TypingTurn::join(0);
+    tauri::async_runtime::spawn(async move {
+        turn.wait().await;
+        let _ = tauri::async_runtime::spawn_blocking(then).await;
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
