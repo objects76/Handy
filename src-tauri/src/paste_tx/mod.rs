@@ -166,23 +166,14 @@ pub(crate) fn evaluate(state: &TxState, now: Instant) -> WaitDecision {
 /// read within timeout") rather than failing silently, so a shorter hold
 /// (measured working at 10ms on a fast machine, cutting visible latency from
 /// ~110ms to ~20ms) can be tried as its own experiment later.
-const CHORD_HOLD_MS: u64 = 100;
+const CHORD_HOLD: std::time::Duration = std::time::Duration::from_millis(100);
 
 /// Sends the platform paste chord for the configured method.
 pub(crate) fn send_chord(
     enigo: &mut enigo::Enigo,
     paste_method: &crate::settings::PasteMethod,
 ) -> Result<(), String> {
-    use crate::settings::PasteMethod;
-    match paste_method {
-        PasteMethod::CtrlV => crate::input::send_paste_ctrl_v(enigo, CHORD_HOLD_MS),
-        PasteMethod::CtrlShiftV => crate::input::send_paste_ctrl_shift_v(enigo, CHORD_HOLD_MS),
-        PasteMethod::ShiftInsert => crate::input::send_paste_shift_insert(enigo, CHORD_HOLD_MS),
-        other => Err(format!(
-            "Invalid paste method for clipboard paste: {:?}",
-            other
-        )),
-    }
+    crate::input::send_paste_keys(enigo, *paste_method, CHORD_HOLD)
 }
 
 /// Attempts the receipt-sequenced paste. Returns `Err` before anything has
