@@ -13,6 +13,7 @@ use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use crate::linux_typing::{is_installed, run_wl_copy};
 use crate::utils::is_wayland;
 use arboard::{ClearExtLinux, Clipboard, GetExtLinux, LinuxClipboardKind, SetExtLinux};
 
@@ -34,15 +35,7 @@ fn with_arboard<T>(
 }
 
 fn use_wl_clipboard() -> bool {
-    is_wayland() && which("wl-copy") && which("wl-paste")
-}
-
-fn which(tool: &str) -> bool {
-    Command::new("which")
-        .arg(tool)
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+    is_wayland() && is_installed("wl-copy") && is_installed("wl-paste")
 }
 
 /// The current PRIMARY text, or `None` when it is empty, not text, or unreadable.
@@ -92,23 +85,7 @@ fn read_via_wl_paste() -> Option<String> {
 /// Puts `text` on PRIMARY.
 pub fn write(text: &str) -> Result<(), String> {
     if use_wl_clipboard() {
-        // Stdio::null: wl-copy forks a server that would keep piped fds open.
-        let status = Command::new("wl-copy")
-            .args(["--primary", "--"])
-            .arg(text)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map_err(|e| format!("Failed to execute wl-copy: {e}"))?;
-        return if status.success() {
-            Ok(())
-        } else {
-            Err(
-                "wl-copy --primary failed (does the compositor support the primary selection?)"
-                    .into(),
-            )
-        };
+        return wl_copy_primary(&["--", text]);
     }
     with_arboard(|c| c.set().clipboard(LinuxClipboardKind::Primary).text(text))
 }
@@ -126,18 +103,12 @@ pub fn restore(saved: Option<String>) {
 
 fn clear() -> Result<(), String> {
     if use_wl_clipboard() {
-        let status = Command::new("wl-copy")
-            .args(["--primary", "--clear"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map_err(|e| format!("Failed to execute wl-copy: {e}"))?;
-        return if status.success() {
-            Ok(())
-        } else {
-            Err("wl-copy --primary --clear failed".into())
-        };
+        return wl_copy_primary(&["--clear"]);
     }
     with_arboard(|c| c.clear_with().clipboard(LinuxClipboardKind::Primary))
+}
+
+fn wl_copy_primary(args: &[&str]) -> Result<(), String> {
+    run_wl_copy(&[&["--primary"], args].concat())
+        .map_err(|e| format!("{e} (does the compositor support the primary selection?)"))
 }

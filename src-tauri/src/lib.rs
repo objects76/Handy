@@ -17,6 +17,8 @@ mod helpers;
 mod input;
 mod language_detection;
 mod languages;
+#[cfg(target_os = "linux")]
+mod linux_typing;
 mod llm_client;
 mod managers;
 mod memory;

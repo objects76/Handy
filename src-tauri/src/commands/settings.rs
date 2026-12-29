@@ -340,7 +340,7 @@ pub fn change_paste_method_setting(app: AppHandle, method: PasteMethod) -> Resul
 pub fn get_available_typing_tools() -> Vec<String> {
     #[cfg(target_os = "linux")]
     {
-        crate::clipboard::get_available_typing_tools()
+        crate::linux_typing::available_typing_tools()
     }
     #[cfg(not(target_os = "linux"))]
     {
