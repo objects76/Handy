@@ -591,7 +591,7 @@
         "edit": "Edit {{word}}",
         "save": "Save",
         "editAsText": "Edit as Text",
-        "editAsTextDescription": "One entry per line. You can paste a whole list from another editor. To correct how a term comes out, list the spellings after it: Docker = 도커, 다커",
+        "editAsTextDescription": "One entry per line. You can paste a whole list from another editor. To correct how a term comes out, list the spellings after it: Kubeflow = 쿠브플로, 큐브플로우",
         "lineTooLong": "Line {{line}} is longer than {{max}} characters"
       },
       "voiceActivityDetection": {

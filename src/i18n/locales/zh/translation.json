@@ -591,7 +591,7 @@
         "edit": "编辑 {{word}}",
         "save": "保存",
         "editAsText": "以文本编辑",
-        "editAsTextDescription": "每行一个条目。可以从其他编辑器粘贴整个列表。要纠正术语的写法，请在其后列出各种拼写：Docker = 도커, 다커",
+        "editAsTextDescription": "每行一个条目。可以从其他编辑器粘贴整个列表。要纠正术语的写法，请在其后列出各种拼写：Kubeflow = 쿠브플로, 큐브플로우",
         "lineTooLong": "第 {{line}} 行超过 {{max}} 个字符"
       },
       "voiceActivityDetection": {

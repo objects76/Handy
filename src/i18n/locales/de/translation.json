@@ -591,7 +591,7 @@
         "edit": "{{word}} bearbeiten",
         "save": "Speichern",
         "editAsText": "Als Text bearbeiten",
-        "editAsTextDescription": "Ein Eintrag pro Zeile. Du kannst eine ganze Liste aus einem anderen Editor einfügen. Um die Schreibweise eines Begriffs zu korrigieren, gib die Varianten dahinter an: Docker = 도커, 다커",
+        "editAsTextDescription": "Ein Eintrag pro Zeile. Du kannst eine ganze Liste aus einem anderen Editor einfügen. Um die Schreibweise eines Begriffs zu korrigieren, gib die Varianten dahinter an: Kubeflow = 쿠브플로, 큐브플로우",
         "lineTooLong": "Zeile {{line}} ist länger als {{max}} Zeichen"
       },
       "voiceActivityDetection": {

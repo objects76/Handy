@@ -70,7 +70,7 @@ export const CustomWordsTextDialog: React.FC<CustomWordsTextDialogProps> = ({
         onChange={(event) => setText(event.target.value)}
         aria-label={t("settings.advanced.customWords.title")}
         aria-invalid={tooLongLine !== null}
-        placeholder={"Docker = 도커, 다커\nKubernetes = 쿠버네티스\nHandy"}
+        placeholder={"Kubeflow = 쿠브플로, 큐브플로우\n박서연\nHandy"}
         spellCheck={false}
         autoCorrect="off"
         autoCapitalize="off"

@@ -591,7 +591,7 @@
         "edit": "{{word}} öğesini düzenle",
         "save": "Kaydet",
         "editAsText": "Metin Olarak Düzenle",
-        "editAsTextDescription": "Her satıra bir girdi. Başka bir düzenleyiciden tüm listeyi yapıştırabilirsiniz. Bir terimin yazımını düzeltmek için yazılışlarını ardından ekleyin: Docker = 도커, 다커",
+        "editAsTextDescription": "Her satıra bir girdi. Başka bir düzenleyiciden tüm listeyi yapıştırabilirsiniz. Bir terimin yazımını düzeltmek için yazılışlarını ardından ekleyin: Kubeflow = 쿠브플로, 큐브플로우",
         "lineTooLong": "{{line}}. satır {{max}} karakterden uzun"
       },
       "voiceActivityDetection": {

@@ -591,7 +591,7 @@
         "edit": "Rediger {{word}}",
         "save": "Gem",
         "editAsText": "Rediger som tekst",
-        "editAsTextDescription": "Én post pr. linje. Du kan indsætte en hel liste fra en anden editor. Angiv stavemåderne efter et udtryk for at rette det: Docker = 도커, 다커",
+        "editAsTextDescription": "Én post pr. linje. Du kan indsætte en hel liste fra en anden editor. Angiv stavemåderne efter et udtryk for at rette det: Kubeflow = 쿠브플로, 큐브플로우",
         "lineTooLong": "Linje {{line}} er længere end {{max}} tegn"
       },
       "voiceActivityDetection": {
