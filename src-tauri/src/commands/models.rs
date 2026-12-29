@@ -127,7 +127,6 @@ pub async fn delete_model(
         let tm = Arc::clone(&transcription_manager);
         tauri::async_runtime::spawn_blocking(move || tm.unload_model())
             .await
-            .map_err(|e| format!("Failed to unload model: {}", e))?
             .map_err(|e| format!("Failed to unload model: {}", e))?;
 
         update_settings(&app_handle, |settings| settings.selected_model.clear());
@@ -179,14 +178,11 @@ pub fn switch_active_model(app: &AppHandle, model_id: &str) -> Result<(), String
     if unload_timeout == ModelUnloadTimeout::Immediately {
         // Notify frontend — load_model won't be called so no events
         // would otherwise be emitted.
-        let _ = app.emit(
-            "model-state-changed",
-            ModelStateEvent {
-                event_type: "selection_changed".to_string(),
-                model_id: Some(model_id.to_string()),
-                model_name: Some(model_info.name.clone()),
-                error: None,
-            },
+        ModelStateEvent::emit(
+            app,
+            "selection_changed",
+            Some((model_id, Some(&model_info.name))),
+            None,
         );
         log::info!(
             "Model selection changed to {} (not loading — unload set to Immediately).",
