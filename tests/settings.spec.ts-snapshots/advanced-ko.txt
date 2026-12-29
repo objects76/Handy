@@ -59,11 +59,11 @@
 - button "More information"
 - textbox "단어 추가"
 - button "추가" [disabled]
-- button "텍스트로 편집"
 - button "Handy"
 - button "Handy 제거"
 - button "Docker = 도커"
 - button "Docker = 도커 제거"
+- button "텍스트로 편집"
 - heading "끝 공백 추가" [level=3]
 - button "More information"
 - checkbox "끝 공백 추가"
