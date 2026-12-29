@@ -84,6 +84,7 @@ export const HistoryLimit: React.FC = () => {
           title={t("settings.debug.historyLimit.confirmTitle")}
           closeLabel={t("common.close")}
           onOpenChange={cancel}
+          size="sm"
           contentFades={false}
           footer={
             <>
@@ -102,7 +103,7 @@ export const HistoryLimit: React.FC = () => {
             </>
           }
         >
-          <p className="text-sm text-text">
+          <p className="text-sm text-text [&:lang(ko)]:break-keep">
             {t("settings.debug.historyLimit.confirmDescription", {
               number: pending.deletes,
             })}
