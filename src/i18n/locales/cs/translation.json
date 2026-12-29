@@ -591,7 +591,7 @@
         "edit": "Upravit {{word}}",
         "save": "Uložit",
         "editAsText": "Upravit jako text",
-        "editAsTextDescription": "Jedna položka na řádek. Můžete vložit celý seznam z jiného editoru. Chcete-li opravit zápis výrazu, uveďte za ním jeho podoby: Docker = 도커, 다커",
+        "editAsTextDescription": "Jedna položka na řádek. Můžete vložit celý seznam z jiného editoru. Chcete-li opravit zápis výrazu, uveďte za ním jeho podoby: Kubeflow = 쿠브플로, 큐브플로우",
         "lineTooLong": "Řádek {{line}} je delší než {{max}} znaků"
       },
       "voiceActivityDetection": {

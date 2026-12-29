@@ -591,7 +591,7 @@
         "edit": "Modifier {{word}}",
         "save": "Enregistrer",
         "editAsText": "Modifier en texte",
-        "editAsTextDescription": "Une entrée par ligne. Vous pouvez coller une liste entière depuis un autre éditeur. Pour corriger l'écriture d'un terme, ajoutez les graphies après celui-ci : Docker = 도커, 다커",
+        "editAsTextDescription": "Une entrée par ligne. Vous pouvez coller une liste entière depuis un autre éditeur. Pour corriger l'écriture d'un terme, ajoutez les graphies après celui-ci : Kubeflow = 쿠브플로, 큐브플로우",
         "lineTooLong": "La ligne {{line}} dépasse {{max}} caractères"
       },
       "voiceActivityDetection": {
