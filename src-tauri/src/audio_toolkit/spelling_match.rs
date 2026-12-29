@@ -3,20 +3,98 @@
 //! Korean speech recognition writes English terms the way they sound, often
 //! slightly wrong: "Docker" comes back as "도커" or "다커". The fuzzy matcher in
 //! [`super::text`] compares ASCII spellings and can't reach those, so a custom
-//! word can list the spellings to look for: `Docker = 도커, 다커`.
+//! word can list the spellings to look for: `Docker = 도커, 다커`. Those of common
+//! terms (`term_spellings.txt`) and of acronyms read letter by letter are known.
 //!
 //! Hangul is compared letter by letter (jamo) with similar sounds costing less.
 //! Short spellings sit one letter away from everyday words, so those are
 //! replaced only on an exact match.
+
+use once_cell::sync::Lazy;
+use std::collections::HashMap;
+
+/// How common English terms sound, by the lowercase term.
+static TERM_SPELLINGS: Lazy<HashMap<&str, Vec<&str>>> = Lazy::new(|| {
+    include_str!("term_spellings.txt")
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .map(parse_custom_word)
+        .collect()
+});
+
+/// The names of the letters A to Z in Hangul, the usual one first.
+const LETTER_NAMES: [&[&str]; 26] = [
+    &["에이"],
+    &["비"],
+    &["씨", "시"],
+    &["디"],
+    &["이"],
+    &["에프"],
+    &["지", "쥐"],
+    &["에이치", "에이취"],
+    &["아이"],
+    &["제이"],
+    &["케이"],
+    &["엘"],
+    &["엠"],
+    &["엔"],
+    &["오"],
+    &["피"],
+    &["큐"],
+    &["알", "아르"],
+    &["에스"],
+    &["티"],
+    &["유"],
+    &["브이", "비"],
+    &["더블유"],
+    &["엑스"],
+    &["와이"],
+    &["제트", "지"],
+];
+
+/// The most letters an acronym is read out with.
+const MAX_ACRONYM_LEN: usize = 6;
 
 /// A spelling with fewer letters than this is replaced only on an exact match.
 const MIN_FUZZY_LETTERS: usize = 8;
 
 /// Particles that can follow a term, alone or in a row: 에서도, 까지는.
 const PARTICLES: &[&str] = &[
-    "을", "를", "이", "가", "은", "는", "과", "와", "으로", "로", "에", "에서", "에게", "한테",
-    "의", "도", "만", "부터", "까지", "보다", "처럼", "마다", "밖에", "조차", "마저", "이랑", "랑",
-    "이나", "나", "이든", "든", "용", "들",
+    "을",
+    "를",
+    "이",
+    "가",
+    "은",
+    "는",
+    "과",
+    "와",
+    "으로",
+    "로",
+    "에",
+    "에서",
+    "에게",
+    "한테",
+    "의",
+    "도",
+    "만",
+    "부터",
+    "까지",
+    "보다",
+    "처럼",
+    "마다",
+    "밖에",
+    "조차",
+    "마저",
+    "이랑",
+    "랑",
+    "이나",
+    "나",
+    "이든",
+    "든",
+    "용",
+    "들",
+    "에다",
+    "에다가",
 ];
 
 /// Korean stacks no more than a few. The limit also bounds the work: "이나" reads
@@ -74,6 +152,8 @@ const VERB_STARTS: &[&str] = &[
 /// Whether `text`, the rest of a word after a term, is something Korean
 /// attaches to a noun rather than part of a longer word.
 pub(super) fn is_ending(text: &str) -> bool {
+    // 요 makes any of them polite: 도커는요, 도커요.
+    let text = text.strip_suffix('요').unwrap_or(text);
     text.is_empty()
         || VERB_STARTS.iter().any(|v| text.starts_with(v))
         || is_particles(text, MAX_PARTICLES)
@@ -104,6 +184,49 @@ pub fn parse_custom_word(entry: &str) -> (&str, Vec<&str>) {
     (entry, Vec::new())
 }
 
+/// How an acronym sounds read letter by letter: "API" is 에이피아이. `None` for
+/// other terms, and for ones that read as an everyday word ("EO", 이오).
+fn acronym_spellings(term: &str) -> Vec<String> {
+    let len = term.len();
+    if !(2..=MAX_ACRONYM_LEN).contains(&len) || !term.bytes().all(|b| b.is_ascii_uppercase()) {
+        return Vec::new();
+    }
+    let mut spellings = vec![String::new()];
+    for b in term.bytes() {
+        let names = LETTER_NAMES[usize::from(b - b'A')];
+        spellings = spellings
+            .iter()
+            .flat_map(|start| names.iter().map(move |name| format!("{start}{name}")))
+            .collect();
+    }
+    spellings.retain(|spelling| {
+        let sounded = letters(spelling);
+        let silent = sounded.iter().filter(|&&l| l == SILENT_INITIAL).count();
+        spelling.chars().count() > 2 || sounded.len() - silent > 3
+    });
+    spellings
+}
+
+/// How a term from [`TERM_SPELLINGS`], or one made of several, sounds:
+/// "pull request" is 풀 리퀘스트.
+fn known_spellings(term: &str) -> Vec<String> {
+    // Every word multiplies the ways to spell the whole.
+    if term.split([' ', '-']).count() > 4 {
+        return Vec::new();
+    }
+    let mut spellings = vec![String::new()];
+    for word in term.split([' ', '-']) {
+        let Some(known) = TERM_SPELLINGS.get(word.to_lowercase().as_str()) else {
+            return Vec::new();
+        };
+        spellings = spellings
+            .iter()
+            .flat_map(|start| known.iter().map(move |s| format!("{start} {s}")))
+            .collect();
+    }
+    spellings.iter().map(|s| s.trim().to_string()).collect()
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Letter {
     Initial(u8),
@@ -113,6 +236,7 @@ enum Letter {
 }
 
 const SILENT_INITIAL: Letter = Letter::Initial(11);
+const INITIAL_H: Letter = Letter::Initial(18);
 const FINAL_S: Letter = Letter::Final(19);
 
 fn is_hangul_syllable(c: char) -> bool {
@@ -135,6 +259,30 @@ fn letters(text: &str) -> Vec<Letter> {
         }
     }
     result
+}
+
+/// `letters` as they are spoken: a final consonant moves over to a syllable that
+/// opens with the silent ㅇ, so 일안 is 이란.
+fn as_spoken(letters: &[Letter]) -> Vec<Letter> {
+    /// The initial for each final consonant; 0 where none moves whole.
+    const INITIALS: [u8; 28] = [
+        0, 0, 1, 0, 2, 0, 0, 3, 5, 0, 0, 0, 0, 0, 0, 0, 6, 7, 0, 9, 10, 0, 12, 14, 15, 16, 17, 0,
+    ];
+    let mut spoken: Vec<Letter> = Vec::with_capacity(letters.len());
+    for &letter in letters {
+        if letter == SILENT_INITIAL {
+            if let Some(&Letter::Final(last)) = spoken.last() {
+                let initial = INITIALS[usize::from(last)];
+                if initial > 0 || last == 1 {
+                    spoken.pop();
+                    spoken.push(Letter::Initial(initial));
+                    continue;
+                }
+            }
+        }
+        spoken.push(letter);
+    }
+    spoken
 }
 
 /// Groups consonants that are easily heard as each other, whether they open or
@@ -189,16 +337,23 @@ fn substitution_cost(a: Letter, b: Letter) -> f64 {
             0.7
         };
     }
+    // ㅎ between vowels is barely heard: 테헤란 / 테에란.
+    if matches!(
+        (a, b),
+        (INITIAL_H, SILENT_INITIAL) | (SILENT_INITIAL, INITIAL_H)
+    ) {
+        return 0.4;
+    }
     match (consonant_group(a), consonant_group(b)) {
         (Some(a), Some(b)) if a == b => 0.4,
         _ => 1.0,
     }
 }
 
-/// An initial ㅇ is silent, and a final ㅅ comes and goes in loanwords
+/// An initial ㅇ is silent and an initial ㅎ nearly so, and a final ㅅ comes and goes in loanwords
 /// ("레잇" / "레이트").
 fn gap_cost(letter: Letter) -> f64 {
-    if letter == SILENT_INITIAL || letter == FINAL_S {
+    if matches!(letter, SILENT_INITIAL | INITIAL_H | FINAL_S) {
         0.5
     } else {
         1.0
@@ -227,7 +382,14 @@ fn distance(a: &[Letter], b: &[Letter]) -> f64 {
 struct Spelling<'a> {
     term: &'a str,
     letters: Vec<Letter>,
+    spoken: Vec<Letter>,
+    /// The most words it may be split into.
     words: usize,
+    /// Whether a near miss counts.
+    fuzzy: bool,
+    /// Whether this is the term in Latin letters, looked for only to give it
+    /// the particle that fits its sound: "rate을" is "rate를".
+    is_term: bool,
     /// The final consonant it ends in (0 for none), or `None` when it doesn't
     /// end in Hangul. Decides which form of a particle follows.
     final_consonant: Option<u32>,
@@ -235,10 +397,16 @@ struct Spelling<'a> {
 
 impl<'a> Spelling<'a> {
     fn new(term: &'a str, spelling: &str) -> Self {
+        let letters = letters(spelling);
+        let fuzzy = letters.len() >= MIN_FUZZY_LETTERS;
         Self {
             term,
-            letters: letters(spelling),
-            words: spelling.split_whitespace().count(),
+            spoken: as_spoken(&letters),
+            // A long spelling may be split into one more word than it was listed with.
+            words: spelling.split_whitespace().count() + usize::from(fuzzy),
+            letters,
+            fuzzy,
+            is_term: false,
             final_consonant: spelling
                 .chars()
                 .last()
@@ -247,24 +415,43 @@ impl<'a> Spelling<'a> {
         }
     }
 
+    /// An acronym read out letter by letter, which may come out as a word for
+    /// each. One letter off is another acronym, so only exact matches count.
+    fn of_acronym(term: &'a str, spelling: &str) -> Self {
+        Self {
+            words: term.len(),
+            fuzzy: false,
+            ..Self::new(term, spelling)
+        }
+    }
+
+    /// The term as it is written, ending in the sound `spelling` ends in.
+    fn of_term(term: &'a str, spelling: &str) -> Self {
+        Self {
+            letters: letters(term),
+            words: term.split_whitespace().count(),
+            fuzzy: false,
+            is_term: true,
+            ..Self::new(term, spelling)
+        }
+    }
+
     /// How far `candidate`, written as `words` words, is from this spelling;
     /// `None` when it isn't a match.
     fn score(&self, candidate: &[Letter], words: usize, threshold: Option<f64>) -> Option<f64> {
-        // A long spelling may be split into one more word than it was listed with.
-        let fuzzy = self.letters.len() >= MIN_FUZZY_LETTERS;
-        if words > self.words + usize::from(fuzzy) {
+        if words > self.words {
             return None;
         }
         if candidate == self.letters {
             return Some(0.0);
         }
-        let threshold = threshold.filter(|_| fuzzy)?;
+        let threshold = threshold.filter(|_| self.fuzzy)?;
         // Each letter one side lacks costs at least half: skip the hopeless ones.
         let (a, b) = (candidate.len(), self.letters.len());
         if a.abs_diff(b) as f64 * 0.5 >= threshold * a.max(b) as f64 {
             return None;
         }
-        let score = distance(candidate, &self.letters);
+        let score = distance(&as_spoken(candidate), &self.spoken);
         (score < threshold).then_some(score)
     }
 
@@ -291,9 +478,9 @@ impl<'a> Spelling<'a> {
     }
 }
 
-/// Replaces the listed spellings of custom words, and near misses of longer
+/// Replaces the spellings of custom words, listed or known, and near misses of longer
 /// ones, with the term. A term that is itself Hangul, such as a name, is looked
-/// for as it is written.
+/// for as it is written, and one in Latin letters only gets the right particle.
 ///
 /// `threshold` is the highest score a near miss may have; `None` replaces exact
 /// matches only.
@@ -305,6 +492,22 @@ pub fn apply_spellings(text: &str, custom_words: &[String], threshold: Option<f6
             spellings.push(Spelling::new(term, term));
         }
         spellings.extend(listed.into_iter().map(|s| Spelling::new(term, s)));
+    }
+    // After every listed one, which win when a word could be either.
+    for entry in custom_words {
+        let (term, listed) = parse_custom_word(entry);
+        let known = known_spellings(term);
+        let read_out = acronym_spellings(term);
+        let sound = listed
+            .first()
+            .copied()
+            .or(known.first().map(String::as_str))
+            .or(read_out.first().map(String::as_str));
+        if let Some(sound) = sound.filter(|_| term.is_ascii()) {
+            spellings.push(Spelling::of_term(term, sound));
+        }
+        spellings.extend(known.iter().map(|s| Spelling::new(term, s)));
+        spellings.extend(read_out.iter().map(|s| Spelling::of_acronym(term, s)));
     }
     if spellings.is_empty() {
         return text.to_string();
@@ -351,7 +554,7 @@ struct Match {
 /// longest wins, so "배치 사이즈" isn't read as "배치".
 fn best_match(words: &[&str], spellings: &[Spelling], threshold: Option<f64>) -> Option<Match> {
     let is_mark = |c: char| !c.is_alphanumeric();
-    let longest = spellings.iter().map(|s| s.words + 1).max().unwrap_or(1);
+    let longest = spellings.iter().map(|s| s.words).max().unwrap_or(1);
     let first = words[0].trim_start_matches(is_mark);
     let prefix = &words[0][..words[0].len() - first.len()];
 
@@ -382,7 +585,14 @@ fn best_match(words: &[&str], spellings: &[Spelling], threshold: Option<f64>) ->
                     score < best.score || (score == best.score && count > best.words)
                 }) {
                     let ending = spelling.particle(ending);
-                    let replacement = format!("{prefix}{}{ending}{suffix}", spelling.term);
+                    let written = if spelling.is_term {
+                        [&words[..count - 1], &[stem]].concat().join(" ")
+                    } else {
+                        spelling.term.to_string()
+                    };
+                    // `words[0]` still has the opening punctuation.
+                    let written = written.trim_start_matches(is_mark);
+                    let replacement = format!("{prefix}{written}{ending}{suffix}");
                     best = Some(Match {
                         score,
                         words: count,
@@ -436,7 +646,8 @@ mod tests {
             ("푸시하고", "push하고"),
             ("도커인데", "Docker인데"),
             ("도커에서도", "Docker에서도"),
-            ("도커까지는요", "도커까지는요"),
+            ("도커까지는요", "Docker까지는요"),
+            ("도커스럽게", "도커스럽게"),
             ("도커입니다.", "Docker입니다."),
         ] {
             assert_eq!(fix(text, &words), expected);
@@ -444,6 +655,57 @@ mod tests {
         // Longer words that only start like a spelling.
         for text in ["로그인을", "푸시킨의", "의무를 지라고"] {
             assert_eq!(fix(text, &words), text);
+        }
+    }
+
+    #[test]
+    fn common_terms_and_acronyms_need_no_listed_spelling() {
+        let words = ["Docker", "API", "GPU", "pull request", "learning rate"];
+        for (text, expected) in [
+            ("다커 이미지를", "Docker 이미지를"),
+            ("에이피아이 서버", "API 서버"),
+            ("에이 피 아이를", "API를"),
+            ("지피유가", "GPU가"),
+            // Another acronym.
+            ("씨피유가", "씨피유가"),
+            ("풀 리퀘스트를 올렸다", "pull request를 올렸다"),
+            ("(러닝 레이스를)", "(learning rate를)"),
+        ] {
+            assert_eq!(fix(text, &words), expected);
+        }
+        // Not registered, or the everyday word 이오.
+        assert_eq!(fix("파이썬 이오", &["Docker", "EO"]), "파이썬 이오");
+        // A listed spelling wins over a known one.
+        assert_eq!(fix("도커", &["Docker", "Dockr = 도커"]), "Dockr");
+    }
+
+    #[test]
+    fn a_term_in_latin_letters_gets_its_particle() {
+        let words = ["learning rate", "API", "Docker = 도커"];
+        for (text, expected) in [
+            ("(Learning rate을 낮추니", "(Learning rate를 낮추니"),
+            ("API은 Docker과", "API는 Docker와"),
+            ("Docker는 API로", "Docker는 API로"),
+        ] {
+            assert_eq!(fix(text, &words), expected);
+        }
+    }
+
+    #[test]
+    fn weak_sounds_and_moved_consonants_are_close() {
+        for text in ["테일안로에", "태일안로에", "테이란로에"] {
+            assert_eq!(fix(text, &["테헤란로"]), "테헤란로에");
+        }
+    }
+
+    #[test]
+    fn every_known_spelling_is_hangul() {
+        for (term, spellings) in TERM_SPELLINGS.iter() {
+            assert_eq!(*term, term.to_lowercase());
+            assert!(!spellings.is_empty(), "{term}");
+            for spelling in spellings {
+                assert!(spelling.chars().all(is_hangul_syllable), "{spelling}");
+            }
         }
     }
 
@@ -457,7 +719,7 @@ mod tests {
     #[test]
     fn short_spellings_need_an_exact_match() {
         let words = ["Docker = 도커", "push = 푸시"];
-        for text in ["다커 이미지", "도쿄에 갔다", "표시를 무시했다"] {
+        for text in ["닥터 이미지", "도쿄에 갔다", "표시를 무시했다"] {
             assert_eq!(fix(text, &words), text);
         }
         assert_eq!(
