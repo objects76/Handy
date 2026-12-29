@@ -80,6 +80,8 @@ Handy is a cross-platform desktop speech-to-text application built with Tauri 2.
 - `notices.rs` - Reports background errors to the user (see [Error notices](#error-notices))
 - `own_voice.rs` - "Only My Voice": registering a voice and fetching the model that recognizes it
 - `overlay.rs` - Recording overlay window (platform-specific)
+- `post_processing.rs` - Runs a transcript through the language model the user set up
+- `linux_typing.rs` - The Linux tools that type and paste (xdotool, wtype, dotool, ydotool, wl-copy)
 - `signal_handle.rs` - `send_transcription_input()` reusable function
 - `utils.rs` - Platform detection helpers
 
@@ -87,7 +89,7 @@ Handy is a cross-platform desktop speech-to-text application built with Tauri 2.
 
 - `App.tsx` - Main component with onboarding flow
 - `components/` - React UI components:
-  - `settings/` - Settings UI; `SettingControls.tsx` has the toggle, slider and dropdown that show and save one setting
+  - `settings/` - Settings UI; `SettingControls.tsx` has the toggle, slider and dropdown that show and save one setting, and `AudioDeviceSetting.tsx` the list of microphones or outputs
   - `model-selector/` - Model management interface
   - `onboarding/` - First-run experience
   - `overlay/` - Recording overlay UI
