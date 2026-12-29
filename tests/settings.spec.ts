@@ -38,6 +38,7 @@ const HISTORY = {
       saved: true,
       title: "First",
       transcription_text: "안녕하세요. 회의는 3시입니다.",
+      raw_text: "안녕하세요. 음 회의는 세 시입니다.",
       post_processed_text: null,
       post_process_prompt: null,
       post_process_requested: false,
@@ -217,4 +218,18 @@ test("a word removed as text doesn't come back from the input box", async ({
   await expect(
     page.getByRole("button", { name: "Add", exact: true }),
   ).toBeVisible();
+});
+
+test("history shows the text from before corrections on request", async ({
+  page,
+}) => {
+  const content = await openSection(page, "history", "en");
+  const raw = content.getByText("안녕하세요. 음 회의는 세 시입니다.");
+  const toggle = content.getByRole("button", { name: "Before corrections" });
+
+  await expect(raw).toBeHidden();
+  await toggle.click();
+  await expect(raw).toBeVisible();
+  await toggle.click();
+  await expect(raw).toBeHidden();
 });

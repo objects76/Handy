@@ -43,10 +43,7 @@ impl TranscriptionManager {
         let started = Instant::now();
         let total = audio.len();
         if total == 0 {
-            return Ok(Some(Transcription {
-                text: String::new(),
-                language: None,
-            }));
+            return Ok(Some(Transcription::default()));
         }
 
         self.touch_activity();
@@ -106,6 +103,12 @@ impl TranscriptionManager {
 
         debug!("Transcribed {} chunks in the background", transcripts.len());
         let language = setup.spoken_language(agreed_language(&transcripts).as_deref());
+        let raw_text = transcripts
+            .iter()
+            .map(|t| t.text.trim())
+            .filter(|text| !text.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n\n");
         let paragraphs: Vec<String> = transcripts
             .into_iter()
             .map(|t| {
@@ -132,6 +135,7 @@ impl TranscriptionManager {
         );
         Ok(Some(Transcription {
             text: paragraphs.join("\n\n"),
+            raw_text: Some(raw_text),
             language: Some(language),
         }))
     }

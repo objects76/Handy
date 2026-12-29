@@ -723,6 +723,7 @@
       "readingFile": "Reading file...",
       "showMore": "Show more",
       "showLess": "Show less",
+      "rawText": "Before corrections",
       "dropTitle": "Drop to transcribe",
       "dropDescription": "It'll show up in History.",
       "correctWord": "Correct a word",

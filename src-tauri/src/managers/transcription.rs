@@ -1013,10 +1013,7 @@ impl TranscriptionManager {
         if audio.is_empty() {
             debug!("Empty audio vector");
             self.maybe_unload_immediately("empty audio");
-            return Ok(Transcription {
-                text: String::new(),
-                language: None,
-            });
+            return Ok(Transcription::default());
         }
 
         let outcome = match live {
@@ -1027,6 +1024,7 @@ impl TranscriptionManager {
         let language = outcome
             .setup
             .spoken_language(outcome.model_detected_language.as_deref());
+        let raw_text = outcome.text.clone();
         let final_result = finish_text(outcome, &settings);
 
         let translation_note = if settings.translate_to_english {
@@ -1058,6 +1056,7 @@ impl TranscriptionManager {
 
         Ok(Transcription {
             text: final_result,
+            raw_text: Some(raw_text),
             language: Some(language),
         })
     }
@@ -1245,8 +1244,12 @@ struct BatchContext {
 }
 
 /// A finished transcription.
+#[derive(Default)]
 pub struct Transcription {
     pub text: String,
+    /// What the model returned, before Handy corrected it into `text`; `None`
+    /// when nothing ran.
+    pub raw_text: Option<String>,
     /// The language it ran in and how that was chosen; `None` when there was
     /// no audio to run.
     pub language: Option<LanguageDecision>,

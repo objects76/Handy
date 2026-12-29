@@ -723,6 +723,7 @@
       "readingFile": "파일 읽는 중...",
       "showMore": "더 보기",
       "showLess": "간략히 보기",
+      "rawText": "교정 전 원문",
       "dropTitle": "놓아서 받아쓰기",
       "dropDescription": "기록에 표시됩니다.",
       "correctWord": "틀린 단어 고치기",

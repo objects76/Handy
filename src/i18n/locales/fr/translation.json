@@ -723,6 +723,7 @@
       "readingFile": "Lecture du fichier...",
       "showMore": "Afficher plus",
       "showLess": "Afficher moins",
+      "rawText": "Avant corrections",
       "dropTitle": "Déposez pour transcrire",
       "dropDescription": "Il apparaîtra dans l'historique.",
       "correctWord": "Corriger un mot",
