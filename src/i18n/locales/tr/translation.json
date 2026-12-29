@@ -369,7 +369,7 @@
       },
       "typeOnPause": {
         "title": "Duraklamalarda yaz",
-        "description": "Kaydı dokunarak başlattığınızda Handy, bu kadar her duraklamanızda söylediklerinizi yazar ve dinlemeyi sürdürür. Bitirmek için kısayola tekrar dokunun. X11 kullanan Linux'ta Enter da kaydı bitirir. 30 saniyelik sessizlikten sonra kendiliğinden durur. Kısayolu basılı tutmayı etkilemez.",
+        "description": "Kaydı dokunarak başlattığınızda Handy, bu kadar her duraklamanızda söylediklerinizi yazar ve dinlemeyi sürdürür. Bitirmek için kısayola tekrar dokunun. 30 saniyelik sessizlikten sonra kendiliğinden durur. Kısayolu basılı tutmayı etkilemez.",
         "off": "Kapalı",
         "seconds": "{{value}} sn"
       },

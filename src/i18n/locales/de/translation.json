@@ -369,7 +369,7 @@
       },
       "typeOnPause": {
         "title": "Bei Sprechpausen einfügen",
-        "description": "Wenn du die Aufnahme durch Antippen startest, fügt Handy bei jeder so langen Pause das Gesagte ein und hört weiter zu. Tippe die Tastenkombination erneut an, um zu beenden. Unter Linux mit X11 beendet auch die Eingabetaste. Nach 30 Sekunden Stille stoppt die Aufnahme von selbst. Das Halten der Tastenkombination ist nicht betroffen.",
+        "description": "Wenn du die Aufnahme durch Antippen startest, fügt Handy bei jeder so langen Pause das Gesagte ein und hört weiter zu. Tippe die Tastenkombination erneut an, um zu beenden. Nach 30 Sekunden Stille stoppt die Aufnahme von selbst. Das Halten der Tastenkombination ist nicht betroffen.",
         "off": "Aus",
         "seconds": "{{value}} s"
       },

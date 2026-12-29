@@ -369,7 +369,7 @@
       },
       "typeOnPause": {
         "title": "Nhập khi ngừng nói",
-        "description": "Khi bạn nhấn nhanh để bắt đầu ghi âm, Handy nhập những gì bạn đã nói mỗi khi bạn ngừng lâu chừng này và tiếp tục nghe. Nhấn lại phím tắt để kết thúc. Trên Linux dùng X11, nhấn Enter cũng kết thúc. Tự dừng sau 30 giây im lặng. Không ảnh hưởng khi giữ phím tắt.",
+        "description": "Khi bạn nhấn nhanh để bắt đầu ghi âm, Handy nhập những gì bạn đã nói mỗi khi bạn ngừng lâu chừng này và tiếp tục nghe. Nhấn lại phím tắt để kết thúc. Tự dừng sau 30 giây im lặng. Không ảnh hưởng khi giữ phím tắt.",
         "off": "Tắt",
         "seconds": "{{value}} giây"
       },

@@ -369,7 +369,7 @@
       },
       "typeOnPause": {
         "title": "Scrivi durante le pause",
-        "description": "Quando avvii la registrazione con un tocco, Handy scrive ciò che hai detto a ogni pausa di questa durata e continua ad ascoltare. Tocca di nuovo la scorciatoia per terminare. Su Linux con X11 termina anche Invio. Si ferma da solo dopo 30 secondi di silenzio. Non riguarda la scorciatoia tenuta premuta.",
+        "description": "Quando avvii la registrazione con un tocco, Handy scrive ciò che hai detto a ogni pausa di questa durata e continua ad ascoltare. Tocca di nuovo la scorciatoia per terminare. Si ferma da solo dopo 30 secondi di silenzio. Non riguarda la scorciatoia tenuta premuta.",
         "off": "Disattivato",
         "seconds": "{{value}} s"
       },

@@ -369,7 +369,7 @@
       },
       "typeOnPause": {
         "title": "Saisir pendant les pauses",
-        "description": "Quand vous démarrez l'enregistrement par un appui bref, Handy saisit ce que vous avez dit à chaque pause de cette durée et continue d'écouter. Appuyez à nouveau sur le raccourci pour terminer. Sous Linux avec X11, la touche Entrée termine aussi. Il s'arrête seul après 30 secondes de silence. Le maintien du raccourci n'est pas concerné.",
+        "description": "Quand vous démarrez l'enregistrement par un appui bref, Handy saisit ce que vous avez dit à chaque pause de cette durée et continue d'écouter. Appuyez à nouveau sur le raccourci pour terminer. Il s'arrête seul après 30 secondes de silence. Le maintien du raccourci n'est pas concerné.",
         "off": "Désactivé",
         "seconds": "{{value}} s"
       },

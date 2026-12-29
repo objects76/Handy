@@ -369,7 +369,7 @@
       },
       "typeOnPause": {
         "title": "Type at Pauses",
-        "description": "When you start recording with a tap, Handy types what you've said each time you pause this long, and keeps listening. Tap the shortcut again to finish. On Linux with X11, pressing Enter also finishes. It stops by itself after 30 seconds of silence. Holding the shortcut is not affected.",
+        "description": "When you start recording with a tap, Handy types what you've said each time you pause this long, and keeps listening. Tap the shortcut again to finish. It stops by itself after 30 seconds of silence. Holding the shortcut is not affected.",
         "off": "Off",
         "seconds": "{{value}}s"
       },

@@ -369,7 +369,7 @@
       },
       "typeOnPause": {
         "title": "Skriv vid pauser",
-        "description": "När du startar inspelningen med ett tryck skriver Handy det du har sagt varje gång du gör en så här lång paus och fortsätter lyssna. Tryck på genvägen igen för att avsluta. På Linux med X11 avslutar även Enter. Den stoppar av sig själv efter 30 sekunders tystnad. Att hålla ned genvägen påverkas inte.",
+        "description": "När du startar inspelningen med ett tryck skriver Handy det du har sagt varje gång du gör en så här lång paus och fortsätter lyssna. Tryck på genvägen igen för att avsluta. Den stoppar av sig själv efter 30 sekunders tystnad. Att hålla ned genvägen påverkas inte.",
         "off": "Av",
         "seconds": "{{value}} s"
       },

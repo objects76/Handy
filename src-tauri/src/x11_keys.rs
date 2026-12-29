@@ -48,7 +48,7 @@ pub fn send_combo(modifiers: &[u32], key: u32) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-pub fn fake_key(conn: &impl Connection, event: u8, keycode: u32) -> Result<(), Box<dyn Error>> {
+fn fake_key(conn: &impl Connection, event: u8, keycode: u32) -> Result<(), Box<dyn Error>> {
     conn.xtest_fake_input(event, keycode as u8, CURRENT_TIME, x11rb::NONE, 0, 0, 0)?;
     Ok(())
 }
@@ -62,7 +62,7 @@ pub fn pointer_position() -> Result<(i32, i32), Box<dyn Error>> {
 }
 
 /// Waits until the user holds neither Shift, Ctrl, Alt nor Super.
-pub fn wait_until_released(conn: &impl Connection, root: u32) -> Result<(), Box<dyn Error>> {
+fn wait_until_released(conn: &impl Connection, root: u32) -> Result<(), Box<dyn Error>> {
     let started = Instant::now();
     while is_modified(conn.query_pointer(root)?.reply()?.mask) {
         if started.elapsed() > MAX_WAIT {
@@ -83,7 +83,7 @@ fn is_modified(mask: KeyButMask) -> bool {
 /// The keycodes that produce one of `keysyms` without modifiers in the layout
 /// the user has switched to. A key can type another letter in each layout: V
 /// in QWERTY is K in Dvorak.
-pub fn keycodes(conn: &impl Connection, keysyms: &[u32]) -> Result<Vec<u32>, Box<dyn Error>> {
+fn keycodes(conn: &impl Connection, keysyms: &[u32]) -> Result<Vec<u32>, Box<dyn Error>> {
     let keyboard = xkb::ID::USE_CORE_KBD.into();
     conn.xkb_use_extension(1, 0)?.reply()?;
     let layout = u8::from(conn.xkb_get_state(keyboard)?.reply()?.group);
