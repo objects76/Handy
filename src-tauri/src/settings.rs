@@ -818,17 +818,6 @@ pub fn get_default_settings() -> AppSettings {
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     let default_shortcut = "alt+space";
 
-    let mut bindings = HashMap::new();
-    bindings.insert(
-        "transcribe".to_string(),
-        ShortcutBinding {
-            id: "transcribe".to_string(),
-            name: "Transcribe".to_string(),
-            description: "Converts your speech into text.".to_string(),
-            default_binding: default_shortcut.to_string(),
-            current_binding: default_shortcut.to_string(),
-        },
-    );
     #[cfg(target_os = "windows")]
     let default_post_process_shortcut = "ctrl+shift+space";
     #[cfg(target_os = "macos")]
@@ -838,27 +827,37 @@ pub fn get_default_settings() -> AppSettings {
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     let default_post_process_shortcut = "alt+shift+space";
 
-    bindings.insert(
-        "transcribe_with_post_process".to_string(),
-        ShortcutBinding {
-            id: "transcribe_with_post_process".to_string(),
-            name: "Transcribe with Post-Processing".to_string(),
-            description: "Converts your speech into text and applies AI post-processing."
-                .to_string(),
-            default_binding: default_post_process_shortcut.to_string(),
-            current_binding: default_post_process_shortcut.to_string(),
-        },
-    );
-    bindings.insert(
-        "cancel".to_string(),
-        ShortcutBinding {
-            id: "cancel".to_string(),
-            name: "Cancel".to_string(),
-            description: "Cancels the current recording.".to_string(),
-            default_binding: "escape".to_string(),
-            current_binding: "escape".to_string(),
-        },
-    );
+    let bindings = [
+        (
+            "transcribe",
+            "Transcribe",
+            "Converts your speech into text.",
+            default_shortcut,
+        ),
+        (
+            "transcribe_with_post_process",
+            "Transcribe with Post-Processing",
+            "Converts your speech into text and applies AI post-processing.",
+            default_post_process_shortcut,
+        ),
+        (
+            "cancel",
+            "Cancel",
+            "Cancels the current recording.",
+            "escape",
+        ),
+    ]
+    .map(|(id, name, description, shortcut)| {
+        let binding = ShortcutBinding {
+            id: id.to_string(),
+            name: name.to_string(),
+            description: description.to_string(),
+            default_binding: shortcut.to_string(),
+            current_binding: shortcut.to_string(),
+        };
+        (binding.id.clone(), binding)
+    })
+    .into();
 
     AppSettings {
         settings_schema_version: CURRENT_SETTINGS_SCHEMA_VERSION,
@@ -1336,7 +1335,7 @@ pub fn update_checks_effectively_enabled(settings: &AppSettings) -> bool {
     settings.update_checks_enabled && !update_checks_forced_disabled()
 }
 
-pub fn write_settings(app: &AppHandle, settings: AppSettings) {
+fn write_settings(app: &AppHandle, settings: AppSettings) {
     let store = app
         .store(crate::portable::store_path(SETTINGS_STORE_PATH))
         .expect("Failed to initialize store");

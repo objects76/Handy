@@ -1,13 +1,13 @@
 use crate::audio_toolkit::audio::output_device_name;
-use crate::settings::SoundTheme;
-use crate::settings::{self, AppSettings};
-use log::{debug, error, warn};
+use crate::settings::{get_settings, AppSettings, SoundTheme};
+use log::{error, warn};
 use rodio::cpal::traits::HostTrait;
 use rodio::DeviceSinkBuilder;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::thread;
+use tauri::path::BaseDirectory;
 use tauri::{AppHandle, Manager};
 
 pub enum SoundType {
@@ -15,112 +15,80 @@ pub enum SoundType {
     Stop,
 }
 
-fn resolve_sound_path(
+fn sound_path(
     app: &AppHandle,
     settings: &AppSettings,
     sound_type: SoundType,
-) -> Option<PathBuf> {
-    let sound_file = get_sound_path(settings, sound_type);
-    let base_dir = get_sound_base_dir(settings);
-    match base_dir {
-        tauri::path::BaseDirectory::AppData => {
-            crate::portable::resolve_app_data(app, &sound_file).ok()
-        }
-        _ => app.path().resolve(&sound_file, base_dir).ok(),
+) -> tauri::Result<PathBuf> {
+    let theme = settings.sound_theme;
+    if theme == SoundTheme::Custom {
+        let file = match sound_type {
+            SoundType::Start => "custom_start.wav",
+            SoundType::Stop => "custom_stop.wav",
+        };
+        return crate::portable::resolve_app_data(app, file);
     }
+    let file = match sound_type {
+        SoundType::Start => theme.to_start_path(),
+        SoundType::Stop => theme.to_stop_path(),
+    };
+    app.path().resolve(file, BaseDirectory::Resource)
 }
 
-fn get_sound_path(settings: &AppSettings, sound_type: SoundType) -> String {
-    match (settings.sound_theme, sound_type) {
-        (SoundTheme::Custom, SoundType::Start) => "custom_start.wav".to_string(),
-        (SoundTheme::Custom, SoundType::Stop) => "custom_stop.wav".to_string(),
-        (_, SoundType::Start) => settings.sound_theme.to_start_path(),
-        (_, SoundType::Stop) => settings.sound_theme.to_stop_path(),
-    }
-}
-
-fn get_sound_base_dir(settings: &AppSettings) -> tauri::path::BaseDirectory {
-    match settings.sound_theme {
-        SoundTheme::Custom => tauri::path::BaseDirectory::AppData,
-        _ => tauri::path::BaseDirectory::Resource,
-    }
-}
-
+/// Plays the sound without waiting for it to end.
 pub fn play_feedback_sound(app: &AppHandle, sound_type: SoundType) {
-    let settings = settings::get_settings(app);
-    if !settings.audio_feedback {
-        return;
-    }
-    if let Some(path) = resolve_sound_path(app, &settings, sound_type) {
-        play_sound_async(app, path);
+    let settings = get_settings(app);
+    if settings.audio_feedback {
+        let app = app.clone();
+        thread::spawn(move || play_sound(&app, &settings, sound_type));
     }
 }
 
 pub fn play_feedback_sound_blocking(app: &AppHandle, sound_type: SoundType) {
-    let settings = settings::get_settings(app);
-    if !settings.audio_feedback {
-        return;
-    }
-    if let Some(path) = resolve_sound_path(app, &settings, sound_type) {
-        play_sound_blocking(app, &path);
+    let settings = get_settings(app);
+    if settings.audio_feedback {
+        play_sound(app, &settings, sound_type);
     }
 }
 
+/// Plays the sound even while feedback sounds are off.
 pub fn play_test_sound(app: &AppHandle, sound_type: SoundType) {
-    let settings = settings::get_settings(app);
-    if let Some(path) = resolve_sound_path(app, &settings, sound_type) {
-        play_sound_blocking(app, &path);
-    }
+    play_sound(app, &get_settings(app), sound_type);
 }
 
-fn play_sound_async(app: &AppHandle, path: PathBuf) {
-    let app_handle = app.clone();
-    thread::spawn(move || {
-        if let Err(e) = play_sound_at_path(&app_handle, path.as_path()) {
-            error!("Failed to play sound '{}': {}", path.display(), e);
-        }
-    });
-}
-
-fn play_sound_blocking(app: &AppHandle, path: &Path) {
-    if let Err(e) = play_sound_at_path(app, path) {
+fn play_sound(app: &AppHandle, settings: &AppSettings, sound_type: SoundType) {
+    let Ok(path) = sound_path(app, settings, sound_type) else {
+        return;
+    };
+    if let Err(e) = play_audio_file(
+        &path,
+        settings.selected_output_device.as_deref(),
+        settings.audio_feedback_volume,
+    ) {
         error!("Failed to play sound '{}': {}", path.display(), e);
     }
 }
 
-fn play_sound_at_path(app: &AppHandle, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    let settings = settings::get_settings(app);
-    let volume = settings.audio_feedback_volume;
-    let selected_device = settings.selected_output_device.clone();
-    play_audio_file(path, selected_device, volume)
-}
-
 fn play_audio_file(
-    path: &std::path::Path,
-    selected_device: Option<String>,
+    path: &Path,
+    selected_device: Option<&str>,
     volume: f32,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let sink_builder = if let Some(device_name) = selected_device {
-        if device_name == "Default" {
-            debug!("Using default device");
-            DeviceSinkBuilder::from_default_device()?
-        } else {
-            let host = crate::audio_toolkit::get_cpal_host();
-            let found_device = host
+    let device = match selected_device.filter(|name| *name != "Default") {
+        None => None,
+        Some(name) => {
+            let found = crate::audio_toolkit::get_cpal_host()
                 .output_devices()?
-                .find(|device| output_device_name(device).as_deref() == Some(&device_name));
-
-            match found_device {
-                Some(device) => DeviceSinkBuilder::from_device(device)?,
-                None => {
-                    warn!("Device '{}' not found, using default device", device_name);
-                    DeviceSinkBuilder::from_default_device()?
-                }
+                .find(|device| output_device_name(device).as_deref() == Some(name));
+            if found.is_none() {
+                warn!("Device '{}' not found, using default device", name);
             }
+            found
         }
-    } else {
-        debug!("Using default device");
-        DeviceSinkBuilder::from_default_device()?
+    };
+    let sink_builder = match device {
+        Some(device) => DeviceSinkBuilder::from_device(device)?,
+        None => DeviceSinkBuilder::from_default_device()?,
     };
 
     // rodio defaults to a fixed 2048-frame buffer, which some Bluetooth
