@@ -589,7 +589,10 @@
         "remove": "Usuń {{word}}",
         "duplicate": "\"{{word}}\" już istnieje",
         "edit": "Edytuj {{word}}",
-        "save": "Zapisz"
+        "save": "Zapisz",
+        "editAsText": "Edytuj jako tekst",
+        "editAsTextDescription": "Jeden wpis w wierszu. Możesz wkleić całą listę z innego edytora. Aby poprawić zapis terminu, podaj po nim jego warianty: Docker = 도커, 다커",
+        "lineTooLong": "Wiersz {{line}} ma więcej niż {{max}} znaków"
       },
       "voiceActivityDetection": {
         "title": "Wykrywanie aktywności głosowej",

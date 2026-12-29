@@ -7,6 +7,23 @@ export const normalizeCustomWord = (word: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/**
+ * Reads a list written as text, one entry per line. Blank lines and repeats are
+ * dropped. `tooLongLine` is the first line (from 1) that doesn't fit an entry.
+ */
+export const parseCustomWordLines = (
+  text: string,
+): { words: string[]; tooLongLine: number | null } => {
+  const lines = text.split(/\r\n|\r|\n/).map(normalizeCustomWord);
+  const tooLong = lines.findIndex(
+    (line) => line.length > MAX_CUSTOM_WORD_LENGTH,
+  );
+  return {
+    words: [...new Set(lines.filter(Boolean))],
+    tooLongLine: tooLong < 0 ? null : tooLong + 1,
+  };
+};
+
 /** One side of an entry, where "=" and "," have a meaning of their own. */
 const normalizePart = (text: string) =>
   normalizeCustomWord(text.replace(/[=,]/g, " "));

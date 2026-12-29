@@ -589,7 +589,10 @@
         "remove": "Xóa {{word}}",
         "duplicate": "\"{{word}}\" đã tồn tại",
         "edit": "Sửa {{word}}",
-        "save": "Lưu"
+        "save": "Lưu",
+        "editAsText": "Sửa dưới dạng văn bản",
+        "editAsTextDescription": "Mỗi dòng một mục. Bạn có thể dán cả danh sách từ trình soạn thảo khác. Để sửa cách viết một thuật ngữ, hãy liệt kê các cách viết sau nó: Docker = 도커, 다커",
+        "lineTooLong": "Dòng {{line}} dài hơn {{max}} ký tự"
       },
       "voiceActivityDetection": {
         "title": "Phát hiện hoạt động giọng nói",

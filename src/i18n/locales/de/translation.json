@@ -589,7 +589,10 @@
         "remove": "{{word}} entfernen",
         "duplicate": "\"{{word}}\" existiert bereits",
         "edit": "{{word}} bearbeiten",
-        "save": "Speichern"
+        "save": "Speichern",
+        "editAsText": "Als Text bearbeiten",
+        "editAsTextDescription": "Ein Eintrag pro Zeile. Du kannst eine ganze Liste aus einem anderen Editor einfügen. Um die Schreibweise eines Begriffs zu korrigieren, gib die Varianten dahinter an: Docker = 도커, 다커",
+        "lineTooLong": "Zeile {{line}} ist länger als {{max}} Zeichen"
       },
       "voiceActivityDetection": {
         "title": "Sprachaktivitätserkennung (VAD)",

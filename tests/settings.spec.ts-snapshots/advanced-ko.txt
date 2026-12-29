@@ -59,6 +59,7 @@
 - button "More information"
 - textbox "단어 추가"
 - button "추가" [disabled]
+- button "텍스트로 편집"
 - button "Handy"
 - button "Handy 제거"
 - button "Docker = 도커"

@@ -589,7 +589,10 @@
         "remove": "Ta bort {{word}}",
         "duplicate": "\"{{word}}\" finns redan",
         "edit": "Redigera {{word}}",
-        "save": "Spara"
+        "save": "Spara",
+        "editAsText": "Redigera som text",
+        "editAsTextDescription": "En post per rad. Du kan klistra in en hel lista från en annan redigerare. Ange stavningarna efter en term för att rätta den: Docker = 도커, 다커",
+        "lineTooLong": "Rad {{line}} är längre än {{max}} tecken"
       },
       "voiceActivityDetection": {
         "title": "Röstaktivitetsdetektering",

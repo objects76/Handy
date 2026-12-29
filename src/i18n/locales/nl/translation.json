@@ -589,7 +589,10 @@
         "remove": "{{word}} verwijderen",
         "duplicate": "\"{{word}}\" bestaat al",
         "edit": "{{word}} bewerken",
-        "save": "Opslaan"
+        "save": "Opslaan",
+        "editAsText": "Bewerken als tekst",
+        "editAsTextDescription": "Eén item per regel. Je kunt een hele lijst uit een andere editor plakken. Zet de spellingen achter een term om de schrijfwijze te corrigeren: Docker = 도커, 다커",
+        "lineTooLong": "Regel {{line}} is langer dan {{max}} tekens"
       },
       "voiceActivityDetection": {
         "title": "Spraakactiviteitsdetectie (VAD)",

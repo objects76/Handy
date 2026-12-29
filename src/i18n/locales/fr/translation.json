@@ -589,7 +589,10 @@
         "remove": "Supprimer {{word}}",
         "duplicate": "\"{{word}}\" existe déjà",
         "edit": "Modifier {{word}}",
-        "save": "Enregistrer"
+        "save": "Enregistrer",
+        "editAsText": "Modifier en texte",
+        "editAsTextDescription": "Une entrée par ligne. Vous pouvez coller une liste entière depuis un autre éditeur. Pour corriger l'écriture d'un terme, ajoutez les graphies après celui-ci : Docker = 도커, 다커",
+        "lineTooLong": "La ligne {{line}} dépasse {{max}} caractères"
       },
       "voiceActivityDetection": {
         "title": "Détection d'activité vocale (VAD)",

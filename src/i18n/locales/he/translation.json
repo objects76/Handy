@@ -589,7 +589,10 @@
         "remove": "הסר את {{word}}",
         "duplicate": "\"{{word}}\" כבר קיימת",
         "edit": "עריכת {{word}}",
-        "save": "שמירה"
+        "save": "שמירה",
+        "editAsText": "עריכה כטקסט",
+        "editAsTextDescription": "ערך אחד בכל שורה. אפשר להדביק רשימה שלמה מעורך אחר. כדי לתקן את הכתיב של מונח, יש לרשום אחריו את הצורות: Docker = 도커, 다커",
+        "lineTooLong": "שורה {{line}} ארוכה מ-{{max}} תווים"
       },
       "voiceActivityDetection": {
         "title": "זיהוי פעילות קולית",
