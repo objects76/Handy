@@ -12,12 +12,12 @@ use crate::helpers::clamshell;
 use crate::managers::transcription::StreamRouter;
 use crate::notices::NoticeCode;
 use crate::own_voice;
-use crate::settings::{get_settings, write_settings, AppSettings, VadBackend};
+use crate::settings::{get_settings, try_update_settings, AppSettings, VadBackend};
 use crate::utils;
 use handy_recorder::{Channels, EndReason, ErrorKind, Recorder, RecorderConfig, StartError};
 use log::{debug, error, info, trace, warn};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
 
@@ -76,31 +76,16 @@ fn set_mute(mute: bool) {
         let mute_val = if mute { "1" } else { "0" };
         let amixer_state = if mute { "mute" } else { "unmute" };
 
-        // Try multiple backends to increase compatibility
-        // 1. PipeWire (wpctl)
-        if Command::new("wpctl")
-            .args(["set-mute", "@DEFAULT_AUDIO_SINK@", mute_val])
-            .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false)
-        {
-            return;
-        }
-
-        // 2. PulseAudio (pactl)
-        if Command::new("pactl")
-            .args(["set-sink-mute", "@DEFAULT_SINK@", mute_val])
-            .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false)
-        {
-            return;
-        }
-
-        // 3. ALSA (amixer)
-        let _ = Command::new("amixer")
-            .args(["set", "Master", amixer_state])
-            .output();
+        let run = |tool: &str, args: [&str; 3]| {
+            Command::new(tool)
+                .args(args)
+                .output()
+                .is_ok_and(|o| o.status.success())
+        };
+        // PipeWire, PulseAudio, then ALSA: the first one that works.
+        let _ = run("wpctl", ["set-mute", "@DEFAULT_AUDIO_SINK@", mute_val])
+            || run("pactl", ["set-sink-mute", "@DEFAULT_SINK@", mute_val])
+            || run("amixer", ["set", "Master", amixer_state]);
     }
 
     #[cfg(target_os = "macos")]
@@ -787,13 +772,15 @@ impl AudioRecordingManager {
     /// fallback. Re-read first so recovery cannot clear a microphone the user
     /// selected concurrently while the stream was being rebuilt.
     fn persist_default_microphone_after_fallback(&self, unavailable_name: &str) {
-        let mut settings = get_settings(&self.app_handle);
-        if settings.selected_microphone.as_deref() != Some(unavailable_name) {
+        let cleared = try_update_settings(&self.app_handle, |settings| {
+            settings
+                .selected_microphone
+                .take_if(|name| name == unavailable_name)
+                .ok_or(())
+        });
+        if cleared.is_err() {
             return;
         }
-
-        settings.selected_microphone = None;
-        write_settings(&self.app_handle, settings);
         let _ = self.app_handle.emit(
             "settings-changed",
             serde_json::json!({
@@ -801,6 +788,18 @@ impl AudioRecordingManager {
                 "value": "Default"
             }),
         );
+    }
+
+    /// In on-demand mode, closes the microphone (lazily if the setting is enabled).
+    fn close_after_recording(&self) {
+        if !matches!(*self.mode.lock().unwrap(), MicrophoneMode::OnDemand) {
+            return;
+        }
+        if get_settings(&self.app_handle).lazy_stream_close {
+            self.schedule_lazy_close();
+        } else {
+            self.stop_microphone_stream();
+        }
     }
 
     fn schedule_lazy_close(&self) {
@@ -947,13 +946,7 @@ impl AudioRecordingManager {
 
             // Torn down inline rather than via stop_microphone_stream(), which
             // takes the `is_open` lock we are already holding.
-            {
-                let mut mute_guard = self.mute_state.lock().unwrap();
-                if mute_guard.did_mute {
-                    restore_mute(mute_guard.prev_muted);
-                    mute_guard.did_mute = false;
-                }
-            }
+            self.remove_mute();
             let failed = self.recorder.lock().unwrap().take();
             if let Some(microphone) = failed {
                 self.close_microphone(microphone);
@@ -970,13 +963,7 @@ impl AudioRecordingManager {
         // The previous stream restored audio on close, so did_mute should already
         // be false here; if it somehow isn't, restore rather than just clearing the
         // flag, which would strand system audio muted.
-        {
-            let mut mute_guard = self.mute_state.lock().unwrap();
-            if mute_guard.did_mute {
-                restore_mute(mute_guard.prev_muted);
-                mute_guard.did_mute = false;
-            }
-        }
+        self.remove_mute();
 
         // Get the selected device from settings, considering clamshell mode.
         // No pre-flight enumeration here: when nothing is configured the
@@ -1048,13 +1035,7 @@ impl AudioRecordingManager {
             return;
         }
 
-        {
-            let mut mute_guard = self.mute_state.lock().unwrap();
-            if mute_guard.did_mute {
-                restore_mute(mute_guard.prev_muted);
-            }
-            mute_guard.did_mute = false;
-        }
+        self.remove_mute();
 
         let microphone = self.recorder.lock().unwrap().take();
         if let Some(microphone) = microphone {
@@ -1235,27 +1216,40 @@ impl AudioRecordingManager {
         }
     }
 
+    /// Keeps a recording from starting or stopping until the guard is dropped.
+    /// Restarting an active capture would discard its samples and leave the
+    /// manager's recording state out of sync with the new recorder.
+    fn lock_while_idle(
+        &self,
+        changing: &str,
+    ) -> Result<MutexGuard<'_, RecordingState>, anyhow::Error> {
+        let state = self.state.lock().unwrap();
+        if !matches!(*state, RecordingState::Idle) {
+            return Err(anyhow::anyhow!("Cannot change {changing} while recording"));
+        }
+        Ok(state)
+    }
+
+    /// Closes the stream to change something it was opened with, and drops any
+    /// delayed close. Returns whether it was open, and so has to be reopened.
+    fn close_to_change(&self) -> bool {
+        let was_open = *self.is_open.lock().unwrap();
+        self.close_generation.fetch_add(1, Ordering::SeqCst);
+        if was_open {
+            self.stop_microphone_stream();
+        }
+        was_open
+    }
+
     /// Replace the VAD implementation while idle. If the microphone stream is
     /// currently warm (always-on or lazy-close mode), reopen it with the new
     /// detector's chunk size before reporting success. A failed reopen restores
     /// the previous detector so the persisted setting can remain unchanged.
     pub fn update_vad_backend(&self, backend: VadBackend) -> Result<(), anyhow::Error> {
-        let state = self.state.lock().unwrap();
-        if !matches!(*state, RecordingState::Idle) {
-            return Err(anyhow::anyhow!(
-                "Cannot change the VAD backend while recording"
-            ));
-        }
+        let _idle = self.lock_while_idle("the VAD backend")?;
 
         let replacement = create_capture_vad(backend, &self.app_handle)?;
-        let was_open = *self.is_open.lock().unwrap();
-
-        // Invalidate any delayed close before swapping the detector.
-        self.close_generation.fetch_add(1, Ordering::SeqCst);
-        if was_open {
-            self.stop_microphone_stream();
-        }
-
+        let was_open = self.close_to_change();
         let previous =
             std::mem::replace(&mut *self.vad.lock().unwrap(), VadSlot::Idle(replacement));
         if was_open {
@@ -1275,31 +1269,23 @@ impl AudioRecordingManager {
         }
 
         info!("VAD backend changed to {:?}", backend);
-        drop(state);
         Ok(())
     }
 
     /// Rebuilds the detector after the registered voice, or whether it is used,
     /// changed. The frame size stays, so an open microphone is unaffected.
     pub fn refresh_vad(&self) -> Result<(), anyhow::Error> {
-        let state = self.state.lock().unwrap();
-        if !matches!(*state, RecordingState::Idle) {
-            return Err(anyhow::anyhow!("Cannot change this while recording"));
-        }
+        let _idle = self.lock_while_idle("this")?;
         let backend = get_settings(&self.app_handle).vad_backend;
         let replacement = create_capture_vad(backend, &self.app_handle)?;
         *self.vad.lock().unwrap() = VadSlot::Idle(replacement);
-        drop(state);
         Ok(())
     }
 
     pub fn update_selected_device(&self) -> Result<(), anyhow::Error> {
         // Device settings changed; re-enumerate the device and restart capture.
         self.invalidate_device_cache();
-        let was_open = *self.is_open.lock().unwrap();
-        if was_open {
-            self.close_generation.fetch_add(1, Ordering::SeqCst);
-            self.stop_microphone_stream();
+        if self.close_to_change() {
             self.start_microphone_stream()?;
         }
         Ok(())
@@ -1309,21 +1295,9 @@ impl AudioRecordingManager {
         &self,
         selected_channel: Option<u16>,
     ) -> Result<(), anyhow::Error> {
-        // Serialize against recording start/stop. Restarting an active capture
-        // would discard its samples and leave the manager's recording state out
-        // of sync with the new recorder.
-        let state = self.state.lock().unwrap();
-        if !matches!(*state, RecordingState::Idle) {
-            return Err(anyhow::anyhow!(
-                "Cannot change the input channel while recording"
-            ));
-        }
+        let _idle = self.lock_while_idle("the input channel")?;
 
-        let was_open = *self.is_open.lock().unwrap();
-        if was_open {
-            self.close_generation.fetch_add(1, Ordering::SeqCst);
-            self.stop_microphone_stream();
-        }
+        let was_open = self.close_to_change();
         let previous_channel = std::mem::replace(
             &mut *self.selected_channel.lock().unwrap(),
             selected_channel,
@@ -1334,24 +1308,14 @@ impl AudioRecordingManager {
                 return Err(error);
             }
         }
-        drop(state);
         Ok(())
     }
 
     /// Takes effect on the next open, so a warm stream is reopened.
     pub fn update_airpods_mode(&self, enabled: bool) -> Result<(), anyhow::Error> {
-        let state = self.state.lock().unwrap();
-        if !matches!(*state, RecordingState::Idle) {
-            return Err(anyhow::anyhow!(
-                "Cannot change AirPods mode while recording"
-            ));
-        }
+        let _idle = self.lock_while_idle("AirPods mode")?;
 
-        let was_open = *self.is_open.lock().unwrap();
-        if was_open {
-            self.close_generation.fetch_add(1, Ordering::SeqCst);
-            self.stop_microphone_stream();
-        }
+        let was_open = self.close_to_change();
         let previous = self.airpods_mode.swap(enabled, Ordering::AcqRel);
         if was_open {
             if let Err(error) = self.start_microphone_stream() {
@@ -1359,7 +1323,6 @@ impl AudioRecordingManager {
                 return Err(error);
             }
         }
-        drop(state);
         Ok(())
     }
 
@@ -1456,14 +1419,7 @@ impl AudioRecordingManager {
                 *self.is_recording.lock().unwrap() = false;
                 self.set_state(&mut self.state.lock().unwrap(), RecordingState::Idle);
 
-                // In on-demand mode, close the mic (lazily if the setting is enabled)
-                if matches!(*self.mode.lock().unwrap(), MicrophoneMode::OnDemand) {
-                    if get_settings(&self.app_handle).lazy_stream_close {
-                        self.schedule_lazy_close();
-                    } else {
-                        self.stop_microphone_stream();
-                    }
-                }
+                self.close_after_recording();
 
                 if self.was_cancelled_since(cancel_generation) {
                     debug!("Recording stop cancelled; discarding captured samples");
@@ -1475,6 +1431,7 @@ impl AudioRecordingManager {
             _ => None,
         }
     }
+
     pub fn is_recording(&self) -> bool {
         // Lock-free: mirrors the `state` {Recording, Stopping} membership via
         // an atomic maintained by `set_state()`. Polled from the webview/main
@@ -1501,14 +1458,7 @@ impl AudioRecordingManager {
 
                 *self.is_recording.lock().unwrap() = false;
 
-                // In on-demand mode, close the mic (lazily if the setting is enabled)
-                if matches!(*self.mode.lock().unwrap(), MicrophoneMode::OnDemand) {
-                    if get_settings(&self.app_handle).lazy_stream_close {
-                        self.schedule_lazy_close();
-                    } else {
-                        self.stop_microphone_stream();
-                    }
-                }
+                self.close_after_recording();
             }
             RecordingState::Stopping => {
                 debug!("Cancellation requested while recording is stopping");
