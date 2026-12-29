@@ -6,6 +6,7 @@ use std::error::Error;
 use std::time::{Duration, Instant};
 
 use x11rb::connection::Connection;
+use x11rb::protocol::xkb::{self, ConnectionExt as _};
 use x11rb::protocol::xproto::{ConnectionExt as _, KeyButMask, KEY_PRESS_EVENT, KEY_RELEASE_EVENT};
 use x11rb::protocol::xtest::ConnectionExt as _;
 use x11rb::CURRENT_TIME;
@@ -69,17 +70,56 @@ fn is_modified(mask: KeyButMask) -> bool {
     u16::from(mask) & u16::from(modifiers) != 0
 }
 
-/// The keycodes that produce one of `keysyms` without modifiers.
+/// The keycodes that produce one of `keysyms` without modifiers in the layout
+/// the user has switched to. A key can type another letter in each layout: V
+/// in QWERTY is K in Dvorak.
 pub fn keycodes(conn: &impl Connection, keysyms: &[u32]) -> Result<Vec<u32>, Box<dyn Error>> {
-    let (min, max) = (conn.setup().min_keycode, conn.setup().max_keycode);
-    let mapping = conn.get_keyboard_mapping(min, max - min + 1)?.reply()?;
-    Ok(mapping
-        .keysyms
-        .chunks(mapping.keysyms_per_keycode.into())
-        .zip(u32::from(min)..)
-        .filter(|(syms, _)| syms.first().is_some_and(|sym| keysyms.contains(sym)))
+    let keyboard = xkb::ID::USE_CORE_KBD.into();
+    conn.xkb_use_extension(1, 0)?.reply()?;
+    let layout = u8::from(conn.xkb_get_state(keyboard)?.reply()?.group);
+    let none = Default::default();
+    let map = conn
+        .xkb_get_map(
+            keyboard,
+            xkb::MapPart::KEY_SYMS,
+            none,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            Default::default(),
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+        )?
+        .reply()?;
+    let keys = map.map.syms_rtrn.unwrap_or_default();
+    Ok(keys
+        .iter()
+        .zip(u32::from(map.first_key_sym)..)
+        .filter(|(key, _)| {
+            unmodified(&key.syms, key.group_info, key.width, layout)
+                .is_some_and(|sym| keysyms.contains(&sym))
+        })
         .map(|(_, keycode)| keycode)
         .collect())
+}
+
+/// What a key types in `layout` without modifiers. `syms` holds `width` keysyms
+/// per layout.
+fn unmodified(syms: &[u32], group_info: u8, width: u8, layout: u8) -> Option<u32> {
+    // The low bits count the key's layouts. Keys such as Enter have only one,
+    // which then counts in all of them.
+    let layouts = group_info & 0x0f;
+    let own = if layout < layouts { layout } else { 0 };
+    syms.get(usize::from(own) * usize::from(width)).copied()
 }
 
 #[cfg(test)]
@@ -92,5 +132,44 @@ mod tests {
         assert!(!is_modified(KeyButMask::LOCK | KeyButMask::MOD2));
         assert!(is_modified(KeyButMask::LOCK | KeyButMask::MOD1));
         assert!(is_modified(KeyButMask::CONTROL));
+    }
+
+    #[test]
+    fn keys_are_looked_up_in_the_layout_in_use() {
+        // The same key in QWERTY and Dvorak.
+        let v_or_k = [0x76, 0x56, 0x6b, 0x4b];
+        assert_eq!(unmodified(&v_or_k, 2, 2, 0), Some(V));
+        assert_eq!(unmodified(&v_or_k, 2, 2, 1), Some(0x6b));
+        // Control is the same key in every layout.
+        assert_eq!(unmodified(&[CONTROL_L], 1, 1, 1), Some(CONTROL_L));
+        assert_eq!(unmodified(&[], 0, 0, 0), None);
+    }
+
+    /// Needs an X server with the layouts `us,us(dvorak)`:
+    /// `setxkbmap -layout us,us -variant ,dvorak` (start Xvfb with `-noreset`).
+    #[test]
+    #[ignore]
+    fn paste_key_follows_a_layout_switch() {
+        let (conn, _) = x11rb::connect(None).unwrap();
+        conn.xkb_use_extension(1, 0).unwrap().reply().unwrap();
+        for (layout, keycode) in [(xkb::Group::M1, 55), (xkb::Group::M2, 60)] {
+            let none = Default::default();
+            conn.xkb_latch_lock_state(
+                xkb::ID::USE_CORE_KBD.into(),
+                none,
+                none,
+                true,
+                layout,
+                none,
+                false,
+                0,
+            )
+            .unwrap()
+            .check()
+            .unwrap();
+            assert_eq!(keycodes(&conn, &[V]).unwrap(), [keycode]);
+            assert_eq!(keycodes(&conn, &[CONTROL_L]).unwrap(), [37]);
+            assert_eq!(keycodes(&conn, &[0xff0d]).unwrap(), [36]);
+        }
     }
 }
