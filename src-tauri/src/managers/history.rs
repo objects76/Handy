@@ -437,7 +437,7 @@ impl HistoryManager {
         Self::query_entries(
             conn,
             "WHERE saved = 0 AND source_name IS NULL AND timestamp < ?1
-             ORDER BY timestamp DESC LIMIT -1 OFFSET ?2",
+             ORDER BY timestamp DESC, id DESC LIMIT -1 OFFSET ?2",
             params![cutoff, keep as i64],
         )
     }
@@ -525,7 +525,7 @@ impl HistoryManager {
 
     #[cfg(test)]
     fn get_latest_entry_with_conn(conn: &Connection) -> Result<Option<HistoryEntry>> {
-        Self::query_entry(conn, "ORDER BY timestamp DESC LIMIT 1", [])
+        Self::query_entry(conn, "ORDER BY timestamp DESC, id DESC LIMIT 1", [])
     }
 
     /// Get the latest dictation with non-empty transcription text. Files are
@@ -539,7 +539,7 @@ impl HistoryManager {
         Self::query_entry(
             conn,
             "WHERE transcription_text != '' AND source_name IS NULL
-             ORDER BY timestamp DESC LIMIT 1",
+             ORDER BY timestamp DESC, id DESC LIMIT 1",
             [],
         )
     }
@@ -812,5 +812,21 @@ mod tests {
         assert_eq!(old(1, i64::MAX), [300, 200]);
         assert_eq!(old(9, i64::MAX), [0i64; 0]);
         assert_eq!(old(0, 400), [300, 200]);
+    }
+
+    #[test]
+    fn of_entries_from_the_same_second_the_last_is_the_newest() {
+        let conn = setup_conn();
+        for text in ["first", "second", "third"] {
+            insert_entry(&conn, 100, text, None);
+        }
+
+        let latest = HistoryManager::get_latest_entry_with_conn(&conn).unwrap();
+        assert_eq!(latest.unwrap().transcription_text, "third");
+        let completed = HistoryManager::get_latest_completed_entry_with_conn(&conn).unwrap();
+        assert_eq!(completed.unwrap().transcription_text, "third");
+        let old = HistoryManager::old_entries(&conn, 1, i64::MAX).unwrap();
+        let old: Vec<_> = old.iter().map(|e| e.transcription_text.as_str()).collect();
+        assert_eq!(old, ["second", "first"]);
     }
 }
