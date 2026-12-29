@@ -7,6 +7,7 @@ import { isComposingKeyEvent } from "../../lib/utils/keyboard";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 import { SettingContainer } from "../ui/SettingContainer";
+import { CustomWordsTextDialog } from "./CustomWordsTextDialog";
 import { MAX_CUSTOM_WORD_LENGTH, normalizeCustomWord } from "@/lib/customWords";
 
 export const CustomWords: React.FC = React.memo(() => {
@@ -15,6 +16,7 @@ export const CustomWords: React.FC = React.memo(() => {
   const [newWord, setNewWord] = useState("");
   // The word in the input box, when it is one from the list.
   const [editing, setEditing] = useState<string | null>(null);
+  const [editingText, setEditingText] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const customWords = getSetting("custom_words") || [];
   const normalizedWord = normalizeCustomWord(newWord);
@@ -102,6 +104,14 @@ export const CustomWords: React.FC = React.memo(() => {
               ? t("settings.advanced.customWords.save")
               : t("settings.advanced.customWords.add")}
           </Button>
+          <Button
+            onClick={() => setEditingText(true)}
+            disabled={isUpdating("custom_words")}
+            variant="secondary"
+            size="md"
+          >
+            {t("settings.advanced.customWords.editAsText")}
+          </Button>
         </div>
       </SettingContainer>
       {customWords.length > 0 && (
@@ -138,6 +148,9 @@ export const CustomWords: React.FC = React.memo(() => {
             </span>
           ))}
         </div>
+      )}
+      {editingText && (
+        <CustomWordsTextDialog onClose={() => setEditingText(false)} />
       )}
     </>
   );

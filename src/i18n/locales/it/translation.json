@@ -589,7 +589,10 @@
         "remove": "Rimuovi {{word}}",
         "duplicate": "\"{{word}}\" esiste già",
         "edit": "Modifica {{word}}",
-        "save": "Salva"
+        "save": "Salva",
+        "editAsText": "Modifica come testo",
+        "editAsTextDescription": "Una voce per riga. Puoi incollare un intero elenco da un altro editor. Per correggere come viene scritto un termine, elenca le grafie dopo di esso: Docker = 도커, 다커",
+        "lineTooLong": "La riga {{line}} supera i {{max}} caratteri"
       },
       "voiceActivityDetection": {
         "title": "Rilevamento dell'attività vocale",

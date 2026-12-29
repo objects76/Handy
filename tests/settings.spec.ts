@@ -159,3 +159,39 @@ for (const section of Object.keys(SECTIONS) as Section[]) {
     expect(log.join("\n")).toMatchSnapshot(`${section}-commands.txt`);
   });
 }
+
+test("custom words can be edited as text", async ({ page }) => {
+  await openSection(page, "advanced", "en");
+  await sent(page);
+  const open = page.getByRole("button", { name: "Edit as Text" });
+  const dialog = page.getByRole("dialog");
+  const text = dialog.getByRole("textbox");
+  const save = dialog.getByRole("button", { name: "Save" });
+
+  await open.click();
+  await expect(text).toHaveValue("Handy\nDocker = 도커");
+  await expect(save).toBeDisabled();
+
+  await text.fill(`Handy\n${"a".repeat(101)}`);
+  await expect(dialog.getByRole("alert")).toContainText("Line 2");
+  await expect(save).toBeDisabled();
+  // Escape keeps unsaved text.
+  await text.press("Escape");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect(await sent(page)).toEqual([]);
+
+  await open.click();
+  await text.fill("Handy\n\nDocker = 도커, 다커\nJira = 지라\nJira = 지라\n");
+  await save.click();
+  await expect(dialog).toBeHidden();
+  expect(await sent(page)).toEqual([
+    'update_custom_words {"words":["Handy","Docker = 도커, 다커","Jira = 지라"]}',
+  ]);
+  await expect(page.getByTitle("Edit Jira = 지라")).toBeVisible();
+
+  await open.click();
+  await text.press("Escape");
+  await expect(dialog).toBeHidden();
+});

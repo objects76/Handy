@@ -589,7 +589,10 @@
         "remove": "Eltávolítás: {{word}}",
         "duplicate": "„{{word}}” már szerepel a listában",
         "edit": "{{word}} szerkesztése",
-        "save": "Mentés"
+        "save": "Mentés",
+        "editAsText": "Szerkesztés szövegként",
+        "editAsTextDescription": "Soronként egy bejegyzés. Egy másik szerkesztőből egész listát is beilleszthet. Egy kifejezés írásmódjának javításához sorolja fel utána a változatokat: Docker = 도커, 다커",
+        "lineTooLong": "A(z) {{line}}. sor hosszabb {{max}} karakternél"
       },
       "voiceActivityDetection": {
         "title": "Hangaktivitás-észlelés",

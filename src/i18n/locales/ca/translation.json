@@ -589,7 +589,10 @@
         "remove": "Suprimiu {{word}}",
         "duplicate": "«{{word}}» ja existeix",
         "edit": "Edita {{word}}",
-        "save": "Desa"
+        "save": "Desa",
+        "editAsText": "Edita com a text",
+        "editAsTextDescription": "Una entrada per línia. Podeu enganxar una llista sencera des d'un altre editor. Per corregir com s'escriu un terme, afegiu-hi les grafies al darrere: Docker = 도커, 다커",
+        "lineTooLong": "La línia {{line}} té més de {{max}} caràcters"
       },
       "voiceActivityDetection": {
         "title": "Detecció d'activitat de veu",

@@ -589,7 +589,10 @@
         "remove": "{{word}} Kaldır",
         "duplicate": "\"{{word}}\" zaten mevcut",
         "edit": "{{word}} öğesini düzenle",
-        "save": "Kaydet"
+        "save": "Kaydet",
+        "editAsText": "Metin Olarak Düzenle",
+        "editAsTextDescription": "Her satıra bir girdi. Başka bir düzenleyiciden tüm listeyi yapıştırabilirsiniz. Bir terimin yazımını düzeltmek için yazılışlarını ardından ekleyin: Docker = 도커, 다커",
+        "lineTooLong": "{{line}}. satır {{max}} karakterden uzun"
       },
       "voiceActivityDetection": {
         "title": "Ses Etkinliği Algılama",

@@ -589,7 +589,10 @@
         "remove": "Hapus {{word}}",
         "duplicate": "\"{{word}}\" sudah ada",
         "edit": "Edit {{word}}",
-        "save": "Simpan"
+        "save": "Simpan",
+        "editAsText": "Edit sebagai Teks",
+        "editAsTextDescription": "Satu entri per baris. Anda dapat menempelkan seluruh daftar dari editor lain. Untuk memperbaiki penulisan istilah, cantumkan ejaannya setelah istilah itu: Docker = 도커, 다커",
+        "lineTooLong": "Baris {{line}} lebih dari {{max}} karakter"
       },
       "voiceActivityDetection": {
         "title": "Deteksi Aktivitas Suara",

@@ -589,7 +589,10 @@
         "remove": "Odebrat {{word}}",
         "duplicate": "\"{{word}}\" již existuje",
         "edit": "Upravit {{word}}",
-        "save": "Uložit"
+        "save": "Uložit",
+        "editAsText": "Upravit jako text",
+        "editAsTextDescription": "Jedna položka na řádek. Můžete vložit celý seznam z jiného editoru. Chcete-li opravit zápis výrazu, uveďte za ním jeho podoby: Docker = 도커, 다커",
+        "lineTooLong": "Řádek {{line}} je delší než {{max}} znaků"
       },
       "voiceActivityDetection": {
         "title": "Detekce hlasové aktivity",

@@ -589,7 +589,10 @@
         "remove": "إزالة {{word}}",
         "duplicate": "\"{{word}}\" موجود بالفعل",
         "edit": "تعديل {{word}}",
-        "save": "حفظ"
+        "save": "حفظ",
+        "editAsText": "تحرير كنص",
+        "editAsTextDescription": "إدخال واحد في كل سطر. يمكنك لصق قائمة كاملة من محرر آخر. لتصحيح كتابة مصطلح، أدرج التهجئات بعده: Docker = 도커, 다커",
+        "lineTooLong": "السطر {{line}} أطول من {{max}} حرفًا"
       },
       "voiceActivityDetection": {
         "title": "كشف النشاط الصوتي",

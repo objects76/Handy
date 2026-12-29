@@ -589,7 +589,10 @@
         "remove": "Remove {{word}}",
         "duplicate": "\"{{word}}\" already exists",
         "edit": "Edit {{word}}",
-        "save": "Save"
+        "save": "Save",
+        "editAsText": "Edit as Text",
+        "editAsTextDescription": "One entry per line. You can paste a whole list from another editor. To correct how a term comes out, list the spellings after it: Docker = 도커, 다커",
+        "lineTooLong": "Line {{line}} is longer than {{max}} characters"
       },
       "voiceActivityDetection": {
         "title": "Voice Activity Detection",

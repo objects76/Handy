@@ -589,7 +589,10 @@
         "remove": "刪除 {{word}}",
         "duplicate": "「{{word}}」已存在",
         "edit": "編輯 {{word}}",
-        "save": "儲存"
+        "save": "儲存",
+        "editAsText": "以文字編輯",
+        "editAsTextDescription": "每行一個項目。可以從其他編輯器貼上整份清單。要修正術語的寫法，請在後面列出各種拼寫：Docker = 도커, 다커",
+        "lineTooLong": "第 {{line}} 行超過 {{max}} 個字元"
       },
       "voiceActivityDetection": {
         "title": "語音活動偵測",
