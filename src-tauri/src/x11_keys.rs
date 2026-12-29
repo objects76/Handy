@@ -14,7 +14,9 @@ use x11rb::CURRENT_TIME;
 /// Keysyms.
 pub const SHIFT_L: u32 = 0xffe1;
 pub const CONTROL_L: u32 = 0xffe3;
+pub const SUPER_L: u32 = 0xffeb;
 pub const INSERT: u32 = 0xff63;
+pub const RETURN: u32 = 0xff0d;
 pub const V: u32 = 0x76;
 
 const POLL: Duration = Duration::from_millis(5);
@@ -49,6 +51,14 @@ pub fn send_combo(modifiers: &[u32], key: u32) -> Result<(), Box<dyn Error>> {
 pub fn fake_key(conn: &impl Connection, event: u8, keycode: u32) -> Result<(), Box<dyn Error>> {
     conn.xtest_fake_input(event, keycode as u8, CURRENT_TIME, x11rb::NONE, 0, 0, 0)?;
     Ok(())
+}
+
+/// Where the mouse is, in physical pixels.
+pub fn pointer_position() -> Result<(i32, i32), Box<dyn Error>> {
+    let (conn, screen) = x11rb::connect(None)?;
+    let root = conn.setup().roots[screen].root;
+    let pointer = conn.query_pointer(root)?.reply()?;
+    Ok((pointer.root_x.into(), pointer.root_y.into()))
 }
 
 /// Waits until the user holds neither Shift, Ctrl, Alt nor Super.

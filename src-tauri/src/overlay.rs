@@ -205,6 +205,21 @@ fn force_overlay_topmost(overlay_window: &tauri::webview::WebviewWindow) {
 }
 
 fn get_monitor_with_cursor(app_handle: &AppHandle) -> Option<tauri::Monitor> {
+    // Asks the X server rather than enigo, which doesn't start when the keyboard
+    // layout leaves no keycode unused. Both sides are physical pixels here.
+    #[cfg(target_os = "linux")]
+    if !utils::is_wayland() {
+        if let Ok(mouse) = crate::x11_keys::pointer_position() {
+            let monitors = app_handle.available_monitors().unwrap_or_default();
+            if let Some(monitor) = monitors
+                .into_iter()
+                .find(|m| is_mouse_within_monitor(mouse, m.position(), m.size()))
+            {
+                return Some(monitor);
+            }
+        }
+    }
+
     if let Some(mouse_location) = input::get_cursor_position(app_handle) {
         if let Ok(monitors) = app_handle.available_monitors() {
             for monitor in monitors {
