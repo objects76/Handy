@@ -10,11 +10,13 @@ import { Dialog } from "../ui/Dialog";
 import { Textarea } from "../ui/Textarea";
 
 interface CustomWordsTextDialogProps {
+  onSaved: (words: string[]) => void;
   onClose: () => void;
 }
 
 /** Edits the whole list of custom words as text, one entry per line. */
 export const CustomWordsTextDialog: React.FC<CustomWordsTextDialogProps> = ({
+  onSaved,
   onClose,
 }) => {
   const { t } = useTranslation();
@@ -29,6 +31,7 @@ export const CustomWordsTextDialog: React.FC<CustomWordsTextDialogProps> = ({
 
   const handleSave = async () => {
     await updateSetting("custom_words", words);
+    onSaved(words);
     onClose();
   };
 

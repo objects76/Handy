@@ -195,3 +195,26 @@ test("custom words can be edited as text", async ({ page }) => {
   await text.press("Escape");
   await expect(dialog).toBeHidden();
 });
+
+test("a word removed as text doesn't come back from the input box", async ({
+  page,
+}) => {
+  await openSection(page, "advanced", "en");
+  const input = page.getByPlaceholder("Add a word");
+  const open = page.getByRole("button", { name: "Edit as Text" });
+  const dialog = page.getByRole("dialog");
+
+  await page.getByTitle("Edit Handy").click();
+  await expect(input).toHaveValue("Handy");
+  await open.click();
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(input).toHaveValue("Handy");
+
+  await open.click();
+  await dialog.getByRole("textbox").fill("Docker = 도커");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(input).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: "Add", exact: true }),
+  ).toBeVisible();
+});

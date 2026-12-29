@@ -61,6 +61,14 @@ export const CustomWords: React.FC = React.memo(() => {
     );
   };
 
+  const handleTextSaved = (words: string[]) => {
+    // The word in the input box may be gone; saving it would bring it back.
+    if (editing !== null && !words.includes(editing)) {
+      setEditing(null);
+      setNewWord("");
+    }
+  };
+
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (isComposingKeyEvent(e.nativeEvent)) return;
     if (e.key === "Enter") {
@@ -149,7 +157,10 @@ export const CustomWords: React.FC = React.memo(() => {
         </Button>
       </div>
       {editingText && (
-        <CustomWordsTextDialog onClose={() => setEditingText(false)} />
+        <CustomWordsTextDialog
+          onSaved={handleTextSaved}
+          onClose={() => setEditingText(false)}
+        />
       )}
     </>
   );
