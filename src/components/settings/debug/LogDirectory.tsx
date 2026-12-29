@@ -1,40 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
+import { useDirectoryPath } from "@/hooks/useDirectoryPath";
 import { SettingContainer } from "../../ui/SettingContainer";
 import { PathDisplay } from "../../ui/PathDisplay";
 
 export const LogDirectory: React.FC = () => {
   const { t } = useTranslation();
-  const [logDir, setLogDir] = useState<string>("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const loadLogDirectory = async () => {
-      try {
-        const result = await commands.getLogDirPath();
-        if (result.status === "ok") {
-          setLogDir(result.data);
-        } else {
-          setError(result.error);
-        }
-      } catch (err) {
-        const errorMessage =
-          err && typeof err === "object" && "message" in err
-            ? String(err.message)
-            : "Failed to load log directory";
-        setError(errorMessage);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadLogDirectory();
-  }, []);
+  const { path, loading, error } = useDirectoryPath(commands.getLogDirPath);
 
   const handleOpen = async () => {
-    if (!logDir) return;
+    if (!path) return;
     try {
       await commands.openLogDir();
     } catch (openError) {
@@ -57,7 +33,7 @@ export const LogDirectory: React.FC = () => {
           {t("errors.loadDirectory", { error })}
         </div>
       ) : (
-        <PathDisplay path={logDir} onOpen={handleOpen} disabled={!logDir} />
+        <PathDisplay path={path} onOpen={handleOpen} disabled={!path} />
       )}
     </SettingContainer>
   );
