@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Historikgräns",
         "description": "Maximalt antal historikposter som ska sparas",
-        "entries": "poster"
+        "entries": "poster",
+        "confirmTitle": "Ta bort äldre historik?",
+        "confirmDescription": "De äldsta posterna tas bort tillsammans med sina inspelningar. Antal: {{number}}. Detta kan inte ångras. Vill du fortsätta?"
       },
       "recordingRetention": {
         "title": "Radera inspelningar automatiskt",

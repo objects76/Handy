@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "History Limit",
         "description": "Maximum number of history entries to keep",
-        "entries": "entries"
+        "entries": "entries",
+        "confirmTitle": "Delete older history?",
+        "confirmDescription": "The oldest entries will be deleted along with their recordings. Number of entries: {{number}}. This can't be undone. Continue?"
       },
       "recordingRetention": {
         "title": "Auto-Delete Recordings",

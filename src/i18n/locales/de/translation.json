@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Verlaufslimit",
         "description": "Maximale Anzahl der Verlaufseinträge",
-        "entries": "Einträge"
+        "entries": "Einträge",
+        "confirmTitle": "Älteren Verlauf löschen?",
+        "confirmDescription": "Die ältesten Einträge werden samt ihren Aufnahmen gelöscht. Anzahl: {{number}}. Das kann nicht rückgängig gemacht werden. Fortfahren?"
       },
       "recordingRetention": {
         "title": "Aufnahmen automatisch löschen",

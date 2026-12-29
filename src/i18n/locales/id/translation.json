@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Batas Riwayat",
         "description": "Jumlah maksimum entri riwayat yang disimpan",
-        "entries": "entri"
+        "entries": "entri",
+        "confirmTitle": "Hapus riwayat lama?",
+        "confirmDescription": "Entri terlama akan dihapus beserta rekamannya. Jumlah: {{number}}. Tindakan ini tidak dapat dibatalkan. Lanjutkan?"
       },
       "recordingRetention": {
         "title": "Hapus Rekaman Secara Otomatis",

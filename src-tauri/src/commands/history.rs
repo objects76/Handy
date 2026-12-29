@@ -90,6 +90,18 @@ pub async fn transcribe_file(
         .map_err(|e| e.to_string())
 }
 
+/// How many entries `update_history_limit` would delete.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_history_limit_excess(
+    history_manager: State<'_, Arc<HistoryManager>>,
+    limit: usize,
+) -> Result<usize, String> {
+    history_manager
+        .count_over_limit(limit)
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn update_history_limit(

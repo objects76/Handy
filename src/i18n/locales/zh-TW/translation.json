@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "歷史紀錄上限",
         "description": "歷史紀錄的最大保留筆數",
-        "entries": "筆"
+        "entries": "筆",
+        "confirmTitle": "刪除較舊的歷史紀錄？",
+        "confirmDescription": "最舊的紀錄及其錄音將被刪除。數量：{{number}}。此操作無法復原。是否繼續？"
       },
       "recordingRetention": {
         "title": "自動刪除錄音",

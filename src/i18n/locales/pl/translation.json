@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Limit historii",
         "description": "Maksymalna liczba wpisów w historii",
-        "entries": "wpisy"
+        "entries": "wpisy",
+        "confirmTitle": "Usunąć starszą historię?",
+        "confirmDescription": "Najstarsze wpisy zostaną usunięte wraz z nagraniami. Liczba: {{number}}. Tej operacji nie można cofnąć. Kontynuować?"
       },
       "recordingRetention": {
         "title": "Automatyczne usuwanie nagrań",

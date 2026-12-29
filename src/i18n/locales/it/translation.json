@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Limite della Cronologia",
         "description": "Massimo numero di elementi da conservare nella cronologia",
-        "entries": "elementi"
+        "entries": "elementi",
+        "confirmTitle": "Eliminare la cronologia meno recente?",
+        "confirmDescription": "Gli elementi più vecchi verranno eliminati insieme alle loro registrazioni. Totale: {{number}}. Questa azione non può essere annullata. Continuare?"
       },
       "recordingRetention": {
         "title": "Eliminazione Automatica Registrazioni",
