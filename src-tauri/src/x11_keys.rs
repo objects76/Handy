@@ -17,6 +17,7 @@ pub const CONTROL_L: u32 = 0xffe3;
 pub const SUPER_L: u32 = 0xffeb;
 pub const INSERT: u32 = 0xff63;
 pub const RETURN: u32 = 0xff0d;
+pub const KP_ENTER: u32 = 0xff8d;
 pub const V: u32 = 0x76;
 
 const POLL: Duration = Duration::from_millis(5);
@@ -83,7 +84,7 @@ fn is_modified(mask: KeyButMask) -> bool {
 /// The keycodes that produce one of `keysyms` without modifiers in the layout
 /// the user has switched to. A key can type another letter in each layout: V
 /// in QWERTY is K in Dvorak.
-fn keycodes(conn: &impl Connection, keysyms: &[u32]) -> Result<Vec<u32>, Box<dyn Error>> {
+pub fn keycodes(conn: &impl Connection, keysyms: &[u32]) -> Result<Vec<u32>, Box<dyn Error>> {
     let keyboard = xkb::ID::USE_CORE_KBD.into();
     conn.xkb_use_extension(1, 0)?.reply()?;
     let layout = u8::from(conn.xkb_get_state(keyboard)?.reply()?.group);

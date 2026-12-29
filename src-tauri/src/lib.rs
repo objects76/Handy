@@ -12,6 +12,7 @@ mod clipboard;
 mod clipboard_formats;
 mod commands;
 pub mod engine_supervisor;
+mod enter_listener;
 mod helpers;
 mod input;
 mod language_detection;
