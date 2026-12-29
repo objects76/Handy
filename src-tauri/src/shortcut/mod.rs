@@ -205,49 +205,32 @@ pub fn change_binding(
         return Err("Binding cannot be empty".to_string());
     }
 
-    let mut settings = get_settings(&app);
+    let settings = get_settings(&app);
 
     // Get the binding to modify, or create it from defaults if it doesn't exist
-    let binding_to_modify = match settings.bindings.get(&id) {
-        Some(binding) => binding.clone(),
-        None => {
-            // Try to get the default binding for this id
-            let default_settings = settings::get_default_settings();
-            match default_settings.bindings.get(&id) {
-                Some(default_binding) => {
-                    warn!(
-                        "Binding '{}' not found in settings, creating from defaults",
-                        id
-                    );
-                    default_binding.clone()
-                }
-                None => {
-                    let error_msg = format!("Binding with id '{}' not found in defaults", id);
-                    warn!("change_binding error: {}", error_msg);
-                    return Ok(BindingResponse {
-                        success: false,
-                        binding: None,
-                        error: Some(error_msg),
-                    });
-                }
-            }
-        }
+    let binding_to_modify = if let Some(binding) = settings.bindings.get(&id) {
+        binding.clone()
+    } else if let Some(default) = settings::get_default_settings().bindings.remove(&id) {
+        warn!("Binding '{id}' not found in settings, creating from defaults");
+        default
+    } else {
+        let error_msg = format!("Binding with id '{}' not found in defaults", id);
+        warn!("change_binding error: {}", error_msg);
+        return Ok(BindingResponse {
+            success: false,
+            binding: None,
+            error: Some(error_msg),
+        });
+    };
+    let updated_binding = ShortcutBinding {
+        current_binding: binding,
+        ..binding_to_modify.clone()
     };
 
-    // If this is the cancel binding, just update the settings and return
-    // It's managed dynamically, so we don't register/unregister here
+    // The cancel binding is registered only while recording, so saving it is
+    // enough.
     if id == "cancel" {
-        if let Some(mut b) = settings.bindings.get(&id).cloned() {
-            b.current_binding = binding;
-            settings.bindings.insert(id.clone(), b.clone());
-            settings::write_settings(&app, settings);
-            crate::secure_input::reconcile_fallback(&app);
-            return Ok(BindingResponse {
-                success: true,
-                binding: Some(b.clone()),
-                error: None,
-            });
-        }
+        return Ok(save_binding(&app, updated_binding));
     }
 
     // Unregister the existing binding
@@ -257,16 +240,14 @@ pub fn change_binding(
     }
 
     // Validate the new shortcut for the current keyboard implementation
-    if let Err(e) = validate_shortcut_for_implementation(&binding, settings.keyboard_implementation)
-    {
+    if let Err(e) = validate_shortcut_for_implementation(
+        &updated_binding.current_binding,
+        settings.keyboard_implementation,
+    ) {
         warn!("change_binding validation error: {}", e);
         restore_registration(&app, &binding_to_modify);
         return Err(e);
     }
-
-    // Create an updated binding
-    let mut updated_binding = binding_to_modify.clone();
-    updated_binding.current_binding = binding;
 
     // Register the new binding
     if let Err(e) = register_shortcut(&app, updated_binding.clone()) {
@@ -280,19 +261,20 @@ pub fn change_binding(
         });
     }
 
-    // Update the binding in the settings
-    settings.bindings.insert(id, updated_binding.clone());
+    Ok(save_binding(&app, updated_binding))
+}
 
-    // Save the settings and synchronize any active Secure Input shadows.
-    settings::write_settings(&app, settings);
-    crate::secure_input::reconcile_fallback(&app);
-
-    // Return the updated binding
-    Ok(BindingResponse {
+/// Saves a binding and synchronizes any active Secure Input shadows.
+fn save_binding(app: &AppHandle, binding: ShortcutBinding) -> BindingResponse {
+    update_settings(app, |s| {
+        s.bindings.insert(binding.id.clone(), binding.clone())
+    });
+    crate::secure_input::reconcile_fallback(app);
+    BindingResponse {
         success: true,
-        binding: Some(updated_binding),
+        binding: Some(binding),
         error: None,
-    })
+    }
 }
 
 /// Best-effort re-register of the previous binding after a failed change,
@@ -485,9 +467,9 @@ fn register_all_shortcuts_for_implementation(
     app: &AppHandle,
     implementation: KeyboardImplementation,
 ) -> Vec<String> {
-    let mut reset_bindings = Vec::new();
+    let mut reset: Vec<ShortcutBinding> = Vec::new();
     let default_bindings = settings::get_default_settings().bindings;
-    let mut current_settings = get_settings(app);
+    let current_settings = get_settings(app);
 
     for (id, default_binding) in &default_bindings {
         if !is_always_registered(id, &current_settings) {
@@ -511,10 +493,7 @@ fn register_all_shortcuts_for_implementation(
 
             // Reset to default
             binding.current_binding = default_binding.current_binding.clone();
-            current_settings
-                .bindings
-                .insert(id.clone(), binding.clone());
-            reset_bindings.push(id.clone());
+            reset.push(binding.clone());
         }
 
         // Register with the appropriate implementation
@@ -527,11 +506,15 @@ fn register_all_shortcuts_for_implementation(
     }
 
     // Save settings if any bindings were reset
-    if !reset_bindings.is_empty() {
-        settings::write_settings(app, current_settings);
+    let reset_ids = reset.iter().map(|binding| binding.id.clone()).collect();
+    if !reset.is_empty() {
+        update_settings(app, |s| {
+            s.bindings
+                .extend(reset.into_iter().map(|b| (b.id.clone(), b)))
+        });
     }
 
-    reset_bindings
+    reset_ids
 }
 
 /// Initialize HandyKeys if not already initialized, with rollback on failure
