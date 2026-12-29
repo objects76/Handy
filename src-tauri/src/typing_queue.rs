@@ -6,11 +6,13 @@ use std::sync::{Mutex, PoisonError};
 use tokio::sync::oneshot;
 
 use crate::audio_toolkit::chunking::needs_space_between;
+use crate::enter_listener::EnterListener;
 
 /// What a finished part passes on to the next one.
 struct Finished {
     session: u64,
     last_char: Option<char>,
+    enter: Option<EnterListener>,
 }
 
 static LAST: Mutex<Option<oneshot::Receiver<Finished>>> = Mutex::new(None);
@@ -21,6 +23,8 @@ pub struct TypingTurn {
     before: Option<oneshot::Receiver<Finished>>,
     done: Option<oneshot::Sender<Finished>>,
     last_char: Option<char>,
+    /// Listens since the last part was typed.
+    enter: Option<EnterListener>,
 }
 
 impl TypingTurn {
@@ -36,6 +40,7 @@ impl TypingTurn {
             before,
             done: Some(done),
             last_char: None,
+            enter: None,
         }
     }
 
@@ -52,6 +57,7 @@ impl TypingTurn {
         if let Ok(finished) = before.await {
             if finished.session == self.session {
                 self.last_char = finished.last_char;
+                self.enter = finished.enter;
             }
         }
     }
@@ -61,8 +67,18 @@ impl TypingTurn {
         self.last_char.is_some()
     }
 
-    /// `text`, spaced from the part typed before it.
+    /// Starts listening for an Enter that sends this part, for the next one.
+    /// Call right before typing it: the user may press Enter as soon as it shows.
+    pub fn listen_for_enter(&mut self) {
+        self.enter = Some(EnterListener::start());
+    }
+
+    /// `text`, spaced from the part typed before it unless the user pressed
+    /// Enter in between.
     pub fn spaced(&self, text: String) -> String {
+        if self.enter.as_ref().is_some_and(EnterListener::pressed) {
+            return text;
+        }
         match (self.last_char, text.chars().next()) {
             (Some(last), Some(first)) if needs_space_between(last, first) => format!(" {text}"),
             _ => text,
@@ -81,6 +97,7 @@ impl Drop for TypingTurn {
             let _ = done.send(Finished {
                 session: self.session,
                 last_char: self.last_char,
+                enter: self.enter.take(),
             });
         }
     }

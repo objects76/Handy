@@ -1229,6 +1229,7 @@ async fn type_part(
     }
 
     let final_text = turn.spaced(final_text);
+    turn.listen_for_enter();
     let paste_app = app.clone();
     let paste_text = final_text.clone();
     // Paste sleeps between steps.
