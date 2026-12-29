@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { getVersion } from "@tauri-apps/api/app";
+import React from "react";
 
+import { useAppVersion } from "@/hooks/useAppVersion";
 import ModelSelector from "../model-selector/ModelSelector";
 import UpdateChecker from "../update-checker";
 import NoticeChip from "./NoticeChip";
@@ -11,21 +11,7 @@ interface FooterProps {
 }
 
 const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
-  const [version, setVersion] = useState("");
-
-  useEffect(() => {
-    const fetchVersion = async () => {
-      try {
-        const appVersion = await getVersion();
-        setVersion(appVersion);
-      } catch (error) {
-        console.error("Failed to get app version:", error);
-        setVersion("0.1.2");
-      }
-    };
-
-    fetchVersion();
-  }, []);
+  const version = useAppVersion();
 
   return (
     <div className="w-full border-t border-line pt-3">

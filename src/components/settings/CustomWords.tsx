@@ -21,6 +21,11 @@ export const CustomWords: React.FC = React.memo(() => {
   const customWords = getSetting("custom_words") || [];
   const normalizedWord = normalizeCustomWord(newWord);
 
+  const stopEditing = () => {
+    setEditing(null);
+    setNewWord("");
+  };
+
   const handleSaveWord = () => {
     if (normalizedWord && normalizedWord.length <= MAX_CUSTOM_WORD_LENGTH) {
       if (normalizedWord !== editing && customWords.includes(normalizedWord)) {
@@ -39,8 +44,7 @@ export const CustomWords: React.FC = React.memo(() => {
             )
           : [...customWords, normalizedWord],
       );
-      setNewWord("");
-      setEditing(null);
+      stopEditing();
     }
   };
 
@@ -52,8 +56,7 @@ export const CustomWords: React.FC = React.memo(() => {
 
   const handleRemoveWord = (wordToRemove: string) => {
     if (wordToRemove === editing) {
-      setEditing(null);
-      setNewWord("");
+      stopEditing();
     }
     updateSetting(
       "custom_words",
@@ -64,8 +67,7 @@ export const CustomWords: React.FC = React.memo(() => {
   const handleTextSaved = (words: string[]) => {
     // The word in the input box may be gone; saving it would bring it back.
     if (editing !== null && !words.includes(editing)) {
-      setEditing(null);
-      setNewWord("");
+      stopEditing();
     }
   };
 
@@ -75,8 +77,7 @@ export const CustomWords: React.FC = React.memo(() => {
       e.preventDefault();
       handleSaveWord();
     } else if (e.key === "Escape" && editing !== null) {
-      setEditing(null);
-      setNewWord("");
+      stopEditing();
     }
   };
 

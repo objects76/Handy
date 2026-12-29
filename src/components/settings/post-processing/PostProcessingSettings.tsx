@@ -13,8 +13,7 @@ import { ResetButton } from "../../ui/ResetButton";
 import { Input } from "../../ui/Input";
 
 import { ProviderSelect } from "../PostProcessingSettingsApi/ProviderSelect";
-import { BaseUrlField } from "../PostProcessingSettingsApi/BaseUrlField";
-import { ApiKeyField } from "../PostProcessingSettingsApi/ApiKeyField";
+import { SaveOnBlurInput } from "../PostProcessingSettingsApi/SaveOnBlurInput";
 import { ModelSelect } from "../PostProcessingSettingsApi/ModelSelect";
 import { usePostProcessProviderState } from "../PostProcessingSettingsApi/usePostProcessProviderState";
 import { ShortcutInput } from "../ShortcutInput";
@@ -87,7 +86,8 @@ const PostProcessingApi: React.FC = () => {
               layout="horizontal"
             >
               <div className="flex items-center gap-2">
-                <BaseUrlField
+                <SaveOnBlurInput
+                  type="text"
                   value={state.baseUrl}
                   onBlur={state.handleBaseUrlChange}
                   placeholder={
@@ -98,7 +98,7 @@ const PostProcessingApi: React.FC = () => {
                       : t("settings.postProcessing.api.baseUrl.placeholder")
                   }
                   disabled={state.isBaseUrlUpdating}
-                  className="min-w-[380px]"
+                  className="flex-1 min-w-[380px]"
                 />
               </div>
             </SettingContainer>
@@ -110,14 +110,15 @@ const PostProcessingApi: React.FC = () => {
             layout="horizontal"
           >
             <div className="flex items-center gap-2">
-              <ApiKeyField
+              <SaveOnBlurInput
+                type="password"
                 value={state.apiKey}
                 onBlur={state.handleApiKeyChange}
                 placeholder={t(
                   "settings.postProcessing.api.apiKey.placeholder",
                 )}
                 disabled={state.isApiKeyUpdating}
-                className="min-w-[320px]"
+                className="flex-1 min-w-[320px]"
               />
             </div>
           </SettingContainer>

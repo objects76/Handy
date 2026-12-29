@@ -1,10 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Dropdown } from "../ui/Dropdown";
-import { SettingContainer } from "../ui/SettingContainer";
-import { ResetButton } from "../ui/ResetButton";
-import { useSettings } from "../../hooks/useSettings";
-import type { AudioDevice } from "@/bindings";
+import { AudioDeviceDropdown, AudioDeviceSetting } from "./AudioDeviceSetting";
 
 interface OutputDeviceSelectorProps {
   disabled?: boolean;
@@ -13,68 +9,19 @@ interface OutputDeviceSelectorProps {
 export const OutputDeviceSelector: React.FC<OutputDeviceSelectorProps> =
   React.memo(({ disabled = false }) => {
     const { t } = useTranslation();
-    const {
-      getSetting,
-      updateSetting,
-      resetSetting,
-      isUpdating,
-      isLoading,
-      outputDevices,
-      refreshOutputDevices,
-    } = useSettings();
-
-    const selectedOutputDevice =
-      getSetting("selected_output_device") === "default"
-        ? "Default"
-        : getSetting("selected_output_device") || "Default";
-
-    const handleOutputDeviceSelect = async (deviceName: string) => {
-      await updateSetting("selected_output_device", deviceName);
-    };
-
-    const handleReset = async () => {
-      await resetSetting("selected_output_device");
-    };
-
-    const outputDeviceOptions = outputDevices.map((device: AudioDevice) => ({
-      value: device.name,
-      label: device.name,
-    }));
-
     return (
-      <SettingContainer
+      <AudioDeviceSetting
+        setting="selected_output_device"
         title={t("settings.sound.outputDevice.title")}
         description={t("settings.sound.outputDevice.description")}
         disabled={disabled}
       >
-        <div className="flex items-center space-x-1">
-          <Dropdown
-            options={outputDeviceOptions}
-            selectedValue={selectedOutputDevice}
-            onSelect={handleOutputDeviceSelect}
-            placeholder={
-              isLoading || outputDevices.length === 0
-                ? t("settings.sound.outputDevice.loading")
-                : t("settings.sound.outputDevice.placeholder")
-            }
-            disabled={
-              disabled ||
-              isUpdating("selected_output_device") ||
-              isLoading ||
-              outputDevices.length === 0
-            }
-            onOpen={refreshOutputDevices}
-          />
-          <ResetButton
-            ariaLabel={t("common.resetSetting", {
-              setting: t("settings.sound.outputDevice.title"),
-            })}
-            onClick={handleReset}
-            disabled={
-              disabled || isUpdating("selected_output_device") || isLoading
-            }
-          />
-        </div>
-      </SettingContainer>
+        <AudioDeviceDropdown
+          setting="selected_output_device"
+          placeholder={t("settings.sound.outputDevice.placeholder")}
+          loadingText={t("settings.sound.outputDevice.loading")}
+          disabled={disabled}
+        />
+      </AudioDeviceSetting>
     );
   });
