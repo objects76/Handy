@@ -205,7 +205,7 @@ fn finish_returns_the_detector_for_the_next_recording() {
 }
 
 #[test]
-fn silence_alert_waits_for_speech_then_a_full_pause() {
+fn silence_alert_waits_for_a_full_pause() {
     for policy in [VadPolicy::Offline, VadPolicy::Disabled] {
         let mut h = harness_with_alert(policy, Some(Duration::from_millis(1)));
         let mut push = |value: f32, frames: usize| {
@@ -215,8 +215,7 @@ fn silence_alert_waits_for_speech_then_a_full_pause() {
             *h.alerts.lock().unwrap()
         };
         // 1 ms is four frames.
-        assert_eq!(push(0.0, 20), 0, "nobody has spoken yet ({policy:?})");
-        assert_eq!(push(1.0, 2), 0);
+        assert_eq!(push(1.0, 2), 0, "{policy:?}");
         assert_eq!(push(0.0, 3), 0, "a short pause");
         assert_eq!(push(1.0, 1), 0);
         assert_eq!(push(0.0, 3), 0, "speech restarts the count");
@@ -226,6 +225,44 @@ fn silence_alert_waits_for_speech_then_a_full_pause() {
         assert_eq!(push(1.0, 1), 2);
         assert_eq!(push(0.0, 4), 3, "a new pause counts from zero");
     }
+}
+
+#[test]
+fn silence_alert_counts_from_the_start_when_nobody_speaks() {
+    for policy in [VadPolicy::Offline, VadPolicy::Disabled] {
+        let mut h = harness_with_alert(policy, Some(Duration::from_millis(1)));
+        let mut push = |value: f32, frames: usize| {
+            for _ in 0..frames {
+                h.sink.process_chunk(chunk(&[value; FRAME], FRAME));
+            }
+            *h.alerts.lock().unwrap()
+        };
+        assert_eq!(push(0.0, 3), 0, "{policy:?}");
+        assert_eq!(push(0.0, 1), 1);
+        assert_eq!(push(0.0, 4), 2);
+        assert_eq!(push(1.0, 1), 2, "speech starts a new count");
+        assert_eq!(push(0.0, 3), 2);
+        assert_eq!(push(0.0, 1), 3);
+        assert!(h.sink.kept_audio().take().is_some());
+    }
+}
+
+#[test]
+fn silence_alert_does_not_grow_while_a_voice_is_undecided() {
+    let alerts = Arc::new(Mutex::new(0));
+    let alert = SilenceAlert {
+        after: Duration::from_millis(1),
+        notify: {
+            let alerts = Arc::clone(&alerts);
+            Arc::new(move |_| *alerts.lock().unwrap() += 1)
+        },
+    };
+    let mut watch = super::SilenceWatch::new(alert, FRAME);
+    (0..3).for_each(|_| watch.update(None, false));
+    (0..20).for_each(|_| watch.update(None, true));
+    assert_eq!(*alerts.lock().unwrap(), 0, "it may be the user starting");
+    watch.update(None, false);
+    assert_eq!(*alerts.lock().unwrap(), 1, "it was someone else");
 }
 
 #[test]
@@ -251,7 +288,7 @@ fn silence_alert_reports_the_silence_so_far() {
         },
     };
     let mut watch = super::SilenceWatch::new(alert, FRAME);
-    (0..=8).for_each(|frames| watch.update(Some(frames)));
+    (0..=8).for_each(|frames| watch.update(Some(frames), false));
     assert_eq!(
         *heard.lock().unwrap(),
         [Duration::from_millis(1), Duration::from_millis(2)]

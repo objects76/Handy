@@ -71,11 +71,11 @@ pub type AudioFrameCallback = Arc<dyn Fn(&[f32]) + Send + Sync + 'static>;
 /// Reports that the speaker has stopped talking.
 #[derive(Clone)]
 pub struct SilenceAlert {
-    /// How long the pause after speech must last.
+    /// How long the pause must last.
     pub after: Duration,
     /// Called with the silence so far once the pause has lasted `after`, and
-    /// again each time that much more passes. Never called before the first
-    /// speech.
+    /// again each time that much more passes. Before the first speech the
+    /// silence counts from the start of the recording.
     pub notify: Arc<dyn Fn(Duration) + Send + Sync + 'static>,
 }
 
@@ -85,6 +85,8 @@ struct SilenceWatch {
     frame_samples: usize,
     every_frames: usize,
     next_at: usize,
+    /// Frames before the recording's first speech.
+    unspoken_frames: usize,
 }
 
 impl SilenceWatch {
@@ -96,11 +98,17 @@ impl SilenceWatch {
             frame_samples,
             every_frames,
             next_at: every_frames,
+            unspoken_frames: 0,
         }
     }
 
-    fn update(&mut self, silent_frames: Option<usize>) {
-        let silent_frames = silent_frames.unwrap_or(0);
+    /// `silent_frames` is `None` until someone has spoken. While that is
+    /// `undecided`, the silence isn't over but doesn't grow either.
+    fn update(&mut self, silent_frames: Option<usize>, undecided: bool) {
+        let silent_frames = silent_frames.unwrap_or_else(|| {
+            self.unspoken_frames += usize::from(!undecided);
+            self.unspoken_frames
+        });
         if silent_frames < self.every_frames {
             self.next_at = self.every_frames;
         } else if silent_frames >= self.next_at {
@@ -317,7 +325,7 @@ impl CaptureSink {
             kept.stretches += 1;
         }
         drop(kept);
-        silence.update(silent_frames);
+        silence.update(silent_frames, undecided);
     }
 }
 
