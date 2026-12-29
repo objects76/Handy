@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Giới hạn lịch sử",
         "description": "Số lượng mục lịch sử tối đa cần giữ",
-        "entries": "mục"
+        "entries": "mục",
+        "confirmTitle": "Xóa lịch sử cũ hơn?",
+        "confirmDescription": "Các mục cũ nhất sẽ bị xóa cùng với bản ghi âm. Số lượng: {{number}}. Không thể hoàn tác thao tác này. Tiếp tục?"
       },
       "recordingRetention": {
         "title": "Tự động xóa ghi âm",

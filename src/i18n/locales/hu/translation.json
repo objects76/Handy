@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Előzmények korlátja",
         "description": "A megőrzött előzménybejegyzések legnagyobb száma",
-        "entries": "bejegyzés"
+        "entries": "bejegyzés",
+        "confirmTitle": "Törli a régebbi előzményeket?",
+        "confirmDescription": "A legrégebbi bejegyzések a felvételeikkel együtt törlődnek. Számuk: {{number}}. Ez nem vonható vissza. Folytatja?"
       },
       "recordingRetention": {
         "title": "Felvételek automatikus törlése",

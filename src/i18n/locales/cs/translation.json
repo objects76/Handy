@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Limit historie",
         "description": "Maximální počet záznamů historie k uchování",
-        "entries": "záznamů"
+        "entries": "záznamů",
+        "confirmTitle": "Smazat starší historii?",
+        "confirmDescription": "Nejstarší záznamy budou smazány i s nahrávkami. Počet: {{number}}. Tuto akci nelze vrátit zpět. Pokračovat?"
       },
       "recordingRetention": {
         "title": "Automatické mazání nahrávek",

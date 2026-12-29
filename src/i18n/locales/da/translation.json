@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Historikgrænse",
         "description": "Maksimalt antal historikposter, der skal beholdes",
-        "entries": "poster"
+        "entries": "poster",
+        "confirmTitle": "Slet ældre historik?",
+        "confirmDescription": "De ældste poster slettes sammen med deres optagelser. Antal: {{number}}. Dette kan ikke fortrydes. Vil du fortsætte?"
       },
       "recordingRetention": {
         "title": "Automatisk sletning af optagelser",

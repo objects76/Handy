@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Límite de historial",
         "description": "Número máximo de entradas de historial a conservar",
-        "entries": "entradas"
+        "entries": "entradas",
+        "confirmTitle": "¿Eliminar el historial más antiguo?",
+        "confirmDescription": "Se eliminarán las entradas más antiguas junto con sus grabaciones. Total: {{number}}. Esta acción no se puede deshacer. ¿Continuar?"
       },
       "recordingRetention": {
         "title": "Eliminación automática de grabaciones",

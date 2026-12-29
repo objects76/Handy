@@ -746,6 +746,12 @@
     }
   ],
   [
+    "get_history_limit_excess",
+    {
+      "limit": 20
+    }
+  ],
+  [
     "update_history_limit",
     {
       "limit": 20

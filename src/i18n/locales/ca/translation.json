@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Límit de l'historial",
         "description": "Nombre màxim d'entrades de l'historial que es conservaran",
-        "entries": "entrades"
+        "entries": "entrades",
+        "confirmTitle": "Voleu suprimir l'historial més antic?",
+        "confirmDescription": "Se suprimiran les entrades més antigues i les seves gravacions. Total: {{number}}. Aquesta acció no es pot desfer. Voleu continuar?"
       },
       "recordingRetention": {
         "title": "Supressió automàtica d'enregistraments",

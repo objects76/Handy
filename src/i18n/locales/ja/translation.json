@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "履歴上限",
         "description": "保持する履歴エントリーの最大数",
-        "entries": "件"
+        "entries": "件",
+        "confirmTitle": "古い履歴を削除しますか？",
+        "confirmDescription": "古い履歴エントリーが録音とともに削除されます。件数: {{number}}。この操作は元に戻せません。続けますか？"
       },
       "recordingRetention": {
         "title": "録音の自動削除",

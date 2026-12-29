@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Geschiedenislimiet",
         "description": "Maximum aantal te bewaren geschiedenisitems",
-        "entries": "items"
+        "entries": "items",
+        "confirmTitle": "Oudere geschiedenis verwijderen?",
+        "confirmDescription": "De oudste items worden samen met hun opnamen verwijderd. Aantal: {{number}}. Dit kan niet ongedaan worden gemaakt. Doorgaan?"
       },
       "recordingRetention": {
         "title": "Opnames automatisch verwijderen",

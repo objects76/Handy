@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Limite d'historique",
         "description": "Nombre maximum d'entrées d'historique à conserver",
-        "entries": "entrées"
+        "entries": "entrées",
+        "confirmTitle": "Supprimer l'historique le plus ancien ?",
+        "confirmDescription": "Les entrées les plus anciennes seront supprimées avec leurs enregistrements. Nombre : {{number}}. Cette action est irréversible. Continuer ?"
       },
       "recordingRetention": {
         "title": "Suppression automatique des enregistrements",

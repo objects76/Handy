@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "히스토리 제한",
         "description": "보관할 최대 히스토리 항목 수",
-        "entries": "항목"
+        "entries": "항목",
+        "confirmTitle": "오래된 히스토리를 삭제할까요?",
+        "confirmDescription": "오래된 히스토리 {{number}}개가 음원과 함께 지워집니다. 지운 뒤에는 되돌릴 수 없습니다. 그래도 진행할까요?"
       },
       "recordingRetention": {
         "title": "녹음 자동 삭제",

@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "历史记录上限",
         "description": "保留的最大历史条目数",
-        "entries": "条"
+        "entries": "条",
+        "confirmTitle": "删除较早的历史记录？",
+        "confirmDescription": "最早的条目及其录音将被删除。数量：{{number}}。此操作无法撤销。是否继续？"
       },
       "recordingRetention": {
         "title": "自动删除录音",

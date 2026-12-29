@@ -797,7 +797,9 @@
       "historyLimit": {
         "title": "Geçmiş Limiti",
         "description": "Saklanacak maksimum geçmiş kaydı sayısı",
-        "entries": "kayıt"
+        "entries": "kayıt",
+        "confirmTitle": "Eski geçmiş silinsin mi?",
+        "confirmDescription": "En eski kayıtlar ses dosyalarıyla birlikte silinecek. Kayıt sayısı: {{number}}. Bu işlem geri alınamaz. Devam edilsin mi?"
       },
       "recordingRetention": {
         "title": "Kayıtları Otomatik Sil",

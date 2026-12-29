@@ -1839,6 +1839,15 @@
     "args": {
       "limit": 20
     },
+    "changed": {},
+    "command": "get_history_limit_excess",
+    "events": [],
+    "ok": 0
+  },
+  {
+    "args": {
+      "limit": 20
+    },
     "changed": {
       "history_limit": 20
     },

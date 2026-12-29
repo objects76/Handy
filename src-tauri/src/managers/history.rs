@@ -430,6 +430,15 @@ impl HistoryManager {
         self.delete_old_entries(0, Utc::now().timestamp() - days * DAY_SECS)
     }
 
+    /// How many entries a `history_limit` of `limit` would delete.
+    pub fn count_over_limit(&self, limit: usize) -> Result<usize> {
+        let settings = get_settings(&self.app_handle);
+        if settings.recording_retention_period != RecordingRetentionPeriod::PreserveLimit {
+            return Ok(0);
+        }
+        Ok(Self::old_entries(&self.get_connection()?, limit, i64::MAX)?.len())
+    }
+
     /// The unsaved dictations from before `cutoff`, except the `keep` newest.
     /// Transcribed files are only ever deleted explicitly, and don't count
     /// toward `keep`.

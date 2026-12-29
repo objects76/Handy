@@ -51,11 +51,12 @@ const openSection = async (
   page: Page,
   section: Section,
   language: "en" | "ko",
+  answers: Record<string, unknown> = {},
 ) => {
   await useFakeBackend(
     page,
     { ...EVERYTHING, app_language: language },
-    { get_history_entries: HISTORY },
+    { get_history_entries: HISTORY, ...answers },
   );
   await sidebarEntry(page, SECTIONS[section][language]).click();
   await page.waitForLoadState("networkidle");
@@ -232,4 +233,50 @@ test("history shows the text from before corrections on request", async ({
   await expect(raw).toBeVisible();
   await toggle.click();
   await expect(raw).toBeHidden();
+});
+
+test("the history limit is saved once the input loses focus", async ({
+  page,
+}) => {
+  await openSection(page, "advanced", "en");
+  await sent(page);
+  const input = page.getByRole("spinbutton");
+
+  await input.fill("");
+  await input.pressSequentially("100");
+  expect(await sent(page)).toEqual([]);
+  await input.blur();
+  expect(await sent(page)).toEqual(['update_history_limit {"limit":100}']);
+
+  await input.fill("20");
+  await input.press("Enter");
+  expect(await sent(page)).toEqual(['update_history_limit {"limit":20}']);
+
+  await input.fill("");
+  await input.blur();
+  await expect(input).toHaveValue("20");
+  expect(await sent(page)).toEqual([]);
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("a history limit that deletes entries asks first", async ({ page }) => {
+  await openSection(page, "advanced", "en", { get_history_limit_excess: 4 });
+  await sent(page);
+  const input = page.getByRole("spinbutton");
+  const dialog = page.getByRole("dialog");
+
+  await input.fill("3");
+  await input.blur();
+  await expect(dialog).toContainText("Number of entries: 4");
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(input).toHaveValue("7");
+  expect(await sent(page)).toEqual([]);
+
+  await input.fill("3");
+  await input.blur();
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(input).toHaveValue("3");
+  expect(await sent(page)).toEqual(['update_history_limit {"limit":3}']);
 });
