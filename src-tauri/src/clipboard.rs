@@ -938,6 +938,21 @@ pub(crate) fn send_return_key(enigo: &mut Enigo, key_type: AutoSubmitKey) -> Res
     Ok(())
 }
 
+/// Returns `false` when the X server didn't take the keys. Tried before enigo,
+/// which doesn't start when the keyboard layout leaves no keycode unused.
+#[cfg(target_os = "linux")]
+fn send_return_key_via_xtest(key_type: AutoSubmitKey) -> bool {
+    use crate::x11_keys::{send_combo, CONTROL_L, RETURN, SUPER_L};
+    let modifiers: &[u32] = match key_type {
+        AutoSubmitKey::Enter => &[],
+        AutoSubmitKey::CtrlEnter => &[CONTROL_L],
+        AutoSubmitKey::CmdEnter => &[SUPER_L],
+    };
+    send_combo(modifiers, RETURN)
+        .inspect_err(|e| log::warn!("XTEST could not send the auto-submit key: {e}"))
+        .is_ok()
+}
+
 fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool {
     auto_submit && paste_method != PasteMethod::None
 }
@@ -1091,7 +1106,13 @@ fn paste_as_configured(
     if should_send_auto_submit(settings.auto_submit, paste_method) {
         std::thread::sleep(Duration::from_millis(50));
         let auto_submit_key = settings.auto_submit_key;
-        if let Err(error) = with_enigo(&app_handle, move |enigo| {
+        #[cfg(target_os = "linux")]
+        let sent = !is_wayland() && send_return_key_via_xtest(auto_submit_key);
+        #[cfg(not(target_os = "linux"))]
+        let sent = false;
+        if sent {
+            info!("Auto-submitted using XTEST");
+        } else if let Err(error) = with_enigo(&app_handle, move |enigo| {
             send_return_key(enigo, auto_submit_key)
         }) {
             log::warn!("Paste succeeded, but auto-submit failed: {error}");

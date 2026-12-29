@@ -161,6 +161,24 @@ mod x11 {
         }
 
         conn.ungrab_key(0u8, root, ModMask::ANY)?.check()?;
+        // The server took these from the app before the grab ended. The Enter
+        // of the auto-submit setting is one of them: it is sent just before the
+        // watch stops.
+        while let Some(event) = conn.poll_for_event()? {
+            match event {
+                Event::KeyPress(key) => {
+                    let control = key.state.contains(KeyButMask::CONTROL);
+                    if held.press(key.detail, control, key.time) && focus.is_none() {
+                        focus = Some(conn.get_input_focus()?.reply()?.focus);
+                    }
+                }
+                Event::KeyRelease(key) => held.release(key.detail, key.time),
+                _ => {}
+            }
+        }
+        // The user's Enter and the auto-submit one would send the message and
+        // then an empty one.
+        held.presses.dedup();
         if held.presses.is_empty() || signals.discard.load(Ordering::Acquire) {
             return Ok(());
         }
