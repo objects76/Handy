@@ -59,11 +59,11 @@
 - button "More information"
 - textbox "Add a word"
 - button "Add" [disabled]
-- button "Edit as Text"
 - button "Handy"
 - button "Remove Handy"
 - button "Docker = 도커"
 - button "Remove Docker = 도커"
+- button "Edit as Text"
 - heading "Append Trailing Space" [level=3]
 - button "More information"
 - checkbox "Append Trailing Space"

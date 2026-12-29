@@ -104,51 +104,50 @@ export const CustomWords: React.FC = React.memo(() => {
               ? t("settings.advanced.customWords.save")
               : t("settings.advanced.customWords.add")}
           </Button>
-          <Button
-            onClick={() => setEditingText(true)}
-            disabled={isUpdating("custom_words")}
-            variant="secondary"
-            size="md"
-          >
-            {t("settings.advanced.customWords.editAsText")}
-          </Button>
         </div>
       </SettingContainer>
-      {customWords.length > 0 && (
-        <div className={`px-4 p-2 flex flex-wrap gap-1`}>
-          {customWords.map((word) => (
-            <span
-              key={word}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium ${
-                word === editing
-                  ? "border-logo-primary bg-logo-primary/10"
-                  : "border-line bg-wash"
-              }`}
+      <div className="px-4 p-2 flex flex-wrap items-center gap-1">
+        {customWords.map((word) => (
+          <span
+            key={word}
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium ${
+              word === editing
+                ? "border-logo-primary bg-logo-primary/10"
+                : "border-line bg-wash"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => handleEditWord(word)}
+              disabled={isUpdating("custom_words")}
+              className="cursor-pointer hover:text-logo-primary"
+              title={t("settings.advanced.customWords.edit", { word })}
             >
-              <button
-                type="button"
-                onClick={() => handleEditWord(word)}
-                disabled={isUpdating("custom_words")}
-                className="cursor-pointer hover:text-logo-primary"
-                title={t("settings.advanced.customWords.edit", { word })}
-              >
-                {word}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRemoveWord(word)}
-                disabled={isUpdating("custom_words")}
-                className="cursor-pointer text-ink-3 hover:text-logo-primary"
-                aria-label={t("settings.advanced.customWords.remove", {
-                  word,
-                })}
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
+              {word}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRemoveWord(word)}
+              disabled={isUpdating("custom_words")}
+              className="cursor-pointer text-ink-3 hover:text-logo-primary"
+              aria-label={t("settings.advanced.customWords.remove", {
+                word,
+              })}
+            >
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </span>
+        ))}
+        <Button
+          onClick={() => setEditingText(true)}
+          disabled={isUpdating("custom_words")}
+          variant="secondary"
+          size="sm"
+          className="ms-auto"
+        >
+          {t("settings.advanced.customWords.editAsText")}
+        </Button>
+      </div>
       {editingText && (
         <CustomWordsTextDialog onClose={() => setEditingText(false)} />
       )}
