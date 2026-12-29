@@ -994,7 +994,7 @@ pub fn run(cli_args: CliArgs) {
                     // Drop the loaded engine before exit so its transcription
                     // worker is told to shut down cleanly.
                     if let Some(tm) = handle.try_state::<Arc<TranscriptionManager>>() {
-                        let _ = tm.unload_model();
+                        tm.unload_model();
                     }
                     // process::exit (not app.exit, which exits 0 regardless) so the
                     // exit code propagates to the shell for CI gating. Flush first

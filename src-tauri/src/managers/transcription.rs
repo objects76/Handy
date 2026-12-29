@@ -43,6 +43,7 @@ pub mod policy;
 
 pub use job::ChunkControl;
 
+const IDLE_CHECK_INTERVAL: Duration = Duration::from_secs(10);
 const STREAM_PERF_LOG_INTERVAL: Duration = Duration::from_secs(5);
 
 pub(crate) fn panic_payload_message(payload: &(dyn std::any::Any + Send)) -> String {
@@ -61,6 +62,24 @@ pub struct ModelStateEvent {
     pub model_id: Option<String>,
     pub model_name: Option<String>,
     pub error: Option<String>,
+}
+
+impl ModelStateEvent {
+    /// `model` is an id and, when it is known, a name.
+    pub fn emit(
+        app: &AppHandle,
+        event_type: &str,
+        model: Option<(&str, Option<&str>)>,
+        error: Option<&str>,
+    ) {
+        let event = Self {
+            event_type: event_type.to_string(),
+            model_id: model.map(|(id, _)| id.to_string()),
+            model_name: model.and_then(|(_, name)| name).map(str::to_string),
+            error: error.map(str::to_string),
+        };
+        let _ = app.emit("model-state-changed", event);
+    }
 }
 
 /// Live transcription snapshot emitted to the overlay during a streaming run.
@@ -251,8 +270,6 @@ pub struct TranscriptionManager {
     app_handle: AppHandle,
     current_model_id: Arc<Mutex<Option<String>>>,
     last_activity: Arc<AtomicU64>,
-    shutdown_signal: Arc<AtomicBool>,
-    watcher_handle: Arc<Mutex<Option<thread::JoinHandle<()>>>>,
     is_loading: Arc<Mutex<bool>>,
     loading_condvar: Arc<Condvar>,
     reload_model_on_next_use: Arc<AtomicBool>,
@@ -289,8 +306,6 @@ impl TranscriptionManager {
             app_handle: app_handle.clone(),
             current_model_id: Arc::new(Mutex::new(None)),
             last_activity: Arc::new(AtomicU64::new(Self::now_ms())),
-            shutdown_signal: Arc::new(AtomicBool::new(false)),
-            watcher_handle: Arc::new(Mutex::new(None)),
             is_loading: Arc::new(Mutex::new(false)),
             loading_condvar: Arc::new(Condvar::new()),
             reload_model_on_next_use: Arc::new(AtomicBool::new(false)),
@@ -302,78 +317,58 @@ impl TranscriptionManager {
             language_detector: Arc::new(LanguageDetector::default()),
         };
 
-        // Start the idle watcher
-        {
-            let app_handle_cloned = app_handle.clone();
-            let manager_cloned = manager.clone();
-            let shutdown_signal = manager.shutdown_signal.clone();
-            let handle = thread::spawn(move || {
-                debug!("Idle watcher thread started");
-                while !shutdown_signal.load(Ordering::Relaxed) {
-                    thread::sleep(Duration::from_secs(10)); // Check every 10 seconds
-
-                    // Check shutdown signal again after sleep
-                    if shutdown_signal.load(Ordering::Relaxed) {
-                        break;
-                    }
-
-                    let settings = get_settings(&app_handle_cloned);
-                    let timeout = settings.model_unload_timeout;
-
-                    // Skip Immediately — that variant is handled by
-                    // maybe_unload_immediately() after each transcription.
-                    // Treating it as 0s here would unload the model mid-recording.
-                    if timeout == ModelUnloadTimeout::Immediately {
-                        continue;
-                    }
-
-                    // While recording or transcribing a file, keep the idle
-                    // timer fresh so the model is never unloaded mid-session.
-                    let is_recording = app_handle_cloned
-                        .try_state::<Arc<AudioRecordingManager>>()
-                        .is_some_and(|a| a.is_recording());
-                    if is_recording || manager_cloned.job_active() {
-                        manager_cloned.touch_activity();
-                        continue;
-                    }
-
-                    if let Some(limit_seconds) = timeout.to_seconds() {
-                        let last = manager_cloned.last_activity.load(Ordering::Relaxed);
-                        let now_ms = TranscriptionManager::now_ms();
-                        let idle_ms = now_ms.saturating_sub(last);
-                        let limit_ms = limit_seconds * 1000;
-
-                        if idle_ms > limit_ms {
-                            // idle -> unload
-                            if manager_cloned.is_model_loaded() {
-                                let unload_start = std::time::Instant::now();
-                                info!(
-                                    "Model idle for {}s (limit: {}s), unloading",
-                                    idle_ms / 1000,
-                                    limit_seconds
-                                );
-                                match manager_cloned.unload_model() {
-                                    Ok(()) => {
-                                        let unload_duration = unload_start.elapsed();
-                                        info!(
-                                            "Model unloaded due to inactivity (took {}ms)",
-                                            unload_duration.as_millis()
-                                        );
-                                    }
-                                    Err(e) => {
-                                        error!("Failed to unload idle model: {}", e);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                debug!("Idle watcher thread shutting down gracefully");
-            });
-            *manager.watcher_handle.lock().unwrap() = Some(handle);
-        }
+        let watcher = manager.clone();
+        thread::spawn(move || loop {
+            thread::sleep(IDLE_CHECK_INTERVAL);
+            watcher.unload_if_idle();
+        });
 
         Ok(manager)
+    }
+
+    /// Unloads the model once it has gone unused for as long as the setting says.
+    fn unload_if_idle(&self) {
+        let timeout = get_settings(&self.app_handle).model_unload_timeout;
+        // maybe_unload_immediately() handles Immediately after each
+        // transcription. Treating it as 0s here would unload the model
+        // mid-recording.
+        if timeout == ModelUnloadTimeout::Immediately {
+            return;
+        }
+
+        // While recording or transcribing a file, keep the idle timer fresh so
+        // the model is never unloaded mid-session.
+        let is_recording = self
+            .app_handle
+            .try_state::<Arc<AudioRecordingManager>>()
+            .is_some_and(|a| a.is_recording());
+        if is_recording || self.job_active() {
+            self.touch_activity();
+            return;
+        }
+
+        let Some(limit_seconds) = timeout.to_seconds() else {
+            return;
+        };
+        let idle_ms = Self::now_ms().saturating_sub(self.last_activity.load(Ordering::Relaxed));
+        if idle_ms > limit_seconds * 1000 && self.is_model_loaded() {
+            info!(
+                "Model idle for {}s (limit: {}s), unloading",
+                idle_ms / 1000,
+                limit_seconds
+            );
+            self.unload_model();
+        }
+    }
+
+    /// Waits for a model load that is under way to finish.
+    fn wait_until_loaded(&self) {
+        let is_loading = self.is_loading.lock().unwrap();
+        drop(
+            self.loading_condvar
+                .wait_while(is_loading, |is_loading| *is_loading)
+                .unwrap(),
+        );
     }
 
     pub fn is_model_loaded(&self) -> bool {
@@ -415,15 +410,7 @@ impl TranscriptionManager {
             "Transcription model '{}' is no longer loaded: {}",
             model_id, error
         );
-        let _ = self.app_handle.emit(
-            "model-state-changed",
-            ModelStateEvent {
-                event_type: "unloaded".to_string(),
-                model_id: None,
-                model_name: None,
-                error: Some(error.to_string()),
-            },
-        );
+        ModelStateEvent::emit(&self.app_handle, "unloaded", None, Some(error));
     }
 
     /// Atomically check whether a model load is in progress and, if not, mark
@@ -435,16 +422,20 @@ impl TranscriptionManager {
         if *is_loading {
             return None;
         }
+        Some(self.start_loading(&mut is_loading))
+    }
+
+    fn start_loading(&self, is_loading: &mut bool) -> LoadingGuard {
         *is_loading = true;
-        Some(LoadingGuard {
+        LoadingGuard {
             is_loading: self.is_loading.clone(),
             loading_condvar: self.loading_condvar.clone(),
-        })
+        }
     }
 
     /// Unload the model. Returns once the transcribe-cpp worker has exited,
     /// which frees all of its memory (e.g. before its file is deleted).
-    pub fn unload_model(&self) -> Result<()> {
+    pub fn unload_model(&self) {
         let unload_start = std::time::Instant::now();
         debug!("Starting to unload model");
         self.begin_unload().wait();
@@ -452,7 +443,6 @@ impl TranscriptionManager {
             "Model unloaded manually (took {}ms)",
             unload_start.elapsed().as_millis()
         );
-        Ok(())
     }
 
     /// Unload the model without waiting for the transcribe-cpp worker to
@@ -475,15 +465,7 @@ impl TranscriptionManager {
         }
 
         // Emit unloaded event
-        let _ = self.app_handle.emit(
-            "model-state-changed",
-            ModelStateEvent {
-                event_type: "unloaded".to_string(),
-                model_id: None,
-                model_name: None,
-                error: None,
-            },
-        );
+        ModelStateEvent::emit(&self.app_handle, "unloaded", None, None);
         unloading
     }
 
@@ -535,28 +517,22 @@ impl TranscriptionManager {
         debug!("Starting to load model: {}", model_id);
 
         // Emit loading started event
-        let _ = self.app_handle.emit(
-            "model-state-changed",
-            ModelStateEvent {
-                event_type: "loading_started".to_string(),
-                model_id: Some(model_id.to_string()),
-                model_name: None,
-                error: None,
-            },
+        ModelStateEvent::emit(
+            &self.app_handle,
+            "loading_started",
+            Some((model_id, None)),
+            None,
         );
 
         let model_info = match self.model_manager.get_model_info(model_id) {
             Some(model_info) => model_info,
             None => {
                 let error_msg = format!("Model not found: {}", model_id);
-                let _ = self.app_handle.emit(
-                    "model-state-changed",
-                    ModelStateEvent {
-                        event_type: "loading_failed".to_string(),
-                        model_id: Some(model_id.to_string()),
-                        model_name: None,
-                        error: Some(error_msg.clone()),
-                    },
+                ModelStateEvent::emit(
+                    &self.app_handle,
+                    "loading_failed",
+                    Some((model_id, None)),
+                    Some(&error_msg),
                 );
                 return Err(anyhow::anyhow!(error_msg));
             }
@@ -565,14 +541,11 @@ impl TranscriptionManager {
         // Every failure after loading starts must emit a terminal event so the
         // frontend can never remain in its loading state.
         let emit_loading_failed = |error_msg: &str| {
-            let _ = self.app_handle.emit(
-                "model-state-changed",
-                ModelStateEvent {
-                    event_type: "loading_failed".to_string(),
-                    model_id: Some(model_id.to_string()),
-                    model_name: Some(model_info.name.clone()),
-                    error: Some(error_msg.to_string()),
-                },
+            ModelStateEvent::emit(
+                &self.app_handle,
+                "loading_failed",
+                Some((model_id, Some(&model_info.name))),
+                Some(error_msg),
             );
         };
 
@@ -671,14 +644,11 @@ impl TranscriptionManager {
         self.touch_activity();
 
         // Emit loading completed event
-        let _ = self.app_handle.emit(
-            "model-state-changed",
-            ModelStateEvent {
-                event_type: "loading_completed".to_string(),
-                model_id: Some(model_id.to_string()),
-                model_name: Some(model_info.name.clone()),
-                error: None,
-            },
+        ModelStateEvent::emit(
+            &self.app_handle,
+            "loading_completed",
+            Some((model_id, Some(&model_info.name))),
+            None,
         );
         // Only this code: the source's other notices aren't about the model.
         for source in [NoticeSource::Dictation, NoticeSource::Model] {
@@ -710,9 +680,10 @@ impl TranscriptionManager {
             return false;
         }
 
-        *is_loading = true;
+        let loading = self.start_loading(&mut is_loading);
         let self_clone = self.clone();
         thread::spawn(move || {
+            let _loading = loading;
             if reload_pending {
                 self_clone
                     .reload_model_on_next_use
@@ -725,9 +696,6 @@ impl TranscriptionManager {
                     self_clone.raise_model_load_failed(&settings.selected_model, &e);
                 }
             }
-            let mut is_loading = self_clone.is_loading.lock().unwrap();
-            *is_loading = false;
-            self_clone.loading_condvar.notify_all();
         });
         true
     }
@@ -857,12 +825,7 @@ impl TranscriptionManager {
 
         // Wait for any in-progress model load to finish (start_stream races the
         // background load kicked off when recording starts).
-        {
-            let mut is_loading = self.is_loading.lock().unwrap();
-            while *is_loading {
-                is_loading = self.loading_condvar.wait(is_loading).unwrap();
-            }
-        }
+        self.wait_until_loaded();
 
         let model_id = self.get_current_model().unwrap_or_default();
 
@@ -1076,12 +1039,7 @@ impl TranscriptionManager {
     /// `audio` runs with: the loaded model, the settings, and the language
     /// resolved for it.
     fn batch_context(&self, audio: &[f32]) -> Result<BatchContext> {
-        {
-            let mut is_loading = self.is_loading.lock().unwrap();
-            while *is_loading {
-                is_loading = self.loading_condvar.wait(is_loading).unwrap();
-            }
-        }
+        self.wait_until_loaded();
         let Some(info) = self.engine.loaded() else {
             return Err(anyhow::anyhow!("Model is not loaded for transcription."));
         };
@@ -2019,43 +1977,6 @@ pub fn get_available_accelerators(tm: &TranscriptionManager) -> AvailableAcceler
     AvailableAccelerators {
         transcribe: transcribe_options,
         gpu_devices: gpu_device_options(&tm.engine),
-    }
-}
-
-impl Drop for TranscriptionManager {
-    fn drop(&mut self) {
-        // Skip shutdown unless this is the very last clone. TranscriptionManager
-        // is cloned by initiate_model_load() and the watcher thread — those
-        // clones dropping must not kill the watcher. The watcher thread holds
-        // its own clone, so current_model_id's strong_count is always >= 2 while
-        // the watcher is alive. (current_model_id is only ever cloned along with
-        // the manager; shutdown_signal is not, since the watcher also holds a
-        // standalone clone of it.) When it reaches 1, only this instance
-        // remains and we can safely shut down.
-        if Arc::strong_count(&self.current_model_id) > 1 {
-            return;
-        }
-
-        // Signal the watcher thread to shutdown
-        self.shutdown_signal.store(true, Ordering::Relaxed);
-
-        // Wait for the thread to finish gracefully.
-        // Use match instead of unwrap to avoid panicking if the mutex is
-        // poisoned — a panic inside Drop calls abort().
-        let mut guard = match self.watcher_handle.lock() {
-            Ok(g) => g,
-            Err(e) => {
-                warn!("Recovered poisoned watcher_handle mutex during TranscriptionManager drop — a panic occurred earlier this session");
-                e.into_inner()
-            }
-        };
-        if let Some(handle) = guard.take() {
-            if let Err(e) = handle.join() {
-                warn!("Failed to join idle watcher thread: {:?}", e);
-            } else {
-                debug!("Idle watcher thread joined successfully");
-            }
-        }
     }
 }
 
