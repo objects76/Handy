@@ -74,9 +74,9 @@ impl TypingTurn {
     }
 
     /// `text`, spaced from the part typed before it unless the user pressed
-    /// Enter in between.
-    pub fn spaced(&self, text: String) -> String {
-        if self.enter.as_ref().is_some_and(EnterListener::pressed) {
+    /// Enter in between. Ends the listening.
+    pub fn spaced(&mut self, text: String) -> String {
+        if self.enter.take().is_some_and(|enter| enter.pressed()) {
             return text;
         }
         match (self.last_char, text.chars().next()) {

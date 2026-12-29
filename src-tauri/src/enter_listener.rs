@@ -36,7 +36,7 @@ mod x11 {
     use std::error::Error;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Weak;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     use x11rb::connection::Connection;
     use x11rb::protocol::xinput::{ConnectionExt as _, Device, EventMask, XIEventMask};
@@ -45,13 +45,10 @@ mod x11 {
     use crate::x11_keys::{keycodes, KP_ENTER, RETURN};
 
     const POLL: Duration = Duration::from_millis(50);
-    /// The listener of a dictation's last part has nobody left to tell.
-    const MAX_AGE: Duration = Duration::from_secs(120);
 
     /// Raw key events come whichever window has the focus and even while
     /// another client grabs the keyboard.
     pub fn listen(pressed: &Weak<AtomicBool>) -> Result<(), Box<dyn Error>> {
-        let started = Instant::now();
         let (conn, screen) = x11rb::connect(None)?;
         let root = conn.setup().roots[screen].root;
         conn.xinput_xi_query_version(2, 2)?.reply()?;
@@ -65,7 +62,7 @@ mod x11 {
         )?
         .check()?;
 
-        while pressed.strong_count() > 0 && started.elapsed() < MAX_AGE {
+        while pressed.strong_count() > 0 {
             while let Some(event) = conn.poll_for_event()? {
                 if matches!(event, Event::XinputRawKeyPress(key) if enter.contains(&key.detail)) {
                     if let Some(pressed) = pressed.upgrade() {
