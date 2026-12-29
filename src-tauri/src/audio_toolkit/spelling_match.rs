@@ -194,14 +194,8 @@ fn acronym_spellings(term: &str) -> Vec<String> {
     if !(2..=MAX_ACRONYM_LEN).contains(&len) || !term.bytes().all(|b| b.is_ascii_uppercase()) {
         return Vec::new();
     }
-    let mut spellings = vec![String::new()];
-    for b in term.bytes() {
-        let names = LETTER_NAMES[usize::from(b - b'A')];
-        spellings = spellings
-            .iter()
-            .flat_map(|start| names.iter().map(move |name| format!("{start}{name}")))
-            .collect();
-    }
+    let names = term.bytes().map(|b| LETTER_NAMES[usize::from(b - b'A')]);
+    let mut spellings = every_way(names, "");
     spellings.retain(|spelling| {
         let sounded = letters(spelling);
         let silent = sounded.iter().filter(|&&l| l == SILENT_INITIAL).count();
@@ -215,20 +209,30 @@ fn acronym_spellings(term: &str) -> Vec<String> {
 /// "pull request" is 풀 리퀘스트.
 fn known_spellings(term: &str) -> Vec<String> {
     // Every word multiplies the ways to spell the whole.
-    if term.split([' ', '-']).count() > 4 {
+    let words: Vec<&str> = term.split([' ', '-']).collect();
+    if words.len() > 4 {
         return Vec::new();
     }
-    let mut spellings = vec![String::new()];
-    for word in term.split([' ', '-']) {
-        let Some(known) = TERM_SPELLINGS.get(word.to_lowercase().as_str()) else {
-            return Vec::new();
-        };
-        spellings = spellings
-            .iter()
-            .flat_map(|start| known.iter().map(move |s| format!("{start} {s}")))
-            .collect();
-    }
-    spellings.iter().map(|s| s.trim().to_string()).collect()
+    let known: Option<Vec<&[&str]>> = words
+        .iter()
+        .map(|word| TERM_SPELLINGS.get(word.to_lowercase().as_str()))
+        .map(|spellings| spellings.map(Vec::as_slice))
+        .collect();
+    known.map_or_else(Vec::new, |known| every_way(known, " "))
+}
+
+/// Every way to write one of each of `parts` in a row.
+fn every_way<'a>(parts: impl IntoIterator<Item = &'a [&'a str]>, separator: &str) -> Vec<String> {
+    parts
+        .into_iter()
+        .map(|part| part.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+        .reduce(|starts, part| {
+            starts
+                .iter()
+                .flat_map(|start| part.iter().map(move |s| format!("{start}{separator}{s}")))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -243,8 +247,13 @@ const SILENT_INITIAL: Letter = Letter::Initial(11);
 const INITIAL_H: Letter = Letter::Initial(18);
 const FINAL_S: Letter = Letter::Final(19);
 
-fn is_hangul_syllable(c: char) -> bool {
+pub(super) fn is_hangul_syllable(c: char) -> bool {
     ('가'..='힣').contains(&c)
+}
+
+/// The number of the final consonant of a Hangul syllable, 0 for none.
+pub fn final_consonant(c: char) -> Option<u32> {
+    is_hangul_syllable(c).then(|| (c as u32 - '가' as u32) % 28)
 }
 
 /// The letters of `text`, ignoring case, spaces and punctuation.
@@ -355,8 +364,7 @@ fn substitution_cost(a: Letter, b: Letter) -> f64 {
 }
 
 /// An initial ㅇ is silent and an initial ㅎ nearly so, and a final ㅅ comes and
-/// goes in loanwords
-/// ("레잇" / "레이트").
+/// goes in loanwords ("레잇" / "레이트").
 fn gap_cost(letter: Letter) -> f64 {
     if matches!(letter, SILENT_INITIAL | INITIAL_H | FINAL_S) {
         0.5
@@ -412,11 +420,7 @@ impl<'a> Spelling<'a> {
             letters,
             fuzzy,
             is_term: false,
-            final_consonant: spelling
-                .chars()
-                .last()
-                .filter(|&c| is_hangul_syllable(c))
-                .map(|c| (c as u32 - '가' as u32) % 28),
+            final_consonant: spelling.chars().last().and_then(final_consonant),
         }
     }
 
@@ -491,17 +495,16 @@ impl<'a> Spelling<'a> {
 /// `threshold` is the highest score a near miss may have; `None` replaces exact
 /// matches only.
 pub fn apply_spellings(text: &str, custom_words: &[String], threshold: Option<f64>) -> String {
+    let entries: Vec<_> = custom_words.iter().map(|e| parse_custom_word(e)).collect();
     let mut spellings = Vec::new();
-    for entry in custom_words {
-        let (term, listed) = parse_custom_word(entry);
+    for (term, listed) in &entries {
         if term.chars().any(is_hangul_syllable) {
             spellings.push(Spelling::new(term, term));
         }
-        spellings.extend(listed.into_iter().map(|s| Spelling::new(term, s)));
+        spellings.extend(listed.iter().map(|s| Spelling::new(term, s)));
     }
     // After every listed one, which win when a word could be either.
-    for entry in custom_words {
-        let (term, listed) = parse_custom_word(entry);
+    for (term, listed) in &entries {
         let known = known_spellings(term);
         let read_out = acronym_spellings(term);
         let sound = listed

@@ -58,6 +58,18 @@ fn sino_digit(c: char) -> Option<u64> {
         .map(|at| at as u64 + 1)
 }
 
+/// A digit where they are read one by one, as after a decimal point.
+fn digit_or_zero(c: char) -> Option<u64> {
+    matches!(c, '영' | '공')
+        .then_some(0)
+        .or_else(|| sino_digit(c))
+}
+
+/// `word` without the punctuation after it.
+fn without_marks(word: &str) -> &str {
+    word.trim_end_matches(|c: char| !c.is_alphanumeric())
+}
+
 /// Every Sino-Korean number (일, 이, 삼) that `text` starts with, longest first.
 /// Each could be the right one: 이십일 is 21, or 20 before 일 (day).
 fn sino_numbers(text: &str) -> Vec<Number> {
@@ -150,12 +162,8 @@ fn decimals(text: &str) -> Option<(String, usize)> {
     let mut digits = String::new();
     let mut len = text.len() - point.len();
     for c in point.chars() {
-        let digit = match c {
-            '영' | '공' => 0,
-            _ => match sino_digit(c) {
-                Some(digit) => digit,
-                None => break,
-            },
+        let Some(digit) = digit_or_zero(c) else {
+            break;
         };
         digits.push_str(&digit.to_string());
         len += c.len_utf8();
@@ -431,9 +439,7 @@ impl Context<'_> {
 
     /// "이 년 전에", but not "이 년 전체".
     fn is_before_or_after(&self) -> bool {
-        let next = self
-            .next_word()
-            .trim_end_matches(|c: char| !c.is_alphanumeric());
+        let next = without_marks(self.next_word());
         ["전", "후"]
             .iter()
             .any(|word| next.strip_prefix(word).is_some_and(is_ending))
@@ -584,7 +590,7 @@ fn number_with_unit(text: &str, before: &str) -> Option<(String, usize)> {
     for (name, month) in [("유월", "6월"), ("시월", "10월")] {
         if let Some(rest) = text.strip_prefix(name) {
             let ending = rest.split(char::is_whitespace).next().unwrap_or_default();
-            if may_follow_unit(ending.trim_end_matches(|c: char| !c.is_alphanumeric())) {
+            if may_follow_unit(without_marks(ending)) {
                 return Some((month.to_string(), name.len()));
             }
         }
@@ -601,7 +607,7 @@ fn number_with_unit(text: &str, before: &str) -> Option<(String, usize)> {
                 continue;
             };
             let word_end = rest.find(' ').unwrap_or(rest.len());
-            let ending = rest[..word_end].trim_end_matches(|c: char| !c.is_alphanumeric());
+            let ending = without_marks(&rest[..word_end]);
             // "이십팔 세인", but 개인 and 장인 are words.
             if !may_follow_unit(ending) && !(*unit == "세" && ending == "인") {
                 continue;
@@ -656,7 +662,7 @@ fn arabic_with_unit(text: &str) -> Option<(String, usize)> {
     }
     let ends_well = |rest: &str| {
         let word = rest.split(' ').next().unwrap_or_default();
-        may_follow_unit(word.trim_end_matches(|c: char| !c.is_alphanumeric()))
+        may_follow_unit(without_marks(word))
     };
     for name in ["퍼센트", "프로"] {
         let unit = after.strip_prefix(' ').unwrap_or(after);
@@ -687,8 +693,7 @@ fn number_alone(text: &str) -> Option<(String, usize)> {
 
 /// The word `text` starts with, without the punctuation after it.
 fn first_word(text: &str) -> &str {
-    let word = text.split(char::is_whitespace).next().unwrap_or_default();
-    word.trim_end_matches(|c: char| !c.is_alphanumeric())
+    without_marks(text.split(char::is_whitespace).next().unwrap_or_default())
 }
 
 /// "공일공 일이삼사 오육칠팔": 010-1234-5678.
@@ -696,13 +701,11 @@ fn phone_number(text: &str) -> Option<(String, usize)> {
     let mut digits = String::new();
     let mut len = 0;
     for (at, c) in text.char_indices() {
-        let digit = match c {
-            ' ' | '-' | ',' => continue,
-            '공' | '영' => 0,
-            _ => match sino_digit(c) {
-                Some(digit) => digit,
-                None => break,
-            },
+        if matches!(c, ' ' | '-' | ',') {
+            continue;
+        }
+        let Some(digit) = digit_or_zero(c) else {
+            break;
         };
         digits.push_str(&digit.to_string());
         len = at + c.len_utf8();
