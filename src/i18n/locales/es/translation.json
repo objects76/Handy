@@ -369,7 +369,7 @@
       },
       "typeOnPause": {
         "title": "Escribir en las pausas",
-        "description": "Cuando empiezas a grabar con un toque, Handy escribe lo que has dicho cada vez que haces una pausa de esta duración y sigue escuchando. Toca el atajo de nuevo para terminar. En Linux con X11, Intro también termina. Se detiene solo tras 30 segundos de silencio. No afecta a mantener pulsado el atajo.",
+        "description": "Cuando empiezas a grabar con un toque, Handy escribe lo que has dicho cada vez que haces una pausa de esta duración y sigue escuchando. Toca el atajo de nuevo para terminar. Se detiene solo tras 30 segundos de silencio. No afecta a mantener pulsado el atajo.",
         "off": "Desactivado",
         "seconds": "{{value}} s"
       },

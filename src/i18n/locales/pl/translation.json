@@ -369,7 +369,7 @@
       },
       "typeOnPause": {
         "title": "Wpisuj podczas pauz",
-        "description": "Gdy zaczniesz nagrywanie dotknięciem skrótu, Handy przy każdej tak długiej pauzie wpisuje to, co powiesz, i słucha dalej. Dotknij skrótu ponownie, aby zakończyć. W systemie Linux z X11 kończy także Enter. Po 30 sekundach ciszy zatrzyma się samo. Nie dotyczy przytrzymania skrótu.",
+        "description": "Gdy zaczniesz nagrywanie dotknięciem skrótu, Handy przy każdej tak długiej pauzie wpisuje to, co powiesz, i słucha dalej. Dotknij skrótu ponownie, aby zakończyć. Po 30 sekundach ciszy zatrzyma się samo. Nie dotyczy przytrzymania skrótu.",
         "off": "Wyłączone",
         "seconds": "{{value}} s"
       },

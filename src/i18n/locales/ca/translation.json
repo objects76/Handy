@@ -369,7 +369,7 @@
       },
       "typeOnPause": {
         "title": "Escriu a les pauses",
-        "description": "Quan inicieu l'enregistrament amb un toc, Handy escriu el que heu dit cada vegada que feu una pausa d'aquesta durada i continua escoltant. Torneu a tocar la drecera per acabar. Al Linux amb X11, la tecla Retorn també l'acaba. S'atura sol després de 30 segons de silenci. No afecta l'enregistrament amb la drecera mantinguda.",
+        "description": "Quan inicieu l'enregistrament amb un toc, Handy escriu el que heu dit cada vegada que feu una pausa d'aquesta durada i continua escoltant. Torneu a tocar la drecera per acabar. S'atura sol després de 30 segons de silenci. No afecta l'enregistrament amb la drecera mantinguda.",
         "off": "Desactivat",
         "seconds": "{{value}} s"
       },

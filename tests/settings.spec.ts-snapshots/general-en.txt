@@ -66,7 +66,7 @@
 Explanations:
 The keyboard shortcut to record and transcribe your voice.
 Choose how the transcribe shortcut starts and stops recording.
-When you start recording with a tap, Handy types what you've said each time you pause this long, and keeps listening. Tap the shortcut again to finish. On Linux with X11, pressing Enter also finishes. It stops by itself after 30 seconds of silence. Holding the shortcut is not affected.
+When you start recording with a tap, Handy types what you've said each time you pause this long, and keeps listening. Tap the shortcut again to finish. It stops by itself after 30 seconds of silence. Holding the shortcut is not affected.
 With Type at Pauses, recording also ends when what you've said ends in a question or a request. Questions are recognized by their question mark in any language, and in Korean also by how the sentence ends. After any other sentence, Handy keeps listening.
 The languages you speak. Handy uses them to recommend models.
 Writes Mandarin and Cantonese transcriptions in Simplified characters, or in Traditional characters as written in Taiwan or Hong Kong. Other languages are left unchanged.

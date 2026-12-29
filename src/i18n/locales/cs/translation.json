@@ -369,7 +369,7 @@
       },
       "typeOnPause": {
         "title": "Psát při odmlkách",
-        "description": "Když nahrávání spustíte klepnutím, Handy při každé takto dlouhé odmlce vloží, co jste řekli, a poslouchá dál. Dalším klepnutím na zkratku skončíte. V Linuxu s X11 ukončí nahrávání i Enter. Po 30 sekundách ticha se zastaví samo. Podržení zkratky to neovlivňuje.",
+        "description": "Když nahrávání spustíte klepnutím, Handy při každé takto dlouhé odmlce vloží, co jste řekli, a poslouchá dál. Dalším klepnutím na zkratku skončíte. Po 30 sekundách ticha se zastaví samo. Podržení zkratky to neovlivňuje.",
         "off": "Vypnuto",
         "seconds": "{{value}} s"
       },

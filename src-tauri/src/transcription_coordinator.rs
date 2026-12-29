@@ -1,8 +1,6 @@
 use crate::actions::ACTION_MAP;
-use crate::enter_watch::EnterWatch;
 use crate::managers::audio::AudioRecordingManager;
-use crate::settings::{get_settings, ShortcutActivation};
-use crate::typing_queue::after_typing;
+use crate::settings::ShortcutActivation;
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -230,8 +228,6 @@ enum Command {
     },
     /// The speaker has been silent for this long.
     Silence(Duration),
-    /// Enter was pressed in any app.
-    EnterPressed,
     /// What was typed at a pause ends in a question or a request.
     RequestTyped,
     ProcessingFinished,
@@ -280,7 +276,7 @@ fn classify_ptt_event(
 /// * hold-or-toggle — a release after a long hold stops; a release after a
 ///   short tap locks the session, and the next press stops
 ///
-/// With typing at pauses on, Enter, a typed question or request, or a long
+/// With typing at pauses on, a typed question or request, or a long
 /// silence also ends a locked session.
 struct CoordinatorState {
     stage: Stage,
@@ -550,14 +546,6 @@ impl CoordinatorState {
         Some(self.begin_processing(binding_id, ENDED_BY_SILENCE.to_string()))
     }
 
-    /// The user pressed Enter in whatever app they dictate into, so they are
-    /// done: ends a locked session like the next press would.
-    fn on_enter(&mut self) -> Option<Effect> {
-        let binding_id = self.locked_recording()?.to_string();
-        debug!("Enter pressed; stopping '{binding_id}'");
-        Some(self.begin_processing(binding_id, "enter".to_string()))
-    }
-
     /// The user asked for something and is waiting for the answer.
     fn on_request_typed(&mut self) -> Option<Effect> {
         let binding_id = self.locked_recording()?.to_string();
@@ -648,27 +636,11 @@ pub fn is_transcribe_binding(id: &str) -> bool {
 impl TranscriptionCoordinator {
     pub fn new(app: AppHandle) -> Self {
         let (tx, rx) = mpsc::channel();
-        let enter_tx = tx.clone();
 
         thread::spawn(move || {
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let mut state = CoordinatorState::new();
-                // Watches for Enter while a locked session types at pauses, and
-                // holds it back until the session's last words are typed.
-                let mut enter_watch: Option<EnterWatch> = None;
-
                 loop {
-                    if !state.is_recording_locked() {
-                        if !matches!(state.stage, Stage::Processing) {
-                            enter_watch = None;
-                        }
-                    } else if enter_watch.is_none() && get_settings(&app).type_on_pause_ms > 0 {
-                        let tx = enter_tx.clone();
-                        enter_watch = Some(EnterWatch::start(move || {
-                            let _ = tx.send(Command::EnterPressed);
-                        }));
-                    }
-
                     let cmd = if let Some(deadline) = state.grace_deadline() {
                         match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
                             Ok(cmd) => cmd,
@@ -711,19 +683,11 @@ impl TranscriptionCoordinator {
                                 recording_was_active || matches!(state.stage, Stage::Processing);
                             state.on_cancel(recording_was_active);
                             if busy {
-                                if let Some(watch) = enter_watch.take() {
-                                    watch.discard();
-                                }
                                 emit_recording_phase(&app, RecordingPhase::Cancelled);
                             }
                         }
                         Command::Silence(silence) => {
                             if let Some(effect) = state.on_silence(silence) {
-                                run_effect(&app, &mut state, effect);
-                            }
-                        }
-                        Command::EnterPressed => {
-                            if let Some(effect) = state.on_enter() {
                                 run_effect(&app, &mut state, effect);
                             }
                         }
@@ -733,10 +697,6 @@ impl TranscriptionCoordinator {
                             }
                         }
                         Command::ProcessingFinished => {
-                            // The last words may still be on their way.
-                            if let Some(watch) = enter_watch.take() {
-                                after_typing(move || drop(watch));
-                            }
                             if let Some(effect) = state.on_processing_finished() {
                                 run_effect(&app, &mut state, effect);
                             }
@@ -1515,18 +1475,6 @@ mod tests {
     }
 
     #[test]
-    fn enter_ends_a_locked_session_once() {
-        for mut state in locked_sessions(Instant::now()) {
-            assert!(matches!(state.on_enter(), Some(Effect::Stop { .. })));
-            assert_eq!(state.stage, Stage::Processing);
-            assert!(state.on_enter().is_none());
-            assert!(state.on_processing_finished().is_none());
-            assert!(state.on_enter().is_none(), "Enter never starts anything");
-            assert_eq!(state.stage, Stage::Idle);
-        }
-    }
-
-    #[test]
     fn a_typed_request_ends_a_locked_session_once() {
         for mut state in locked_sessions(Instant::now()) {
             state.on_silence(ms(2000));
@@ -1544,7 +1492,7 @@ mod tests {
 
     /// While the key is held, only its release ends the session.
     #[test]
-    fn silence_and_enter_leave_a_held_session_alone() {
+    fn silence_and_requests_leave_a_held_session_alone() {
         for mode in [
             ShortcutActivation::HoldOrToggle,
             ShortcutActivation::PushToTalk,
@@ -1554,7 +1502,6 @@ mod tests {
             state.on_input(input(mode, true), t0);
             assert!(state.on_silence(ms(2000)).is_none());
             assert!(state.on_silence(END_AFTER_SILENCE).is_none());
-            assert!(state.on_enter().is_none());
             assert!(state.on_request_typed().is_none());
             assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
 
