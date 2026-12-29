@@ -1,3 +1,4 @@
+use super::spelling_match::is_hangul_syllable;
 use natural::phonetics::soundex;
 use once_cell::sync::Lazy;
 use regex::Regex;
@@ -120,11 +121,7 @@ fn find_best_match<'a>(
 
         // Calculate Levenshtein distance (normalized by length)
         let levenshtein_dist = levenshtein(candidate, &custom_word_key.key);
-        let levenshtein_score = if max_len > 0.0 {
-            levenshtein_dist as f64 / max_len
-        } else {
-            1.0
-        };
+        let levenshtein_score = levenshtein_dist as f64 / max_len;
 
         // Soundex is an English/ASCII phonetic algorithm. Numeric terms can
         // still use edit distance, but must not receive a phonetic boost.
@@ -255,7 +252,7 @@ pub fn apply_custom_words(text: &str, custom_words: &[String], threshold: f64) -
 /// The Latin part of a word that goes on in Hangul, such as "Doker" in
 /// "Doker를"; any other word whole.
 fn before_hangul(word: &str) -> &str {
-    let Some(start) = word.find(|c| ('가'..='힣').contains(&c)) else {
+    let Some(start) = word.find(is_hangul_syllable) else {
         return word;
     };
     let head = &word[..start];
@@ -297,19 +294,7 @@ fn extract_punctuation(word: &str) -> (&str, &str) {
         .map(|(index, c)| index + c.len_utf8())
         .unwrap_or(0);
 
-    let prefix = if prefix_end > 0 {
-        &word[..prefix_end]
-    } else {
-        ""
-    };
-
-    let suffix = if suffix_start < word.len() {
-        &word[suffix_start..]
-    } else {
-        ""
-    };
-
-    (prefix, suffix)
+    (&word[..prefix_end], &word[suffix_start..])
 }
 
 /// Evidence for the language of the text being cleaned.
@@ -368,47 +353,6 @@ fn gated_filler_words_for_language(lang: &str) -> &'static [&'static str] {
         "fr" => &["euh"],
         _ => &[],
     }
-}
-
-static MULTI_SPACE_PATTERN: Lazy<Regex> = Lazy::new(|| Regex::new(r"\s{2,}").unwrap());
-
-/// Collapses repeated words (3+ repetitions) to a single instance.
-/// E.g., "wh wh wh wh" -> "wh", "I I I I" -> "I"
-fn collapse_stutters(text: &str) -> String {
-    let words: Vec<&str> = text.split_whitespace().collect();
-    if words.is_empty() {
-        return text.to_string();
-    }
-
-    let mut result: Vec<&str> = Vec::new();
-    let mut i = 0;
-
-    while i < words.len() {
-        let word = words[i];
-        let word_lower = word.to_lowercase();
-
-        if word_lower.chars().all(|c| c.is_alphabetic()) {
-            // Count consecutive repetitions (case-insensitive)
-            let mut count = 1;
-            while i + count < words.len() && words[i + count].to_lowercase() == word_lower {
-                count += 1;
-            }
-
-            // If 3+ repetitions, collapse to single instance
-            if count >= 3 {
-                result.push(word);
-                i += count;
-            } else {
-                result.push(word);
-                i += 1;
-            }
-        } else {
-            result.push(word);
-            i += 1;
-        }
-    }
-
-    result.join(" ")
 }
 
 /// Whether a word appended to `kept` would open a sentence: nothing but
@@ -483,47 +427,35 @@ pub fn remove_filler_words(
         return text.to_string();
     }
 
-    // Build filler patterns from custom list or the built-in tiers
-    let patterns: Vec<Regex> = match custom_filler_words {
-        Some(words) => words
-            .iter()
-            .filter_map(|word| Regex::new(&format!(r"(?i)\b{}\b[,.]?", regex::escape(word))).ok())
-            .collect(),
-        None => UNIVERSAL_FILLER_WORDS
-            .iter()
-            .chain(
-                language
-                    .language()
-                    .map(gated_filler_words_for_language)
-                    .unwrap_or_default(),
-            )
-            .map(|word| Regex::new(&format!(r"(?i)\b{}\b[,.]?", regex::escape(word))).unwrap())
-            .collect(),
+    let words: Vec<&str> = match custom_filler_words {
+        Some(words) => words.iter().map(String::as_str).collect(),
+        None => {
+            let gated = language.language().map(gated_filler_words_for_language);
+            [UNIVERSAL_FILLER_WORDS, gated.unwrap_or_default()].concat()
+        }
     };
-
-    // Remove filler words
-    let mut filtered = text.to_string();
-    for pattern in &patterns {
-        filtered = remove_filler_matches(&filtered, pattern);
-    }
-
-    filtered
+    words
+        .iter()
+        .filter_map(|word| Regex::new(&format!(r"(?i)\b{}\b[,.]?", regex::escape(word))).ok())
+        .fold(text.to_string(), |text, pattern| {
+            remove_filler_matches(&text, &pattern)
+        })
 }
 
-/// Applies non-filler transcription cleanup.
+/// Applies non-filler transcription cleanup: a word repeated three times or
+/// more is kept once, and whitespace becomes single spaces.
 ///
 /// Kept separate from [`remove_filler_words`] so disabling filler deletion
 /// does not also disable the existing repeated-word and whitespace cleanup.
 pub fn normalize_transcription_output(text: &str) -> String {
-    let mut normalized = collapse_stutters(text);
-
-    // Clean up multiple spaces to single space
-    normalized = MULTI_SPACE_PATTERN
-        .replace_all(&normalized, " ")
-        .to_string();
-
-    // Trim leading/trailing whitespace
-    normalized.trim().to_string()
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let mut kept = Vec::with_capacity(words.len());
+    for run in words.chunk_by(|a, b| a.to_lowercase() == b.to_lowercase()) {
+        // "wh wh wh wh" becomes "wh"; said twice, a word may be meant.
+        let stutter = run.len() >= 3 && run[0].to_lowercase().chars().all(char::is_alphabetic);
+        kept.extend_from_slice(if stutter { &run[..1] } else { run });
+    }
+    kept.join(" ")
 }
 
 #[cfg(test)]

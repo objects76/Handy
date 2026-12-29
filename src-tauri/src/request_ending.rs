@@ -5,6 +5,8 @@
 //! Korean is also judged by its last words, where the kind of sentence shows.
 //! Anything unclear is not a request: the recording then just goes on.
 
+use crate::audio_toolkit::spelling_match;
+
 /// Whether `text` ends in a question or a request.
 pub fn ends_in_request(text: &str) -> bool {
     let text = text.trim_end_matches(|c: char| {
@@ -26,9 +28,7 @@ const SSANG_SIOT: u32 = 20;
 
 /// The final consonant of a Hangul syllable, 0 without one.
 fn final_consonant(syllable: Option<char>) -> Option<u32> {
-    syllable
-        .filter(|c| ('가'..='힣').contains(c))
-        .map(|c| (c as u32 - '가' as u32) % 28)
+    syllable.and_then(spelling_match::final_consonant)
 }
 
 fn is_one_of(c: Option<char>, chars: &str) -> bool {
