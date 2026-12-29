@@ -27,6 +27,7 @@ mod overlay;
 mod own_voice;
 mod paste_tx;
 pub mod portable;
+mod post_processing;
 #[cfg(target_os = "linux")]
 mod primary_selection;
 mod request_ending;

@@ -1,5 +1,3 @@
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-use crate::apple_intelligence;
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
 use crate::audio_toolkit::{SilenceAlert, TakenAudio, VadPolicy};
 use crate::managers::audio::{recording_notice_code, AudioRecordingManager};
@@ -9,8 +7,9 @@ use crate::managers::transcription::policy::{live_decode, LiveDecode, ModelTrait
 use crate::managers::transcription::StreamWorkKind;
 use crate::managers::transcription::{Transcription, TranscriptionManager};
 use crate::notices::{self, Notice, NoticeCode, NoticeSource};
+use crate::post_processing::process_transcription_output;
 use crate::request_ending::ends_in_request;
-use crate::settings::{get_settings, AppSettings, OverlayStyle, APPLE_INTELLIGENCE_PROVIDER_ID};
+use crate::settings::{get_settings, OverlayStyle};
 use crate::shortcut;
 use crate::transcription_coordinator::ended_on_its_own;
 use crate::tray::{set_tray_state, TrayIconState};
@@ -82,43 +81,7 @@ fn empty_outcome(input_silent: bool, parts_typed: bool) -> TranscriptionOutcome 
     }
 }
 
-/// Ends a dictation that has nothing to type. A microphone that sent only
-/// digital silence (muted, or the wrong default device) gets a notice, so it
-/// doesn't look like the model missed the speech (#1899). So does speech that
-/// was left out because it wasn't the registered voice.
-fn finish_without_text(
-    app: &AppHandle,
-    outcome: TranscriptionOutcome,
-    only_other_voices: bool,
-    ended_on_its_own: bool,
-    sample_count: usize,
-    stop_time: Instant,
-) {
-    if only_other_voices {
-        warn!("Only voices other than the registered one were heard");
-        notices::raise(
-            app,
-            Notice::new(NoticeCode::OnlyOtherVoices, NoticeSource::Dictation),
-        );
-    } else if outcome == TranscriptionOutcome::Silent {
-        warn!("The microphone sent only digital silence; nothing was transcribed");
-        notices::raise(
-            app,
-            Notice::new(NoticeCode::MicrophoneSilent, NoticeSource::Dictation),
-        );
-    } else {
-        utils::finish_recording_overlay(app, ended_on_its_own);
-    }
-    set_tray_state(app, TrayIconState::Idle);
-    emit_transcription_complete(app, outcome, sample_count, stop_time);
-}
-
 const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(25);
-
-/// Deadline for the whole post-processing step, retries included. The HTTP
-/// client only bounds connecting, so an endpoint that accepts the request and
-/// never answers would otherwise hold the dictation until a proxy gives up.
-const POST_PROCESS_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Bumped per recording session, so a late paste from an earlier session
 /// doesn't reset the tray or hide the overlay of a newer one.
@@ -153,53 +116,6 @@ struct TranscribeAction {
     post_process: bool,
 }
 
-/// Field name for structured output JSON schema
-const TRANSCRIPTION_FIELD: &str = "transcription";
-
-/// Strip invisible Unicode characters that some LLMs may insert
-fn strip_invisible_chars(s: &str) -> String {
-    s.replace(['\u{200B}', '\u{200C}', '\u{200D}', '\u{FEFF}'], "")
-}
-
-/// Strip a leading `<think>...</think>` block. Some endpoints can't disable
-/// reasoning, and some local servers put the reasoning text into `content`
-/// instead of a separate field — without this the user would get the model's
-/// chain of thought pasted along with the cleaned transcription.
-fn strip_think_block(s: &str) -> &str {
-    if let Some(rest) = s.trim_start().strip_prefix("<think>") {
-        if let Some(end) = rest.find("</think>") {
-            return rest[end + "</think>".len()..].trim_start();
-        }
-    }
-    s
-}
-
-/// Build a system prompt from the user's prompt template.
-/// Removes `${output}` placeholder since the transcription is sent as the user message.
-fn build_system_prompt(prompt_template: &str) -> String {
-    prompt_template.replace("${output}", "").trim().to_string()
-}
-
-/// Returns `true` when a transcription has no meaningful content to
-/// post-process (empty or whitespace-only). Used to skip the post-processing
-/// LLM call when nothing was actually transcribed, which would otherwise make
-/// the model reply with an error message such as "you need to provide the
-/// transcription".
-fn is_blank_transcription(transcription: &str) -> bool {
-    transcription.trim().is_empty()
-}
-
-fn non_blank_post_processed_text(text: String) -> Option<String> {
-    if is_blank_transcription(&text) {
-        warn!(
-            "Post-processing returned an empty response. Falling back to original transcription."
-        );
-        None
-    } else {
-        Some(text)
-    }
-}
-
 async fn complete_unless_cancelled<F, C>(operation: F, is_cancelled: C) -> Option<F::Output>
 where
     F: Future,
@@ -222,312 +138,6 @@ where
 
 fn should_use_streaming_overlay(style: OverlayStyle, is_streaming: bool) -> bool {
     style == OverlayStyle::Live && is_streaming
-}
-
-/// What became of a transcription's post-processing.
-#[derive(Debug, PartialEq, Eq)]
-enum PostProcessOutcome {
-    /// There was no speech to process.
-    Skipped,
-    Done(String),
-    /// The user asked for it, but it couldn't run or produced nothing, so the
-    /// transcript goes out as it is.
-    Failed,
-}
-
-async fn post_process_transcription(
-    settings: &AppSettings,
-    transcription: &str,
-) -> PostProcessOutcome {
-    if is_blank_transcription(transcription) {
-        debug!("Post-processing skipped because the transcription is empty");
-        return PostProcessOutcome::Skipped;
-    }
-
-    let provider = match settings.active_post_process_provider().cloned() {
-        Some(provider) => provider,
-        None => {
-            debug!("Post-processing enabled but no provider is selected");
-            return PostProcessOutcome::Failed;
-        }
-    };
-
-    let model = settings
-        .post_process_models
-        .get(&provider.id)
-        .cloned()
-        .unwrap_or_default();
-
-    if model.trim().is_empty() {
-        debug!(
-            "Post-processing skipped because provider '{}' has no model configured",
-            provider.id
-        );
-        return PostProcessOutcome::Failed;
-    }
-
-    let selected_prompt_id = match &settings.post_process_selected_prompt_id {
-        Some(id) => id.clone(),
-        None => {
-            debug!("Post-processing skipped because no prompt is selected");
-            return PostProcessOutcome::Failed;
-        }
-    };
-
-    let prompt = match settings
-        .post_process_prompts
-        .iter()
-        .find(|prompt| prompt.id == selected_prompt_id)
-    {
-        Some(prompt) => prompt.prompt.clone(),
-        None => {
-            debug!(
-                "Post-processing skipped because prompt '{}' was not found",
-                selected_prompt_id
-            );
-            return PostProcessOutcome::Failed;
-        }
-    };
-
-    if prompt.trim().is_empty() {
-        debug!("Post-processing skipped because the selected prompt is empty");
-        return PostProcessOutcome::Failed;
-    }
-
-    debug!(
-        "Starting LLM post-processing with provider '{}' (model: {})",
-        provider.id, model
-    );
-
-    let api_key = settings
-        .post_process_api_keys
-        .get(&provider.id)
-        .cloned()
-        .unwrap_or_default();
-
-    // Ask these providers to skip reasoning/thinking — post-processing rarely
-    // benefits from it and it adds seconds of latency. llm_client picks the
-    // field the endpoint understands and retries without it if rejected.
-    let disable_reasoning = matches!(provider.id.as_str(), "custom" | "openrouter");
-
-    if provider.supports_structured_output {
-        debug!("Using structured outputs for provider '{}'", provider.id);
-
-        let system_prompt = build_system_prompt(&prompt);
-        let user_content = transcription.to_string();
-
-        // Handle Apple Intelligence separately since it uses native Swift APIs
-        if provider.id == APPLE_INTELLIGENCE_PROVIDER_ID {
-            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-            {
-                if !apple_intelligence::check_apple_intelligence_availability() {
-                    debug!(
-                        "Apple Intelligence selected but not currently available on this device"
-                    );
-                    return PostProcessOutcome::Failed;
-                }
-
-                let token_limit = model.trim().parse::<i32>().unwrap_or(0);
-                return match apple_intelligence::process_text_with_system_prompt(
-                    &system_prompt,
-                    &user_content,
-                    token_limit,
-                ) {
-                    Ok(result) => {
-                        if result.trim().is_empty() {
-                            debug!("Apple Intelligence returned an empty response");
-                            PostProcessOutcome::Failed
-                        } else {
-                            let result = strip_invisible_chars(&result);
-                            debug!(
-                                "Apple Intelligence post-processing succeeded. Output length: {} chars",
-                                result.len()
-                            );
-                            PostProcessOutcome::Done(result)
-                        }
-                    }
-                    Err(err) => {
-                        error!("Apple Intelligence post-processing failed: {}", err);
-                        PostProcessOutcome::Failed
-                    }
-                };
-            }
-
-            #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-            {
-                debug!("Apple Intelligence provider selected on unsupported platform");
-                return PostProcessOutcome::Failed;
-            }
-        }
-
-        // Define JSON schema for transcription output
-        let json_schema = serde_json::json!({
-            "type": "object",
-            "properties": {
-                (TRANSCRIPTION_FIELD): {
-                    "type": "string",
-                    "description": "The cleaned and processed transcription text"
-                }
-            },
-            "required": [TRANSCRIPTION_FIELD],
-            "additionalProperties": false
-        });
-
-        match crate::llm_client::send_chat_completion_with_schema(
-            &provider,
-            api_key.clone(),
-            &model,
-            user_content,
-            Some(system_prompt),
-            Some(json_schema),
-            disable_reasoning,
-        )
-        .await
-        {
-            Ok(Some(content)) => {
-                // Parse the JSON response to extract the transcription field
-                let content = strip_think_block(&content);
-                match serde_json::from_str::<serde_json::Value>(content) {
-                    Ok(json) => {
-                        if let Some(transcription_value) =
-                            json.get(TRANSCRIPTION_FIELD).and_then(|t| t.as_str())
-                        {
-                            let result = strip_invisible_chars(transcription_value);
-                            debug!(
-                                "Structured output post-processing succeeded for provider '{}'. Output length: {} chars",
-                                provider.id,
-                                result.len()
-                            );
-                            return PostProcessOutcome::Done(result);
-                        } else {
-                            error!("Structured output response missing 'transcription' field");
-                            return PostProcessOutcome::Done(strip_invisible_chars(content));
-                        }
-                    }
-                    Err(e) => {
-                        error!(
-                            "Failed to parse structured output JSON: {}. Returning raw content.",
-                            e
-                        );
-                        return PostProcessOutcome::Done(strip_invisible_chars(content));
-                    }
-                }
-            }
-            Ok(None) => {
-                error!("LLM API response has no content");
-                return PostProcessOutcome::Failed;
-            }
-            Err(e) => {
-                warn!(
-                    "Structured output failed for provider '{}': {}. Falling back to legacy mode.",
-                    provider.id, e
-                );
-                // Fall through to legacy mode below
-            }
-        }
-    }
-
-    // Legacy mode: Replace ${output} variable in the prompt with the actual text
-    let processed_prompt = prompt.replace("${output}", transcription);
-    debug!("Processed prompt length: {} chars", processed_prompt.len());
-
-    match crate::llm_client::send_chat_completion(
-        &provider,
-        api_key,
-        &model,
-        processed_prompt,
-        disable_reasoning,
-    )
-    .await
-    {
-        Ok(Some(content)) => {
-            let content = strip_invisible_chars(strip_think_block(&content));
-            debug!(
-                "LLM post-processing succeeded for provider '{}'. Output length: {} chars",
-                provider.id,
-                content.len()
-            );
-            PostProcessOutcome::Done(content)
-        }
-        Ok(None) => {
-            error!("LLM API response has no content");
-            PostProcessOutcome::Failed
-        }
-        Err(e) => {
-            error!(
-                "LLM post-processing failed for provider '{}': {}. Falling back to original transcription.",
-                provider.id,
-                e
-            );
-            PostProcessOutcome::Failed
-        }
-    }
-}
-
-pub(crate) struct ProcessedTranscription {
-    pub final_text: String,
-    pub post_processed_text: Option<String>,
-    pub post_process_prompt: Option<String>,
-    /// `final_text` is the bare transcript because post-processing failed.
-    pub post_process_failed: bool,
-}
-
-pub(crate) async fn process_transcription_output(
-    app: &AppHandle,
-    transcription: &str,
-    post_process: bool,
-) -> ProcessedTranscription {
-    let settings = get_settings(app);
-    let mut final_text = transcription.to_string();
-    let mut post_processed_text: Option<String> = None;
-    let mut post_process_prompt: Option<String> = None;
-    let mut post_process_failed = false;
-
-    if post_process {
-        // A reply that's blank once cleaned is no better than none.
-        let outcome = match tokio::time::timeout(
-            POST_PROCESS_TIMEOUT,
-            post_process_transcription(&settings, &final_text),
-        )
-        .await
-        {
-            Ok(PostProcessOutcome::Done(text)) => non_blank_post_processed_text(text)
-                .map_or(PostProcessOutcome::Failed, PostProcessOutcome::Done),
-            Ok(outcome) => outcome,
-            Err(_) => {
-                warn!(
-                    "Post-processing timed out after {:?}; pasting the original transcription",
-                    POST_PROCESS_TIMEOUT
-                );
-                PostProcessOutcome::Failed
-            }
-        };
-        match outcome {
-            PostProcessOutcome::Skipped => {}
-            PostProcessOutcome::Failed => post_process_failed = true,
-            PostProcessOutcome::Done(processed_text) => {
-                post_processed_text = Some(processed_text.clone());
-                final_text = processed_text;
-
-                if let Some(prompt_id) = &settings.post_process_selected_prompt_id {
-                    if let Some(prompt) = settings
-                        .post_process_prompts
-                        .iter()
-                        .find(|prompt| &prompt.id == prompt_id)
-                    {
-                        post_process_prompt = Some(prompt.prompt.clone());
-                    }
-                }
-            }
-        }
-    }
-
-    ProcessedTranscription {
-        final_text,
-        post_processed_text,
-        post_process_prompt,
-        post_process_failed,
-    }
 }
 
 impl ShortcutAction for TranscribeAction {
@@ -741,10 +351,8 @@ impl ShortcutAction for TranscribeAction {
         let stop_time = Instant::now();
         debug!("TranscribeAction::stop called for binding: {}", binding_id);
 
-        let ah = app.clone();
         let rm = Arc::clone(&app.state::<Arc<AudioRecordingManager>>());
         let tm = Arc::clone(&app.state::<Arc<TranscriptionManager>>());
-        let hm = Arc::clone(&app.state::<Arc<HistoryManager>>());
 
         set_tray_state(app, TrayIconState::Transcribing);
         // Stop should give immediate visual feedback. Live streaming can keep
@@ -767,335 +375,18 @@ impl ShortcutAction for TranscribeAction {
         // Play audio feedback for recording stop
         play_feedback_sound(app, SoundType::Stop);
 
-        let binding_id = binding_id.to_string(); // Clone binding_id for the async task
-        let post_process = self.post_process;
-        let cancel_generation = rm.cancel_generation();
-        let ended_on_its_own = ended_on_its_own(shortcut_str);
-        let mut turn = TypingTurn::join(RECORDING_SESSION.load(Ordering::SeqCst));
-
+        let binding_id = binding_id.to_string();
+        let turn = TypingTurn::join(RECORDING_SESSION.load(Ordering::SeqCst));
+        let dictation = StoppedDictation {
+            take: Take::new(app, rm, self.post_process),
+            tm,
+            use_streaming_overlay,
+            ended_on_its_own: ended_on_its_own(shortcut_str),
+            stop_time,
+        };
         tauri::async_runtime::spawn(async move {
-            let _guard = FinishGuard(ah.clone(), Arc::clone(&tm));
-            debug!(
-                "Starting async transcription task for binding: {}",
-                binding_id
-            );
-
-            let stop_recording_time = Instant::now();
-            if let Some(samples) = rm.stop_recording(&binding_id, cancel_generation) {
-                // Read now: by the time transcribing ends, another take may
-                // have replaced it.
-                let input_silent = rm.last_input_silent();
-                let only_other_voices = rm.last_only_other_voices();
-                // The microphone is off by now; parts typed at a pause may
-                // still be on their way.
-                turn.wait().await;
-                debug!(
-                    "Recording stopped and samples retrieved in {:?}, sample count: {}",
-                    stop_recording_time.elapsed(),
-                    samples.len()
-                );
-
-                if rm.was_cancelled_since(cancel_generation) {
-                    debug!("Transcription operation cancelled after recording stop");
-                    tm.cancel_stream();
-                    utils::hide_recording_overlay(&ah);
-                    set_tray_state(&ah, TrayIconState::Idle);
-                    return;
-                }
-
-                if samples.is_empty() {
-                    debug!("Recording produced no audio samples; skipping persistence");
-                    // Tear down any streaming worker so its channel doesn't leak
-                    // and block the next start_stream.
-                    tm.cancel_stream();
-                    finish_without_text(
-                        &ah,
-                        empty_outcome(input_silent, turn.follows_text()),
-                        only_other_voices,
-                        ended_on_its_own,
-                        0,
-                        stop_time,
-                    );
-                } else {
-                    // Save WAV concurrently with transcription
-                    let sample_count = samples.len();
-                    let file_name = format!("handy-{}.wav", chrono::Utc::now().timestamp());
-                    let wav_path = hm.recordings_dir().join(&file_name);
-                    let wav_path_for_verify = wav_path.clone();
-                    let samples_for_wav = samples.clone();
-                    let wav_handle = tauri::async_runtime::spawn_blocking(move || {
-                        crate::audio_toolkit::save_wav_file(&wav_path, &samples_for_wav)
-                    });
-
-                    // Transcribe concurrently with WAV save: the live decode's
-                    // result when it has one (all audio was already fed to it),
-                    // otherwise a batch run of the samples. A cancel is surfaced
-                    // as an error, so it never starts a batch run.
-                    let transcription_time = Instant::now();
-                    let transcription_result = tm.transcribe_recording(samples);
-
-                    // Await WAV save and verify
-                    let wav_saved = match wav_handle.await {
-                        Ok(Ok(())) => {
-                            match crate::audio_toolkit::verify_wav_file(
-                                &wav_path_for_verify,
-                                sample_count,
-                            ) {
-                                Ok(()) => true,
-                                Err(e) => {
-                                    error!("WAV verification failed: {}", e);
-                                    false
-                                }
-                            }
-                        }
-                        Ok(Err(e)) => {
-                            error!("Failed to save WAV file: {}", e);
-                            false
-                        }
-                        Err(e) => {
-                            error!("WAV save task panicked: {}", e);
-                            false
-                        }
-                    };
-
-                    if rm.was_cancelled_since(cancel_generation) {
-                        debug!("Transcription operation cancelled before output handling");
-                        utils::hide_recording_overlay(&ah);
-                        set_tray_state(&ah, TrayIconState::Idle);
-                        return;
-                    }
-
-                    match transcription_result {
-                        Ok(transcription) => {
-                            debug!(
-                                "Transcription completed in {:?}: '{}'",
-                                transcription_time.elapsed(),
-                                utils::redact_text(&transcription.text)
-                            );
-
-                            if post_process {
-                                if use_streaming_overlay {
-                                    tm.emit_stream_working(StreamWorkKind::Polishing);
-                                } else {
-                                    show_processing_overlay(&ah);
-                                }
-                            }
-                            let Some(processed) = complete_unless_cancelled(
-                                process_transcription_output(
-                                    &ah,
-                                    &transcription.text,
-                                    post_process,
-                                ),
-                                || rm.was_cancelled_since(cancel_generation),
-                            )
-                            .await
-                            else {
-                                debug!("Transcription operation cancelled during output handling");
-                                utils::hide_recording_overlay(&ah);
-                                set_tray_state(&ah, TrayIconState::Idle);
-                                return;
-                            };
-
-                            if rm.was_cancelled_since(cancel_generation) {
-                                debug!("Transcription operation cancelled before paste");
-                                utils::hide_recording_overlay(&ah);
-                                set_tray_state(&ah, TrayIconState::Idle);
-                                return;
-                            }
-
-                            // Save to history if WAV was saved
-                            if wav_saved {
-                                if let Err(err) = hm.save_entry(
-                                    file_name,
-                                    transcription,
-                                    post_process,
-                                    processed.post_processed_text.clone(),
-                                    processed.post_process_prompt.clone(),
-                                ) {
-                                    error!("Failed to save history entry: {}", err);
-                                }
-                            }
-
-                            // The user's hook only changes what gets pasted;
-                            // history above keeps the text as produced.
-                            let Some(final_text) = complete_unless_cancelled(
-                                crate::transcription_hook::apply(&ah, processed.final_text),
-                                || rm.was_cancelled_since(cancel_generation),
-                            )
-                            .await
-                            else {
-                                debug!("Transcription operation cancelled during hook");
-                                utils::hide_recording_overlay(&ah);
-                                set_tray_state(&ah, TrayIconState::Idle);
-                                return;
-                            };
-
-                            if final_text.is_empty() {
-                                finish_without_text(
-                                    &ah,
-                                    empty_outcome(input_silent, turn.follows_text()),
-                                    false,
-                                    ended_on_its_own,
-                                    sample_count,
-                                    stop_time,
-                                );
-                            } else {
-                                let final_text = turn.spaced(final_text);
-                                let ah_clone = ah.clone();
-                                let paste_time = Instant::now();
-                                let post_process_failed = processed.post_process_failed;
-                                let rm_for_paste = Arc::clone(&rm);
-                                // Taken before the paste thread exists, and so
-                                // before the next session can start.
-                                let session = RECORDING_SESSION.load(Ordering::SeqCst);
-                                // Off the main thread: paste sleeps between steps, and a
-                                // paste into Handy's own windows needs the main thread free.
-                                std::thread::Builder::new()
-                                    .name("paste".into())
-                                    .spawn(move || {
-                                        // The next dictation waits for this paste.
-                                        let _turn = turn;
-                                        if rm_for_paste.was_cancelled_since(cancel_generation) {
-                                            debug!(
-                                                "Transcription operation cancelled before paste"
-                                            );
-                                            utils::hide_recording_overlay(&ah_clone);
-                                            set_tray_state(&ah_clone, TrayIconState::Idle);
-                                            return;
-                                        }
-
-                                        // A new session may have taken over the
-                                        // UI while this paste ran.
-                                        let owns_ui =
-                                            || RECORDING_SESSION.load(Ordering::SeqCst) == session;
-                                        let (outcome, notice) =
-                                            match utils::paste(final_text, ah_clone.clone()) {
-                                                Ok(utils::PasteOutcome::Pasted) => {
-                                                    debug!(
-                                                        "Text pasted successfully in {:?}",
-                                                        paste_time.elapsed()
-                                                    );
-                                                    // Leave a newer session's notice alone.
-                                                    if owns_ui() {
-                                                        notices::clear(
-                                                            &ah_clone,
-                                                            NoticeSource::Dictation,
-                                                        );
-                                                    }
-                                                    let notice = post_process_failed.then(|| {
-                                                        Notice::new(
-                                                            NoticeCode::PostProcessFailed,
-                                                            NoticeSource::Dictation,
-                                                        )
-                                                    });
-                                                    (TranscriptionOutcome::Typed, notice)
-                                                }
-                                                Ok(utils::PasteOutcome::Blocked) => (
-                                                    TranscriptionOutcome::Failed,
-                                                    Some(Notice::new(
-                                                        NoticeCode::PasteBlockedElevated,
-                                                        NoticeSource::Dictation,
-                                                    )),
-                                                ),
-                                                Err(e) => {
-                                                    error!("Failed to paste transcription: {}", e);
-                                                    (
-                                                        TranscriptionOutcome::Failed,
-                                                        Some(Notice::new(
-                                                            NoticeCode::PasteFailed,
-                                                            NoticeSource::Dictation,
-                                                        )),
-                                                    )
-                                                }
-                                            };
-                                        match (owns_ui(), notice) {
-                                            (true, Some(notice)) => {
-                                                notices::raise(&ah_clone, notice)
-                                            }
-                                            (true, None) => utils::finish_recording_overlay(
-                                                &ah_clone,
-                                                ended_on_its_own,
-                                            ),
-                                            (false, Some(notice)) => {
-                                                notices::raise_without_overlay(&ah_clone, notice)
-                                            }
-                                            (false, None) => {}
-                                        }
-                                        if owns_ui() {
-                                            set_tray_state(&ah_clone, TrayIconState::Idle);
-                                        }
-                                        emit_transcription_complete(
-                                            &ah_clone,
-                                            outcome,
-                                            sample_count,
-                                            stop_time,
-                                        );
-                                    })
-                                    .map(|_| ())
-                                    .unwrap_or_else(|e| {
-                                        error!("Failed to start the paste thread: {:?}", e);
-                                        utils::hide_recording_overlay(&ah);
-                                        set_tray_state(&ah, TrayIconState::Idle);
-                                        emit_transcription_complete(
-                                            &ah,
-                                            TranscriptionOutcome::Failed,
-                                            sample_count,
-                                            stop_time,
-                                        );
-                                    });
-                            }
-                        }
-                        Err(err) => {
-                            if rm.was_cancelled_since(cancel_generation) {
-                                debug!(
-                                    "Transcription operation cancelled after transcription error"
-                                );
-                                utils::hide_recording_overlay(&ah);
-                                set_tray_state(&ah, TrayIconState::Idle);
-                                return;
-                            }
-
-                            error!("Transcription failed: {}", err);
-                            notices::raise(
-                                &ah,
-                                Notice::new(
-                                    NoticeCode::TranscriptionFailed,
-                                    NoticeSource::Dictation,
-                                )
-                                .with_detail(err.to_string()),
-                            );
-                            // Save entry with empty text so user can retry
-                            if wav_saved {
-                                if let Err(save_err) = hm.save_entry(
-                                    file_name,
-                                    Transcription::default(),
-                                    post_process,
-                                    None,
-                                    None,
-                                ) {
-                                    error!("Failed to save failed history entry: {}", save_err);
-                                }
-                            }
-                            set_tray_state(&ah, TrayIconState::Idle);
-                            emit_transcription_complete(
-                                &ah,
-                                TranscriptionOutcome::Failed,
-                                sample_count,
-                                stop_time,
-                            );
-                        }
-                    }
-                }
-            } else {
-                debug!("No samples retrieved from recording stop");
-                // Tear down any streaming worker so its channel doesn't leak.
-                tm.cancel_stream();
-                utils::hide_recording_overlay(&ah);
-                set_tray_state(&ah, TrayIconState::Idle);
-                if !rm.was_cancelled_since(cancel_generation) {
-                    emit_transcription_complete(&ah, TranscriptionOutcome::Empty, 0, stop_time);
-                }
-            }
+            let _guard = FinishGuard(dictation.take.app.clone(), Arc::clone(&dictation.tm));
+            dictation.finish(&binding_id, turn).await;
         });
 
         debug!(
@@ -1106,163 +397,403 @@ impl ShortcutAction for TranscribeAction {
 
     fn type_so_far(&self, app: &AppHandle, binding_id: &str) {
         let rm = Arc::clone(&app.state::<Arc<AudioRecordingManager>>());
-        let cancel_generation = rm.cancel_generation();
-        let Some(taken) = rm.take_recorded(binding_id) else {
+        let take = Take::new(app, rm, self.post_process);
+        let Some(recorded) = take.rm.take_recorded(binding_id) else {
             return;
         };
-        debug!("Typing {} samples said before a pause", taken.samples.len());
+        debug!(
+            "Typing {} samples said before a pause",
+            recorded.samples.len()
+        );
         let turn = TypingTurn::join(RECORDING_SESSION.load(Ordering::SeqCst));
-        let app = app.clone();
-        let post_process = self.post_process;
-        tauri::async_runtime::spawn(async move {
-            type_part(app, rm, taken, post_process, cancel_generation, turn).await;
-        });
+        tauri::async_runtime::spawn(type_part(take, recorded, turn));
     }
 }
 
-/// Transcribes and types one part of a dictation that is still going. The
-/// tray and the overlay keep showing the recording.
-async fn type_part(
+/// Recorded audio on its way to being typed text.
+struct Take {
     app: AppHandle,
     rm: Arc<AudioRecordingManager>,
-    mut taken: TakenAudio,
     post_process: bool,
     cancel_generation: u64,
-    mut turn: TypingTurn,
-) {
-    let cancelled = || rm.was_cancelled_since(cancel_generation);
-    let fail = |code, detail: String| {
-        notices::raise_without_overlay(
-            &app,
-            Notice::new(code, NoticeSource::Dictation).with_detail(detail),
-        );
-    };
+}
 
-    turn.wait().await;
-    if cancelled() {
-        return;
+struct TakeText {
+    /// What to type. Empty if nothing was said.
+    text: String,
+    /// What was said ends in a question or a request.
+    is_request: bool,
+    /// `text` is the bare transcript because post-processing failed.
+    post_process_failed: bool,
+}
+
+impl Take {
+    /// Create it before the audio is taken, so that no cancel goes unseen.
+    fn new(app: &AppHandle, rm: Arc<AudioRecordingManager>, post_process: bool) -> Self {
+        Self {
+            app: app.clone(),
+            cancel_generation: rm.cancel_generation(),
+            rm,
+            post_process,
+        }
     }
 
-    let samples = std::mem::take(&mut taken.samples);
-    let hm = Arc::clone(&app.state::<Arc<HistoryManager>>());
-    // Parts can end within the same second, so name them by the millisecond.
-    let file_name = format!("handy-{}.wav", chrono::Utc::now().timestamp_millis());
-    let wav_path = hm.recordings_dir().join(&file_name);
-    let wav_samples = samples.clone();
-    let wav = tauri::async_runtime::spawn_blocking(move || {
-        crate::audio_toolkit::save_wav_file(&wav_path, &wav_samples)?;
-        crate::audio_toolkit::verify_wav_file(&wav_path, wav_samples.len())
-    });
-    let tm = Arc::clone(&app.state::<Arc<TranscriptionManager>>());
-    let result =
-        tauri::async_runtime::spawn_blocking(move || tm.transcribe_recording(samples)).await;
-    let wav_saved = match wav.await {
-        Ok(Ok(())) => true,
-        Ok(Err(e)) => {
-            error!("Failed to save WAV file: {e}");
-            false
-        }
-        Err(e) => {
-            error!("WAV save task panicked: {e}");
-            false
-        }
-    };
-    if cancelled() {
-        return;
+    fn cancelled(&self) -> bool {
+        self.rm.was_cancelled_since(self.cancel_generation)
     }
 
-    let save = |transcription, post_processed, prompt| {
-        if wav_saved {
+    /// Transcribes `samples` and prepares the text for typing. Adds a history
+    /// entry, also when transcribing fails, so the user can retry it. `None`
+    /// once cancelled.
+    async fn to_text(
+        &self,
+        samples: Vec<f32>,
+        show_post_processing: impl FnOnce(),
+    ) -> Option<Result<TakeText, anyhow::Error>> {
+        let hm = Arc::clone(&self.app.state::<Arc<HistoryManager>>());
+        // Parts can end within the same second, so name them by the millisecond.
+        let file_name = format!("handy-{}.wav", chrono::Utc::now().timestamp_millis());
+        let wav_path = hm.recordings_dir().join(&file_name);
+        let wav_samples = samples.clone();
+        let wav = tauri::async_runtime::spawn_blocking(move || {
+            crate::audio_toolkit::save_wav_file(&wav_path, &wav_samples)?;
+            crate::audio_toolkit::verify_wav_file(&wav_path, wav_samples.len())
+        });
+
+        // Transcribe concurrently with the WAV save: the live decode's result
+        // when it has one (all audio was already fed to it), otherwise a batch
+        // run of the samples. A cancel is surfaced as an error, so it never
+        // starts a batch run.
+        let started = Instant::now();
+        let tm = Arc::clone(&self.app.state::<Arc<TranscriptionManager>>());
+        let result =
+            tauri::async_runtime::spawn_blocking(move || tm.transcribe_recording(samples)).await;
+        let wav_saved = match wav.await {
+            Ok(Ok(())) => true,
+            Ok(Err(e)) => {
+                error!("Failed to save WAV file: {e}");
+                false
+            }
+            Err(e) => {
+                error!("WAV save task panicked: {e}");
+                false
+            }
+        };
+        if self.cancelled() {
+            return None;
+        }
+
+        let save = |transcription, post_processed, prompt| {
+            if !wav_saved {
+                return;
+            }
             if let Err(e) = hm.save_entry(
                 file_name,
                 transcription,
-                post_process,
+                self.post_process,
                 post_processed,
                 prompt,
             ) {
                 error!("Failed to save history entry: {e}");
             }
+        };
+        let transcription = match result.map_err(anyhow::Error::from).flatten() {
+            Ok(transcription) => transcription,
+            Err(e) => {
+                error!("Transcription failed: {e}");
+                save(Transcription::default(), None, None);
+                return Some(Err(e));
+            }
+        };
+        debug!(
+            "Transcription completed in {:?}: '{}'",
+            started.elapsed(),
+            utils::redact_text(&transcription.text)
+        );
+
+        if self.post_process {
+            show_post_processing();
         }
-    };
-    let transcription = match result
-        .map_err(anyhow::Error::from)
-        .and_then(|transcription| transcription)
-    {
-        Ok(transcription) => transcription,
+        let processed = complete_unless_cancelled(
+            process_transcription_output(&self.app, &transcription.text, self.post_process),
+            || self.cancelled(),
+        )
+        .await?;
+        if self.cancelled() {
+            return None;
+        }
+        // As spoken: post-processing may rewrite or translate the ending.
+        let is_request = ends_in_request(&transcription.text);
+        save(
+            transcription,
+            processed.post_processed_text,
+            processed.post_process_prompt,
+        );
+
+        // The user's hook only changes what gets pasted; history above keeps
+        // the text as produced.
+        let text = complete_unless_cancelled(
+            crate::transcription_hook::apply(&self.app, processed.final_text),
+            || self.cancelled(),
+        )
+        .await?;
+        Some(Ok(TakeText {
+            text,
+            is_request,
+            post_process_failed: processed.post_process_failed,
+        }))
+    }
+}
+
+/// The notice about a paste that didn't go as set up.
+fn paste_notice(
+    pasted: &Result<utils::PasteOutcome, String>,
+    post_process_failed: bool,
+) -> Option<Notice> {
+    let notice = |code| Notice::new(code, NoticeSource::Dictation);
+    match pasted {
+        Ok(utils::PasteOutcome::Pasted) => {
+            post_process_failed.then(|| notice(NoticeCode::PostProcessFailed))
+        }
+        Ok(utils::PasteOutcome::Blocked) => Some(notice(NoticeCode::PasteBlockedElevated)),
         Err(e) => {
-            error!("Transcription failed: {e}");
-            // Saved without text, so the user can retry it.
-            save(Transcription::default(), None, None);
-            fail(NoticeCode::TranscriptionFailed, e.to_string());
+            error!("Failed to paste transcription: {e}");
+            Some(notice(NoticeCode::PasteFailed))
+        }
+    }
+}
+
+fn transcription_failed_notice(error: &anyhow::Error) -> Notice {
+    Notice::new(NoticeCode::TranscriptionFailed, NoticeSource::Dictation)
+        .with_detail(error.to_string())
+}
+
+/// A dictation whose recording has ended.
+struct StoppedDictation {
+    take: Take,
+    tm: Arc<TranscriptionManager>,
+    use_streaming_overlay: bool,
+    ended_on_its_own: bool,
+    stop_time: Instant,
+}
+
+impl StoppedDictation {
+    async fn finish(self, binding_id: &str, mut turn: TypingTurn) {
+        let app = &self.take.app;
+        let rm = &self.take.rm;
+        let Some(samples) = rm.stop_recording(binding_id, self.take.cancel_generation) else {
+            debug!("No samples retrieved from recording stop");
+            // Tear down any streaming worker so its channel doesn't leak and
+            // block the next start_stream.
+            self.tm.cancel_stream();
+            self.hide();
+            if !self.take.cancelled() {
+                self.emit_complete(TranscriptionOutcome::Empty, 0);
+            }
+            return;
+        };
+        // Read now: by the time transcribing ends, another take may have
+        // replaced it.
+        let input_silent = rm.last_input_silent();
+        let only_other_voices = rm.last_only_other_voices();
+        let sample_count = samples.len();
+        debug!(
+            "Recording stopped in {:?}, sample count: {sample_count}",
+            self.stop_time.elapsed()
+        );
+        // The microphone is off by now; parts typed at a pause may still be on
+        // their way.
+        turn.wait().await;
+
+        if self.take.cancelled() {
+            debug!("Dictation cancelled after recording stop");
+            self.tm.cancel_stream();
+            self.hide();
             return;
         }
-    };
+        if samples.is_empty() {
+            debug!("Recording produced no audio samples; skipping persistence");
+            self.tm.cancel_stream();
+            let outcome = empty_outcome(input_silent, turn.follows_text());
+            self.finish_without_text(outcome, only_other_voices, 0);
+            return;
+        }
 
-    let Some(processed) = complete_unless_cancelled(
-        process_transcription_output(&app, &transcription.text, post_process),
-        cancelled,
-    )
-    .await
-    else {
-        return;
-    };
-    // As spoken: post-processing may rewrite or translate the ending.
-    let is_request = ends_in_request(&transcription.text);
-    save(
-        transcription,
-        processed.post_processed_text,
-        processed.post_process_prompt,
-    );
-    let Some(final_text) = complete_unless_cancelled(
-        crate::transcription_hook::apply(&app, processed.final_text),
-        cancelled,
-    )
-    .await
-    else {
-        return;
-    };
-    if final_text.is_empty() {
+        let text = self.take.to_text(samples, || {
+            if self.use_streaming_overlay {
+                self.tm.emit_stream_working(StreamWorkKind::Polishing);
+            } else {
+                show_processing_overlay(app);
+            }
+        });
+        match text.await {
+            None => {
+                debug!("Dictation cancelled while transcribing");
+                self.hide();
+            }
+            Some(Err(e)) => {
+                notices::raise(app, transcription_failed_notice(&e));
+                set_tray_state(app, TrayIconState::Idle);
+                self.emit_complete(TranscriptionOutcome::Failed, sample_count);
+            }
+            Some(Ok(result)) if result.text.is_empty() => {
+                let outcome = empty_outcome(input_silent, turn.follows_text());
+                self.finish_without_text(outcome, false, sample_count);
+            }
+            Some(Ok(result)) => self.start_paste(result, turn, sample_count),
+        }
+    }
+
+    /// Takes the dictation off the screen without a word, as after a cancel.
+    fn hide(&self) {
+        utils::hide_recording_overlay(&self.take.app);
+        set_tray_state(&self.take.app, TrayIconState::Idle);
+    }
+
+    fn emit_complete(&self, outcome: TranscriptionOutcome, sample_count: usize) {
+        emit_transcription_complete(&self.take.app, outcome, sample_count, self.stop_time);
+    }
+
+    /// Ends a dictation that has nothing to type. A microphone that sent only
+    /// digital silence (muted, or the wrong default device) gets a notice, so it
+    /// doesn't look like the model missed the speech (#1899). So does speech that
+    /// was left out because it wasn't the registered voice.
+    fn finish_without_text(
+        &self,
+        outcome: TranscriptionOutcome,
+        only_other_voices: bool,
+        sample_count: usize,
+    ) {
+        let app = &self.take.app;
+        if only_other_voices {
+            warn!("Only voices other than the registered one were heard");
+            notices::raise(
+                app,
+                Notice::new(NoticeCode::OnlyOtherVoices, NoticeSource::Dictation),
+            );
+        } else if outcome == TranscriptionOutcome::Silent {
+            warn!("The microphone sent only digital silence; nothing was transcribed");
+            notices::raise(
+                app,
+                Notice::new(NoticeCode::MicrophoneSilent, NoticeSource::Dictation),
+            );
+        } else {
+            utils::finish_recording_overlay(app, self.ended_on_its_own);
+        }
+        set_tray_state(app, TrayIconState::Idle);
+        self.emit_complete(outcome, sample_count);
+    }
+
+    fn start_paste(self, result: TakeText, turn: TypingTurn, sample_count: usize) {
+        // Taken before the paste thread exists, and so before the next session
+        // can start.
+        let session = RECORDING_SESSION.load(Ordering::SeqCst);
+        let dictation = Arc::new(self);
+        let paster = Arc::clone(&dictation);
+        // Off the main thread: paste sleeps between steps, and a paste into
+        // Handy's own windows needs the main thread free.
+        let started = std::thread::Builder::new()
+            .name("paste".into())
+            .spawn(move || paster.paste(result, turn, sample_count, session));
+        if let Err(e) = started {
+            error!("Failed to start the paste thread: {e:?}");
+            dictation.hide();
+            dictation.emit_complete(TranscriptionOutcome::Failed, sample_count);
+        }
+    }
+
+    /// `turn` lasts until the end: the next dictation waits for this paste.
+    fn paste(&self, result: TakeText, mut turn: TypingTurn, sample_count: usize, session: u64) {
+        let app = &self.take.app;
+        if self.take.cancelled() {
+            debug!("Dictation cancelled before paste");
+            self.hide();
+            return;
+        }
+
+        // A new session may have taken over the UI while this paste ran.
+        let owns_ui = || RECORDING_SESSION.load(Ordering::SeqCst) == session;
+        let started = Instant::now();
+        let pasted = utils::paste(turn.spaced(result.text), app.clone());
+        let outcome = if pasted == Ok(utils::PasteOutcome::Pasted) {
+            debug!("Text pasted successfully in {:?}", started.elapsed());
+            // Leave a newer session's notice alone.
+            if owns_ui() {
+                notices::clear(app, NoticeSource::Dictation);
+            }
+            TranscriptionOutcome::Typed
+        } else {
+            TranscriptionOutcome::Failed
+        };
+        match (owns_ui(), paste_notice(&pasted, result.post_process_failed)) {
+            (true, Some(notice)) => notices::raise(app, notice),
+            (true, None) => utils::finish_recording_overlay(app, self.ended_on_its_own),
+            (false, Some(notice)) => notices::raise_without_overlay(app, notice),
+            (false, None) => {}
+        }
+        if owns_ui() {
+            set_tray_state(app, TrayIconState::Idle);
+        }
+        self.emit_complete(outcome, sample_count);
+    }
+}
+
+/// Transcribes and types one part of a dictation that is still going. The
+/// tray and the overlay keep showing the recording.
+async fn type_part(take: Take, mut recorded: TakenAudio, mut turn: TypingTurn) {
+    let app = &take.app;
+    turn.wait().await;
+    if take.cancelled() {
         return;
     }
 
-    let final_text = turn.spaced(final_text);
+    let samples = std::mem::take(&mut recorded.samples);
+    let result = match take.to_text(samples, || {}).await {
+        None => return,
+        Some(Err(e)) => {
+            notices::raise_without_overlay(app, transcription_failed_notice(&e));
+            return;
+        }
+        Some(Ok(result)) if result.text.is_empty() => return,
+        Some(Ok(result)) => result,
+    };
+
+    let text = turn.spaced(result.text);
     turn.listen_for_enter();
     let paste_app = app.clone();
-    let paste_text = final_text.clone();
+    let paste_text = text.clone();
     // Paste sleeps between steps.
     let pasted =
         tauri::async_runtime::spawn_blocking(move || utils::paste_part(paste_text, paste_app))
             .await;
-    match pasted {
-        Ok(Ok(utils::PasteOutcome::Pasted)) => {
-            turn.typed(&final_text);
-            if processed.post_process_failed {
-                notices::raise_without_overlay(
-                    &app,
-                    Notice::new(NoticeCode::PostProcessFailed, NoticeSource::Dictation),
-                );
-            }
-            // Transcribing took a moment, in which the speaker may have gone
-            // on or started another recording.
-            if is_request
-                && !taken.speech_followed()
-                && turn.session() == RECORDING_SESSION.load(Ordering::SeqCst)
-                && get_settings(&app).end_on_request
-            {
-                if let Some(coordinator) = app.try_state::<TranscriptionCoordinator>() {
-                    coordinator.notify_request_typed();
-                }
-            }
+    let pasted = match pasted {
+        Ok(pasted) => pasted,
+        Err(e) => {
+            error!("Paste task panicked: {e}");
+            return;
         }
-        Ok(Ok(utils::PasteOutcome::Blocked)) => notices::raise_without_overlay(
-            &app,
-            Notice::new(NoticeCode::PasteBlockedElevated, NoticeSource::Dictation),
-        ),
-        Ok(Err(e)) => {
-            error!("Failed to paste transcription: {e}");
-            fail(NoticeCode::PasteFailed, e);
+    };
+    if let Some(mut notice) = paste_notice(&pasted, result.post_process_failed) {
+        if let Err(e) = &pasted {
+            notice = notice.with_detail(e.clone());
         }
-        Err(e) => error!("Paste task panicked: {e}"),
+        notices::raise_without_overlay(app, notice);
+    }
+    if pasted != Ok(utils::PasteOutcome::Pasted) {
+        return;
+    }
+
+    turn.typed(&text);
+    // Transcribing took a moment, in which the speaker may have gone on or
+    // started another recording.
+    if result.is_request
+        && !recorded.speech_followed()
+        && turn.session() == RECORDING_SESSION.load(Ordering::SeqCst)
+        && get_settings(app).end_on_request
+    {
+        if let Some(coordinator) = app.try_state::<TranscriptionCoordinator>() {
+            coordinator.notify_request_typed();
+        }
     }
 }
 
@@ -1328,136 +859,10 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        complete_unless_cancelled, is_blank_transcription, non_blank_post_processed_text,
-        post_process_transcription, should_use_streaming_overlay, strip_invisible_chars,
-        strip_think_block, PostProcessOutcome,
-    };
-    use crate::settings::{get_default_settings, AppSettings, OverlayStyle};
+    use super::*;
     use std::future;
-    use std::io::{Read, Write};
-    use std::net::TcpListener;
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
     use std::thread;
-    use std::time::Duration;
-
-    /// Settings that run unstructured post-processing against `base_url`.
-    fn post_process_settings(base_url: &str) -> AppSettings {
-        let mut settings = get_default_settings();
-        let provider = settings
-            .post_process_providers
-            .iter_mut()
-            .find(|provider| provider.id == settings.post_process_provider_id)
-            .expect("the default provider exists");
-        provider.base_url = base_url.to_string();
-        provider.supports_structured_output = false;
-        let provider_id = provider.id.clone();
-        settings
-            .post_process_models
-            .insert(provider_id, "model".to_string());
-        settings.post_process_selected_prompt_id =
-            settings.post_process_prompts.first().map(|p| p.id.clone());
-        settings
-    }
-
-    /// Answers one chat completion request with `body`, and returns its URL.
-    fn serve_once(body: &'static str) -> String {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = listener.local_addr().unwrap();
-        thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut request = [0; 8192];
-            let _ = stream.read(&mut request);
-            let response = format!(
-                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{}",
-                body.len(),
-                body
-            );
-            stream.write_all(response.as_bytes()).unwrap();
-        });
-        format!("http://{address}")
-    }
-
-    fn run_post_process(settings: &AppSettings, transcription: &str) -> PostProcessOutcome {
-        tauri::async_runtime::block_on(post_process_transcription(settings, transcription))
-    }
-
-    #[test]
-    fn blank_speech_is_skipped_but_missing_setup_failed() {
-        let settings = post_process_settings("http://127.0.0.1:1");
-        assert_eq!(
-            run_post_process(&settings, "  "),
-            PostProcessOutcome::Skipped
-        );
-
-        let mut settings = post_process_settings("http://127.0.0.1:1");
-        settings.post_process_models.clear();
-        assert_eq!(
-            run_post_process(&settings, "hello"),
-            PostProcessOutcome::Failed
-        );
-    }
-
-    #[test]
-    fn a_post_processing_reply_is_done() {
-        let url = serve_once(r#"{"choices":[{"message":{"content":"polished"}}]}"#);
-        assert_eq!(
-            run_post_process(&post_process_settings(&url), "hello"),
-            PostProcessOutcome::Done("polished".to_string())
-        );
-    }
-
-    #[test]
-    fn a_post_processing_reply_with_no_content_failed() {
-        let url = serve_once(r#"{"choices":[]}"#);
-        assert_eq!(
-            run_post_process(&post_process_settings(&url), "hello"),
-            PostProcessOutcome::Failed
-        );
-    }
-
-    #[test]
-    fn blank_transcription_is_detected() {
-        assert!(is_blank_transcription(""));
-        assert!(is_blank_transcription("   "));
-        assert!(is_blank_transcription("\t\n  \r\n"));
-    }
-
-    #[test]
-    fn non_blank_transcription_is_kept() {
-        assert!(!is_blank_transcription("hello"));
-        assert!(!is_blank_transcription("  hello  "));
-    }
-
-    #[test]
-    fn blank_post_processed_text_is_rejected() {
-        for text in ["", "   ", "\t\n\r\n", "\u{00A0}\u{2003}"] {
-            assert_eq!(non_blank_post_processed_text(text.to_string()), None);
-        }
-    }
-
-    #[test]
-    fn cleaned_empty_post_processed_text_is_rejected() {
-        for text in [
-            "\u{200B}\u{200C}\u{200D}\u{FEFF}",
-            "<think>reasoning only</think>",
-            "<think>reasoning only</think>\n\u{200B} ",
-        ] {
-            let text = strip_invisible_chars(strip_think_block(text));
-            assert_eq!(non_blank_post_processed_text(text), None);
-        }
-    }
-
-    #[test]
-    fn non_blank_post_processed_text_is_preserved() {
-        for text in ["Cleaned text.", "  정리된 문장입니다.\n", "0"] {
-            assert_eq!(
-                non_blank_post_processed_text(text.to_string()),
-                Some(text.to_string())
-            );
-        }
-    }
 
     #[test]
     fn completed_operation_returns_its_output() {
@@ -1485,32 +890,6 @@ mod tests {
 
         cancel_thread.join().unwrap();
         assert_eq!(result, None);
-    }
-
-    #[test]
-    fn leading_think_block_is_stripped() {
-        assert_eq!(
-            strip_think_block("<think>pondering...</think>Cleaned text."),
-            "Cleaned text."
-        );
-        assert_eq!(
-            strip_think_block("  \n<think>multi\nline</think>\n  Cleaned text."),
-            "Cleaned text."
-        );
-    }
-
-    #[test]
-    fn content_without_think_block_is_unchanged() {
-        assert_eq!(strip_think_block("Cleaned text."), "Cleaned text.");
-        assert_eq!(
-            strip_think_block("Mentions <think> mid-sentence."),
-            "Mentions <think> mid-sentence."
-        );
-        // Unclosed block: leave untouched rather than guess
-        assert_eq!(
-            strip_think_block("<think>never closed"),
-            "<think>never closed"
-        );
     }
 
     #[test]
