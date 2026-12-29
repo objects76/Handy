@@ -19,9 +19,7 @@ use tauri_specta::Event;
 use crate::actions::process_transcription_output;
 use crate::audio_toolkit::{decode_audio_file, read_wav_samples, save_wav_file};
 use crate::managers::history::{HistoryEntry, HistoryManager};
-use crate::managers::transcription::{
-    panic_payload_message, ChunkControl, Transcription, TranscriptionManager,
-};
+use crate::managers::transcription::{panic_payload_message, ChunkControl, TranscriptionManager};
 use crate::notices::{self, Notice, NoticeCode, NoticeSource};
 
 /// How often a waiting chunk checks whether dictation has finished.
@@ -315,11 +313,10 @@ impl TranscriptionJobManager {
             cancelled,
             percent: Cell::new(0),
         };
-        let Some(Transcription { text, language }) = tm.transcribe_in_chunks(samples, &control)?
-        else {
+        let Some(transcription) = tm.transcribe_in_chunks(samples, &control)? else {
             return Ok(JobEnd::Cancelled);
         };
-        if text.is_empty() {
+        if transcription.text.is_empty() {
             return Err(anyhow!("Recording contains no speech"));
         }
         if cancelled.load(Ordering::Acquire) {
@@ -328,7 +325,7 @@ impl TranscriptionJobManager {
 
         let processed = tauri::async_runtime::block_on(process_transcription_output(
             &self.app,
-            &text,
+            &transcription.text,
             entry.post_process_requested,
         ));
         // Post-processing can take a while; a cancel during it still wins.
@@ -338,10 +335,9 @@ impl TranscriptionJobManager {
         let post_process_failed = processed.post_process_failed;
         hm.update_transcription(
             entry.id,
-            text,
+            transcription,
             processed.post_processed_text,
             processed.post_process_prompt,
-            language,
         )?;
         Ok(JobEnd::Finished {
             post_process_failed,

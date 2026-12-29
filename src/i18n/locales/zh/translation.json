@@ -723,6 +723,7 @@
       "readingFile": "正在读取文件...",
       "showMore": "显示更多",
       "showLess": "收起",
+      "rawText": "修正前的文本",
       "dropTitle": "拖放到此处进行转录",
       "dropDescription": "它会出现在历史记录中。",
       "correctWord": "更正词语",

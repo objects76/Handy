@@ -9,6 +9,8 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { readFile } from "@tauri-apps/plugin-fs";
 import {
   Check,
+  ChevronDown,
+  ChevronRight,
   Copy,
   PencilLine,
   FileAudio,
@@ -408,6 +410,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const textRef = useRef<HTMLParagraphElement>(null);
+  const [showRaw, setShowRaw] = useState(false);
   // The words being corrected, while the dialog is open.
   const [correcting, setCorrecting] = useState<string | null>(null);
 
@@ -417,6 +420,12 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
     if (!retrying) setCancelling(false);
   }, [retrying]);
   const hasTranscription = entry.transcription_text.trim().length > 0;
+  // Worth offering only when Handy's corrections changed something.
+  const rawText = entry.raw_text?.trim() ?? "";
+  const hasRawText =
+    !retrying &&
+    rawText.length > 0 &&
+    rawText !== entry.transcription_text.trim();
   const folded = hasTranscription && !retrying && !expanded;
 
   // Offer "Show more" only when the folded text is actually cut off.
@@ -600,6 +609,26 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
               ? t("settings.history.showLess")
               : t("settings.history.showMore")}
           </button>
+        )}
+        {hasRawText && (
+          <button
+            type="button"
+            aria-expanded={showRaw}
+            onClick={() => setShowRaw(!showRaw)}
+            className="flex items-center gap-1 text-xs font-medium text-ink-3 hover:text-logo-primary cursor-pointer"
+          >
+            {showRaw ? (
+              <ChevronDown width={12} height={12} />
+            ) : (
+              <ChevronRight width={12} height={12} className="rtl:rotate-180" />
+            )}
+            {t("settings.history.rawText")}
+          </button>
+        )}
+        {hasRawText && showRaw && (
+          <p className="text-sm w-full text-ink-2 select-text cursor-text whitespace-pre-wrap break-words">
+            {rawText}
+          </p>
         )}
       </div>
 

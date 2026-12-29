@@ -11,6 +11,7 @@ use tauri::AppHandle;
 use tauri_specta::Event;
 
 use crate::language_detection::{LanguageDecision, LanguageSource};
+use crate::managers::transcription::Transcription;
 
 /// Database migrations for transcription history.
 /// Each migration is applied in order. The library tracks which migrations
@@ -37,12 +38,12 @@ static MIGRATIONS: &[M] = &[
 
 /// Nullable columns added outside [`MIGRATIONS`]; see
 /// [`HistoryManager::apply_migrations`].
-const ADDED_COLUMNS: &[&str] = &["source_name", "language", "language_source"];
+const ADDED_COLUMNS: &[&str] = &["source_name", "language", "language_source", "raw_text"];
 
 /// Every column a [`HistoryEntry`] is read from.
 const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcription_text, \
     post_processed_text, post_process_prompt, post_process_requested, source_name, language, \
-    language_source";
+    language_source, raw_text";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -81,6 +82,9 @@ pub struct HistoryEntry {
     pub language: Option<String>,
     /// How that language was chosen; `None` before it was recorded.
     pub language_source: Option<LanguageSource>,
+    /// What the model returned, before Handy corrected it into
+    /// `transcription_text`; `None` before it was recorded.
+    pub raw_text: Option<String>,
 }
 
 pub struct HistoryManager {
@@ -272,6 +276,7 @@ impl HistoryManager {
                 .get::<_, Option<String>>("language_source")?
                 .as_deref()
                 .and_then(LanguageSource::parse),
+            raw_text: row.get("raw_text")?,
         })
     }
 
@@ -284,26 +289,26 @@ impl HistoryManager {
     pub fn save_entry(
         &self,
         file_name: String,
-        transcription_text: String,
+        transcription: Transcription,
         post_process_requested: bool,
         post_processed_text: Option<String>,
         post_process_prompt: Option<String>,
-        language: Option<LanguageDecision>,
     ) -> Result<HistoryEntry> {
-        let (language, language_source) = split_language(language);
+        let (language, language_source) = split_language(transcription.language);
         let entry = self.insert_entry(HistoryEntry {
             id: 0,
             file_name,
             timestamp: Utc::now().timestamp(),
             saved: false,
             title: String::new(),
-            transcription_text,
+            transcription_text: transcription.text,
             post_processed_text,
             post_process_prompt,
             post_process_requested,
             source_name: None,
             language,
             language_source,
+            raw_text: transcription.raw_text,
         })?;
 
         self.cleanup_old_entries()?;
@@ -328,6 +333,7 @@ impl HistoryManager {
             source_name: Some(source_name),
             language: None,
             language_source: None,
+            raw_text: None,
         })
     }
 
@@ -348,8 +354,9 @@ impl HistoryManager {
                 post_process_requested,
                 source_name,
                 language,
-                language_source
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                language_source,
+                raw_text
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             params![
                 &entry.file_name,
                 entry.timestamp,
@@ -362,6 +369,7 @@ impl HistoryManager {
                 &entry.source_name,
                 &entry.language,
                 entry.language_source.map(LanguageSource::as_str),
+                &entry.raw_text,
             ],
         )?;
         entry.id = conn.last_insert_rowid();
@@ -384,12 +392,11 @@ impl HistoryManager {
     pub fn update_transcription(
         &self,
         id: i64,
-        transcription_text: String,
+        transcription: Transcription,
         post_processed_text: Option<String>,
         post_process_prompt: Option<String>,
-        language: Option<LanguageDecision>,
     ) -> Result<HistoryEntry> {
-        let (language, language_source) = split_language(language);
+        let (language, language_source) = split_language(transcription.language);
         let conn = self.get_connection()?;
         let updated = conn.execute(
             "UPDATE transcription_history
@@ -397,14 +404,16 @@ impl HistoryManager {
                  post_processed_text = ?2,
                  post_process_prompt = ?3,
                  language = ?4,
-                 language_source = ?5
-             WHERE id = ?6",
+                 language_source = ?5,
+                 raw_text = ?6
+             WHERE id = ?7",
             params![
-                transcription_text,
+                transcription.text,
                 post_processed_text,
                 post_process_prompt,
                 language,
                 language_source.map(LanguageSource::as_str),
+                transcription.raw_text,
                 id
             ],
         )?;
@@ -750,7 +759,8 @@ mod tests {
                 post_process_requested BOOLEAN NOT NULL DEFAULT 0,
                 source_name TEXT,
                 language TEXT,
-                language_source TEXT
+                language_source TEXT,
+                raw_text TEXT
             );",
         )
         .expect("create transcription_history table");
@@ -840,6 +850,26 @@ mod tests {
         assert_eq!(entry.language.as_deref(), Some("de"));
         assert_eq!(entry.language_source, Some(LanguageSource::Detected));
         assert_eq!(latest("from_the_future").language_source, None);
+    }
+
+    #[test]
+    fn reads_the_raw_text_and_entries_from_before_it_was_kept() {
+        let conn = setup_conn();
+        insert_entry(&conn, 100, "Docker 3개", None);
+        let latest = || {
+            HistoryManager::get_latest_entry_with_conn(&conn)
+                .unwrap()
+                .unwrap()
+        };
+        assert_eq!(latest().raw_text, None);
+
+        conn.execute(
+            "UPDATE transcription_history SET raw_text = '도커 세 개'",
+            [],
+        )
+        .expect("set raw text");
+        assert_eq!(latest().raw_text.as_deref(), Some("도커 세 개"));
+        assert_eq!(latest().transcription_text, "Docker 3개");
     }
 
     #[test]

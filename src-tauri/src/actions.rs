@@ -866,14 +866,11 @@ impl ShortcutAction for TranscribeAction {
                     }
 
                     match transcription_result {
-                        Ok(Transcription {
-                            text: transcription,
-                            language,
-                        }) => {
+                        Ok(transcription) => {
                             debug!(
                                 "Transcription completed in {:?}: '{}'",
                                 transcription_time.elapsed(),
-                                utils::redact_text(&transcription)
+                                utils::redact_text(&transcription.text)
                             );
 
                             if post_process {
@@ -884,7 +881,11 @@ impl ShortcutAction for TranscribeAction {
                                 }
                             }
                             let Some(processed) = complete_unless_cancelled(
-                                process_transcription_output(&ah, &transcription, post_process),
+                                process_transcription_output(
+                                    &ah,
+                                    &transcription.text,
+                                    post_process,
+                                ),
                                 || rm.was_cancelled_since(cancel_generation),
                             )
                             .await
@@ -910,7 +911,6 @@ impl ShortcutAction for TranscribeAction {
                                     post_process,
                                     processed.post_processed_text.clone(),
                                     processed.post_process_prompt.clone(),
-                                    language,
                                 ) {
                                     error!("Failed to save history entry: {}", err);
                                 }
@@ -1068,9 +1068,8 @@ impl ShortcutAction for TranscribeAction {
                             if wav_saved {
                                 if let Err(save_err) = hm.save_entry(
                                     file_name,
-                                    String::new(),
+                                    Transcription::default(),
                                     post_process,
-                                    None,
                                     None,
                                     None,
                                 ) {
@@ -1172,21 +1171,20 @@ async fn type_part(
         return;
     }
 
-    let save = |text, post_processed, prompt, language| {
+    let save = |transcription, post_processed, prompt| {
         if wav_saved {
             if let Err(e) = hm.save_entry(
                 file_name,
-                text,
+                transcription,
                 post_process,
                 post_processed,
                 prompt,
-                language,
             ) {
                 error!("Failed to save history entry: {e}");
             }
         }
     };
-    let Transcription { text, language } = match result
+    let transcription = match result
         .map_err(anyhow::Error::from)
         .and_then(|transcription| transcription)
     {
@@ -1194,14 +1192,14 @@ async fn type_part(
         Err(e) => {
             error!("Transcription failed: {e}");
             // Saved without text, so the user can retry it.
-            save(String::new(), None, None, None);
+            save(Transcription::default(), None, None);
             fail(NoticeCode::TranscriptionFailed, e.to_string());
             return;
         }
     };
 
     let Some(processed) = complete_unless_cancelled(
-        process_transcription_output(&app, &text, post_process),
+        process_transcription_output(&app, &transcription.text, post_process),
         cancelled,
     )
     .await
@@ -1209,12 +1207,11 @@ async fn type_part(
         return;
     };
     // As spoken: post-processing may rewrite or translate the ending.
-    let is_request = ends_in_request(&text);
+    let is_request = ends_in_request(&transcription.text);
     save(
-        text,
+        transcription,
         processed.post_processed_text,
         processed.post_process_prompt,
-        language,
     );
     let Some(final_text) = complete_unless_cancelled(
         crate::transcription_hook::apply(&app, processed.final_text),
