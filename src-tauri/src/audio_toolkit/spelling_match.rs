@@ -55,6 +55,9 @@ const LETTER_NAMES: [&[&str]; 26] = [
 /// The most letters an acronym is read out with.
 const MAX_ACRONYM_LEN: usize = 6;
 
+/// Everyday words that two letters read out can sound like: "GC" is 지시, an order.
+const NOT_ACRONYMS: &[&str] = &["지시", "지지", "비지", "피지", "비시", "시시", "비비"];
+
 /// A spelling with fewer letters than this is replaced only on an exact match.
 const MIN_FUZZY_LETTERS: usize = 8;
 
@@ -184,7 +187,7 @@ pub fn parse_custom_word(entry: &str) -> (&str, Vec<&str>) {
     (entry, Vec::new())
 }
 
-/// How an acronym sounds read letter by letter: "API" is 에이피아이. `None` for
+/// How an acronym sounds read letter by letter: "API" is 에이피아이. Empty for
 /// other terms, and for ones that read as an everyday word ("EO", 이오).
 fn acronym_spellings(term: &str) -> Vec<String> {
     let len = term.len();
@@ -202,7 +205,8 @@ fn acronym_spellings(term: &str) -> Vec<String> {
     spellings.retain(|spelling| {
         let sounded = letters(spelling);
         let silent = sounded.iter().filter(|&&l| l == SILENT_INITIAL).count();
-        spelling.chars().count() > 2 || sounded.len() - silent > 3
+        let long_enough = spelling.chars().count() > 2 || sounded.len() - silent > 3;
+        long_enough && !NOT_ACRONYMS.contains(&spelling.as_str())
     });
     spellings
 }
@@ -350,7 +354,8 @@ fn substitution_cost(a: Letter, b: Letter) -> f64 {
     }
 }
 
-/// An initial ㅇ is silent and an initial ㅎ nearly so, and a final ㅅ comes and goes in loanwords
+/// An initial ㅇ is silent and an initial ㅎ nearly so, and a final ㅅ comes and
+/// goes in loanwords
 /// ("레잇" / "레이트").
 fn gap_cost(letter: Letter) -> f64 {
     if matches!(letter, SILENT_INITIAL | INITIAL_H | FINAL_S) {
@@ -419,7 +424,8 @@ impl<'a> Spelling<'a> {
     /// each. One letter off is another acronym, so only exact matches count.
     fn of_acronym(term: &'a str, spelling: &str) -> Self {
         Self {
-            words: term.len(),
+            // Two letters may be two words: 아이 피 is a child's blood, not "IP".
+            words: if term.len() > 2 { term.len() } else { 1 },
             fuzzy: false,
             ..Self::new(term, spelling)
         }
@@ -586,12 +592,12 @@ fn best_match(words: &[&str], spellings: &[Spelling], threshold: Option<f64>) ->
                 }) {
                     let ending = spelling.particle(ending);
                     let written = if spelling.is_term {
-                        [&words[..count - 1], &[stem]].concat().join(" ")
+                        // `words[0]` still has the opening punctuation.
+                        let written = [&words[..count - 1], &[stem]].concat().join(" ");
+                        written.trim_start_matches(is_mark).to_string()
                     } else {
                         spelling.term.to_string()
                     };
-                    // `words[0]` still has the opening punctuation.
-                    let written = written.trim_start_matches(is_mark);
                     let replacement = format!("{prefix}{written}{ending}{suffix}");
                     best = Some(Match {
                         score,
@@ -675,6 +681,12 @@ mod tests {
         }
         // Not registered, or the everyday word 이오.
         assert_eq!(fix("파이썬 이오", &["Docker", "EO"]), "파이썬 이오");
+        assert_eq!(
+            fix("지시를 아이 피가 지씨를 아이피가", &["GC", "IP"]),
+            "지시를 아이 피가 GC를 IP가"
+        );
+        // Punctuation that belongs to a term stays.
+        assert_eq!(fix("(닷넷을)", &[".NET = 닷넷"]), "(.NET을)");
         // A listed spelling wins over a known one.
         assert_eq!(fix("도커", &["Docker", "Dockr = 도커"]), "Dockr");
     }
