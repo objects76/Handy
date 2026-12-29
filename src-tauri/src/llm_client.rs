@@ -1,6 +1,7 @@
 use crate::settings::{PostProcessApiFormat, PostProcessProvider};
 use log::{debug, error, info};
 use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION, CONTENT_TYPE, REFERER, USER_AGENT};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashSet;
@@ -100,8 +101,7 @@ fn endpoint_key(provider: &PostProcessProvider, model: &str) -> String {
 fn is_known_rejected(key: &str) -> bool {
     reasoning_rejections()
         .lock()
-        .map(|set| set.contains(key))
-        .unwrap_or(false)
+        .is_ok_and(|set| set.contains(key))
 }
 
 fn remember_rejection(key: String) {
@@ -400,6 +400,34 @@ fn report_reqwest_error(context: &str, error: &reqwest::Error) -> String {
     details
 }
 
+fn log_response(kind: &str, response: &reqwest::Response) {
+    debug!(
+        "{kind} response received with status {} over {:?} from {}",
+        response.status(),
+        response.version(),
+        sanitized_url(response.url())
+    );
+}
+
+/// The body of a model's reply, or the error the API answered with.
+async fn read_reply<T: DeserializeOwned>(response: reqwest::Response) -> Result<T, String> {
+    let status = response.status();
+    if !status.is_success() {
+        let error_text = response
+            .text()
+            .await
+            .unwrap_or_else(|e| report_reqwest_error("Failed to read API error response", &e));
+        return Err(format!(
+            "API request failed with status {}: {}",
+            status, error_text
+        ));
+    }
+    response
+        .json()
+        .await
+        .map_err(|e| report_reqwest_error("Failed to parse API response", &e))
+}
+
 /// Send a chat completion request to an OpenAI-compatible API
 /// Returns Ok(Some(content)) on success, Ok(None) if response has no content,
 /// or Err on actual errors (HTTP, parsing, etc.)
@@ -503,20 +531,12 @@ pub async fn send_chat_completion_with_schema(
         .send()
         .await
         .map_err(|e| report_reqwest_error("HTTP request failed", &e))?;
-    let mut status = response.status();
-    debug!(
-        "Chat completion response received with status {} over {:?} from {}",
-        status,
-        response.version(),
-        sanitized_url(response.url())
-    );
+    log_response("Chat completion", &response);
 
     // A 400/422 on a request carrying reasoning-disable fields is almost always
     // the endpoint rejecting those fields — retry once without them.
-    if !status.is_success()
-        && matches!(status.as_u16(), 400 | 422)
-        && !request_body.reasoning.is_empty()
-    {
+    let status = response.status();
+    if matches!(status.as_u16(), 400 | 422) && !request_body.reasoning.is_empty() {
         let error_text = response.text().await.unwrap_or_else(|e| {
             report_reqwest_error("Failed to read reasoning rejection response", &e)
         });
@@ -532,15 +552,9 @@ pub async fn send_chat_completion_with_schema(
             .send()
             .await
             .map_err(|e| report_reqwest_error("HTTP retry failed", &e))?;
-        status = response.status();
-        debug!(
-            "Chat completion retry response received with status {} over {:?} from {}",
-            status,
-            response.version(),
-            sanitized_url(response.url())
-        );
+        log_response("Chat completion retry", &response);
 
-        if status.is_success() {
+        if response.status().is_success() {
             info!(
                 "Retry without reasoning fields succeeded; '{}' (model '{}') will skip them from now on",
                 sanitized_url_for_log(base_url), model
@@ -549,21 +563,7 @@ pub async fn send_chat_completion_with_schema(
         }
     }
 
-    if !status.is_success() {
-        let error_text = response
-            .text()
-            .await
-            .unwrap_or_else(|e| report_reqwest_error("Failed to read API error response", &e));
-        return Err(format!(
-            "API request failed with status {}: {}",
-            status, error_text
-        ));
-    }
-
-    let completion: ChatCompletionResponse = response
-        .json()
-        .await
-        .map_err(|e| report_reqwest_error("Failed to parse API response", &e))?;
+    let completion: ChatCompletionResponse = read_reply(response).await?;
 
     let Some(choice) = completion.choices.into_iter().next() else {
         return Ok(None);
@@ -612,29 +612,9 @@ async fn send_anthropic_message(
         .send()
         .await
         .map_err(|e| report_reqwest_error("HTTP request failed", &e))?;
-    let status = response.status();
-    debug!(
-        "Anthropic Messages response received with status {} over {:?} from {}",
-        status,
-        response.version(),
-        sanitized_url(response.url())
-    );
+    log_response("Anthropic Messages", &response);
 
-    if !status.is_success() {
-        let error_text = response
-            .text()
-            .await
-            .unwrap_or_else(|e| report_reqwest_error("Failed to read API error response", &e));
-        return Err(format!(
-            "API request failed with status {}: {}",
-            status, error_text
-        ));
-    }
-
-    let message: AnthropicMessagesResponse = response
-        .json()
-        .await
-        .map_err(|e| report_reqwest_error("Failed to parse API response", &e))?;
+    let message: AnthropicMessagesResponse = read_reply(response).await?;
 
     // A response cut off at the token budget is incomplete; pasting it would
     // silently drop the end of the dictation.
@@ -668,13 +648,8 @@ pub async fn fetch_models(
         .await
         .map_err(|e| report_reqwest_error("Failed to fetch models", &e))?;
 
+    log_response("Model list", &response);
     let status = response.status();
-    debug!(
-        "Model list response received with status {} over {:?} from {}",
-        status,
-        response.version(),
-        sanitized_url(response.url())
-    );
     if !status.is_success() {
         let error_text = response
             .text()
@@ -686,33 +661,30 @@ pub async fn fetch_models(
         ));
     }
 
-    let parsed: serde_json::Value = response
+    let parsed: Value = response
         .json()
         .await
         .map_err(|e| report_reqwest_error("Failed to parse model list response", &e))?;
 
-    let mut models = Vec::new();
+    Ok(model_ids(&parsed))
+}
 
-    // Handle OpenAI format: { data: [ { id: "..." }, ... ] }
-    if let Some(data) = parsed.get("data").and_then(|d| d.as_array()) {
-        for entry in data {
-            if let Some(id) = entry.get("id").and_then(|i| i.as_str()) {
-                models.push(id.to_string());
-            } else if let Some(name) = entry.get("name").and_then(|n| n.as_str()) {
-                models.push(name.to_string());
-            }
-        }
-    }
-    // Handle array format: [ "model1", "model2", ... ]
-    else if let Some(array) = parsed.as_array() {
-        for entry in array {
-            if let Some(model) = entry.as_str() {
-                models.push(model.to_string());
-            }
-        }
-    }
-
-    Ok(models)
+/// Reads `{ data: [ { id: "..." }, ... ] }`, as OpenAI answers, or a bare
+/// `[ "model1", "model2", ... ]`.
+fn model_ids(list: &Value) -> Vec<String> {
+    let ids: Vec<Option<&str>> = if let Some(data) = list.get("data").and_then(Value::as_array) {
+        data.iter()
+            .map(|entry| {
+                let text = |key| entry.get(key).and_then(Value::as_str);
+                text("id").or_else(|| text("name"))
+            })
+            .collect()
+    } else if let Some(names) = list.as_array() {
+        names.iter().map(Value::as_str).collect()
+    } else {
+        Vec::new()
+    };
+    ids.into_iter().flatten().map(str::to_string).collect()
 }
 
 #[cfg(test)]
