@@ -1,6 +1,6 @@
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
 use crate::audio_toolkit::{SilenceAlert, TakenAudio, VadPolicy};
-use crate::dictation_state::{DictationState, EndedBy};
+use crate::dictation_state::{DictationState, EndedBy, RecordingSettings};
 use crate::managers::audio::{recording_notice_code, AudioRecordingManager};
 use crate::managers::history::HistoryManager;
 use crate::managers::model::ModelManager;
@@ -27,7 +27,7 @@ use specta::Type;
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
@@ -88,6 +88,9 @@ const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(25);
 /// Bumped per recording session, so a late paste from an earlier session
 /// doesn't reset the tray or hide the overlay of a newer one.
 static RECORDING_SESSION: AtomicU64 = AtomicU64::new(0);
+
+/// What the current recording started with.
+static RECORDING_SETTINGS: Mutex<Option<RecordingSettings>> = Mutex::new(None);
 
 /// Drop guard that finishes the transcription pipeline, including immediate
 /// model unloading on early exits.
@@ -194,6 +197,9 @@ impl ShortcutAction for TranscribeAction {
         let plan_started = Instant::now();
         let settings = get_settings(app);
         let is_always_on = settings.always_on_microphone;
+        *RECORDING_SETTINGS
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(RecordingSettings::new(&settings));
 
         let selected_model_info = app
             .state::<Arc<ModelManager>>()
@@ -418,6 +424,7 @@ struct Take {
     rm: Arc<AudioRecordingManager>,
     post_process: bool,
     cancel_generation: u64,
+    recording_settings: RecordingSettings,
 }
 
 struct TakeText {
@@ -437,6 +444,25 @@ impl Take {
             cancel_generation: rm.cancel_generation(),
             rm,
             post_process,
+            recording_settings: RECORDING_SETTINGS
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .unwrap_or_default(),
+        }
+    }
+
+    /// The state to save with a history entry, before anything has happened.
+    fn state(&self) -> DictationState {
+        DictationState::new(self.recording_settings, &get_settings(&self.app))
+    }
+
+    fn update_state(&self, entry: Option<i64>, change: impl FnOnce(&mut DictationState)) {
+        let Some(entry) = entry else {
+            return;
+        };
+        let hm = self.app.state::<Arc<HistoryManager>>();
+        if let Err(e) = hm.update_dictation_state(entry, change) {
+            error!("Failed to update the state of history entry {entry}: {e}");
         }
     }
 
@@ -623,12 +649,7 @@ impl StoppedDictation {
             debug!("Recording produced no audio samples; skipping persistence");
             self.tm.cancel_stream();
             // Everything was typed at pauses, so the last part tells the end.
-            if let Some(entry) = turn.last_entry() {
-                let hm = app.state::<Arc<HistoryManager>>();
-                if let Err(e) = hm.set_ended_by(entry, self.ended_by) {
-                    error!("Failed to save how the recording ended: {e}");
-                }
-            }
+            self.mark_ended(turn.last_entry());
             self.submit_request(&mut turn).await;
             let outcome = empty_outcome(input_silent, turn.follows_text());
             self.finish_without_text(outcome, only_other_voices, 0);
@@ -637,8 +658,9 @@ impl StoppedDictation {
 
         let state = DictationState {
             ended_by: Some(self.ended_by),
-            ..DictationState::new(&get_settings(app))
+            ..self.take.state()
         };
+        let part_before = turn.last_entry();
         let text = self.take.to_text(samples, state, &mut turn, || {
             if self.use_streaming_overlay {
                 self.tm.emit_stream_working(StreamWorkKind::Polishing);
@@ -657,12 +679,19 @@ impl StoppedDictation {
                 self.emit_complete(TranscriptionOutcome::Failed, sample_count);
             }
             Some(Ok(result)) if result.text.is_empty() => {
+                self.mark_ended(part_before);
                 self.submit_request(&mut turn).await;
                 let outcome = empty_outcome(input_silent, turn.follows_text());
                 self.finish_without_text(outcome, false, sample_count);
             }
             Some(Ok(result)) => self.start_paste(result, turn, sample_count),
         }
+    }
+
+    /// Saves what ended the recording with history entry `entry`.
+    fn mark_ended(&self, entry: Option<i64>) {
+        self.take
+            .update_state(entry, |state| state.ended_by = Some(self.ended_by));
     }
 
     /// Submits the question or request that ended the dictation. It was typed at
@@ -790,11 +819,7 @@ async fn type_part(take: Take, mut recorded: TakenAudio, mut turn: TypingTurn) {
     }
 
     let samples = std::mem::take(&mut recorded.samples);
-    let state = DictationState {
-        typed_at_pause: true,
-        ..DictationState::new(&get_settings(app))
-    };
-    let result = match take.to_text(samples, state, &mut turn, || {}).await {
+    let result = match take.to_text(samples, take.state(), &mut turn, || {}).await {
         None => return,
         Some(Err(e)) => {
             notices::raise_without_overlay(app, transcription_failed_notice(&e));
@@ -830,6 +855,7 @@ async fn type_part(take: Take, mut recorded: TakenAudio, mut turn: TypingTurn) {
     }
 
     turn.typed(&text);
+    take.update_state(turn.last_entry(), |state| state.typed_at_pause = true);
     // Transcribing took a moment, in which the speaker may have gone on or
     // started another recording.
     if result.is_request

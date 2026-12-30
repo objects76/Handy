@@ -728,7 +728,7 @@
         "typedAtPause": "Nhập khi tạm dừng",
         "endedBy": {
           "user": "Bạn đã kết thúc",
-          "request": "Kết thúc sau yêu cầu",
+          "request": "Đã kết thúc vì có yêu cầu",
           "silence": "Kết thúc do im lặng"
         }
       },
