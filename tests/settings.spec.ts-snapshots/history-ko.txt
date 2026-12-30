@@ -8,7 +8,8 @@
 - button "다시 전사"
 - button "항목 삭제"
 - paragraph: 안녕하세요. 회의는 3시입니다.
-- button "교정 전 원문"
+- paragraph: 교정 전 원문
+- paragraph: 안녕하세요. 음 회의는 세 시입니다.
 - button "Play"
 - text: 0:00
 - slider "재생 위치": "0"
