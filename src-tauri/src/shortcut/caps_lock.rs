@@ -144,9 +144,10 @@ fn listen(
     let mut down = false;
     while !stopped.load(Ordering::Acquire) {
         while let Some(event) = conn.poll_for_event()? {
+            // While Caps Lock is held, the other keys come here too.
             let is_pressed = match event {
-                Event::KeyPress(_) => true,
-                Event::KeyRelease(_) => false,
+                Event::KeyPress(key) if key.detail == CAPS_LOCK_KEYCODE => true,
+                Event::KeyRelease(key) if key.detail == CAPS_LOCK_KEYCODE => false,
                 _ => continue,
             };
             if is_pressed != down {
@@ -196,12 +197,13 @@ mod tests {
     fn key_fires_without_locking() {
         let (user, _) = RustConnection::connect(None).unwrap();
         user.xkb_use_extension(1, 0).unwrap().reply().unwrap();
-        let key = |event| {
-            user.xtest_fake_input(event, CAPS_LOCK_KEYCODE, 0, x11rb::NONE, 0, 0, 0)
+        let send = |event, keycode| {
+            user.xtest_fake_input(event, keycode, 0, x11rb::NONE, 0, 0, 0)
                 .unwrap()
                 .check()
                 .unwrap();
         };
+        let key = |event| send(event, CAPS_LOCK_KEYCODE);
         let is_locked = || {
             let state = user.xkb_get_state(keyboard()).unwrap().reply().unwrap();
             u16::from(state.locked_mods) & u16::from(ModMask::LOCK) != 0
@@ -224,6 +226,18 @@ mod tests {
             assert_eq!(next(), Ok(false));
             assert!(!is_locked());
         }
+
+        // Another key let go or typed meanwhile changes nothing.
+        const A: u8 = 38;
+        send(KEY_PRESS_EVENT, A);
+        key(KEY_PRESS_EVENT);
+        assert_eq!(next(), Ok(true));
+        for event in [KEY_RELEASE_EVENT, KEY_PRESS_EVENT, KEY_RELEASE_EVENT] {
+            send(event, A);
+        }
+        assert!(rx.recv_timeout(Duration::from_millis(200)).is_err());
+        key(KEY_RELEASE_EVENT);
+        assert_eq!(next(), Ok(false));
 
         drop(grab);
         drop(Grab::new(|_| ()).expect("the key is free again"));
