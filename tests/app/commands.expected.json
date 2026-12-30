@@ -1922,6 +1922,13 @@
     "ok": null
   },
   {
+    "args": {},
+    "changed": {},
+    "command": "get_custom_words",
+    "events": [],
+    "ok": ["Docker = 도커", "핸디"]
+  },
+  {
     "args": {
       "words": []
     },

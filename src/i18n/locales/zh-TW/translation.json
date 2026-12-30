@@ -591,8 +591,7 @@
         "edit": "編輯 {{word}}",
         "save": "儲存",
         "editAsText": "以文字編輯",
-        "editAsTextDescription": "每行一個項目。可以從其他編輯器貼上整份清單。要修正術語的寫法，請在後面列出各種拼寫：Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "第 {{line}} 行超過 {{max}} 個字元"
+        "fileNotOpened": "無法開啟自訂詞彙檔案"
       },
       "voiceActivityDetection": {
         "title": "語音活動偵測",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "目前作用中的應用程式以系統管理員身分執行，因此 Handy 無法貼上到其中。可以從歷史紀錄中複製轉錄內容。",
     "postProcessFailedTitle": "已貼上，未經後處理",
     "postProcessFailed": "後處理未完成，因此按原樣貼上轉錄內容。",
+    "customWordsUnreadableTitle": "無法讀取自訂詞彙檔案",
     "filePostProcessFailedTitle": "已轉錄，未經後處理",
     "filePostProcessFailed": "後處理未完成，因此按原樣儲存轉錄內容。",
     "fileTranscriptionFailedTitle": "檔案轉錄失敗",

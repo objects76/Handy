@@ -591,8 +591,7 @@
         "edit": "Edit {{word}}",
         "save": "Simpan",
         "editAsText": "Edit sebagai Teks",
-        "editAsTextDescription": "Satu entri per baris. Anda dapat menempelkan seluruh daftar dari editor lain. Untuk memperbaiki penulisan istilah, cantumkan ejaannya setelah istilah itu: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "Baris {{line}} lebih dari {{max}} karakter"
+        "fileNotOpened": "File Kata Khusus Tidak Dapat Dibuka"
       },
       "voiceActivityDetection": {
         "title": "Deteksi Aktivitas Suara",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "Aplikasi aktif berjalan sebagai administrator, jadi Handy tidak dapat menempel ke dalamnya. Anda dapat menyalin transkrip dari Riwayat.",
     "postProcessFailedTitle": "Ditempel Tanpa Pascaproses",
     "postProcessFailed": "Pascaproses tidak selesai, jadi transkrip ditempelkan apa adanya.",
+    "customWordsUnreadableTitle": "File Kata Khusus Tidak Dapat Dibaca",
     "filePostProcessFailedTitle": "Ditranskripsi Tanpa Pascaproses",
     "filePostProcessFailed": "Pascaproses tidak selesai, jadi transkrip disimpan apa adanya.",
     "fileTranscriptionFailedTitle": "Transkripsi File Gagal",

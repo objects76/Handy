@@ -591,8 +591,7 @@
         "edit": "Edit {{word}}",
         "save": "Save",
         "editAsText": "Edit as Text",
-        "editAsTextDescription": "One entry per line. You can paste a whole list from another editor. To correct how a term comes out, list the spellings after it: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "Line {{line}} is longer than {{max}} characters"
+        "fileNotOpened": "Couldn't Open the Custom Words File"
       },
       "voiceActivityDetection": {
         "title": "Voice Activity Detection",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "The active application is running as administrator, so Handy can't paste into it. You can copy the transcript from History.",
     "postProcessFailedTitle": "Pasted Without Post-Processing",
     "postProcessFailed": "Post Process didn't finish, so the transcript was pasted as is.",
+    "customWordsUnreadableTitle": "Couldn't Read the Custom Words File",
     "filePostProcessFailedTitle": "Transcribed Without Post-Processing",
     "filePostProcessFailed": "Post Process didn't finish, so the transcript was saved as is.",
     "fileTranscriptionFailedTitle": "File Transcription Failed",

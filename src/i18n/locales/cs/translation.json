@@ -591,8 +591,7 @@
         "edit": "Upravit {{word}}",
         "save": "Uložit",
         "editAsText": "Upravit jako text",
-        "editAsTextDescription": "Jedna položka na řádek. Můžete vložit celý seznam z jiného editoru. Chcete-li opravit zápis výrazu, uveďte za ním jeho podoby: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "Řádek {{line}} je delší než {{max}} znaků"
+        "fileNotOpened": "Soubor vlastních slov nelze otevřít"
       },
       "voiceActivityDetection": {
         "title": "Detekce hlasové aktivity",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "Aktivní aplikace běží jako správce, takže do ní Handy nemůže vkládat. Přepis můžete zkopírovat z Historie.",
     "postProcessFailedTitle": "Vloženo bez následného zpracování",
     "postProcessFailed": "Následné zpracování se nedokončilo, takže byl přepis vložen beze změn.",
+    "customWordsUnreadableTitle": "Soubor vlastních slov nelze přečíst",
     "filePostProcessFailedTitle": "Přepsáno bez následného zpracování",
     "filePostProcessFailed": "Následné zpracování se nedokončilo, takže byl přepis uložen beze změn.",
     "fileTranscriptionFailedTitle": "Přepis souboru selhal",

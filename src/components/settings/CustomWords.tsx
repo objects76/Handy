@@ -1,13 +1,13 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { commands } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
 import { useSettings } from "../../hooks/useSettings";
 import { isComposingKeyEvent } from "../../lib/utils/keyboard";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 import { SettingContainer } from "../ui/SettingContainer";
-import { CustomWordsTextDialog } from "./CustomWordsTextDialog";
 import { MAX_CUSTOM_WORD_LENGTH, normalizeCustomWord } from "@/lib/customWords";
 
 export const CustomWords: React.FC = React.memo(() => {
@@ -16,7 +16,6 @@ export const CustomWords: React.FC = React.memo(() => {
   const [newWord, setNewWord] = useState("");
   // The word in the input box, when it is one from the list.
   const [editing, setEditing] = useState<string | null>(null);
-  const [editingText, setEditingText] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const customWords = getSetting("custom_words") || [];
   const normalizedWord = normalizeCustomWord(newWord);
@@ -25,6 +24,13 @@ export const CustomWords: React.FC = React.memo(() => {
     setEditing(null);
     setNewWord("");
   };
+
+  // The word in the input box may have been removed from the file; saving it
+  // would bring it back.
+  const editingRemoved = editing !== null && !customWords.includes(editing);
+  useEffect(() => {
+    if (editingRemoved) stopEditing();
+  }, [editingRemoved]);
 
   const handleSaveWord = () => {
     if (normalizedWord && normalizedWord.length <= MAX_CUSTOM_WORD_LENGTH) {
@@ -64,10 +70,13 @@ export const CustomWords: React.FC = React.memo(() => {
     );
   };
 
-  const handleTextSaved = (words: string[]) => {
-    // The word in the input box may be gone; saving it would bring it back.
-    if (editing !== null && !words.includes(editing)) {
-      stopEditing();
+  const handleOpenFile = async () => {
+    const result = await commands.openCustomWordsFile();
+    if (result.status === "error") {
+      notify({
+        title: t("settings.advanced.customWords.fileNotOpened"),
+        detail: result.error,
+      });
     }
   };
 
@@ -148,7 +157,7 @@ export const CustomWords: React.FC = React.memo(() => {
           </span>
         ))}
         <Button
-          onClick={() => setEditingText(true)}
+          onClick={handleOpenFile}
           disabled={isUpdating("custom_words")}
           variant="secondary"
           size="sm"
@@ -157,12 +166,6 @@ export const CustomWords: React.FC = React.memo(() => {
           {t("settings.advanced.customWords.editAsText")}
         </Button>
       </div>
-      {editingText && (
-        <CustomWordsTextDialog
-          onSaved={handleTextSaved}
-          onClose={() => setEditingText(false)}
-        />
-      )}
     </>
   );
 });

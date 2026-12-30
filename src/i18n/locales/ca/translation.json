@@ -591,8 +591,7 @@
         "edit": "Edita {{word}}",
         "save": "Desa",
         "editAsText": "Edita com a text",
-        "editAsTextDescription": "Una entrada per línia. Podeu enganxar una llista sencera des d'un altre editor. Per corregir com s'escriu un terme, afegiu-hi les grafies al darrere: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "La línia {{line}} té més de {{max}} caràcters"
+        "fileNotOpened": "No s'ha pogut obrir el fitxer de paraules personalitzades"
       },
       "voiceActivityDetection": {
         "title": "Detecció d'activitat de veu",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "L'aplicació activa s'executa com a administrador, així que Handy no hi pot enganxar. Pots copiar la transcripció des d'Historial.",
     "postProcessFailedTitle": "Enganxat sense postprocessament",
     "postProcessFailed": "El postprocessament no ha acabat, així que la transcripció s'ha enganxat tal qual.",
+    "customWordsUnreadableTitle": "No s'ha pogut llegir el fitxer de paraules personalitzades",
     "filePostProcessFailedTitle": "Transcrit sense postprocessament",
     "filePostProcessFailed": "El postprocessament no ha acabat, així que la transcripció s'ha desat tal qual.",
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",

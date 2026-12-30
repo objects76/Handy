@@ -402,6 +402,28 @@ async updateCustomWords(words: string[]) : Promise<Result<null, string>> {
 }
 },
 /**
+ * The custom words as they are in the file now, or why it can't be read.
+ */
+async getCustomWords() : Promise<Result<string[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_custom_words") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Opens the custom words file in the system's editor for JSON files.
+ */
+async openCustomWordsFile() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("open_custom_words_file") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Temporarily unregister all bindings while the user is recording a
  * shortcut in the UI. This avoids firing actions while keys are recorded.
  */
@@ -1154,7 +1176,11 @@ selected_channel: number | null; clamshell_microphone: string | null; selected_o
  * Every language the person dictates in (codes, e.g. ["en", "zh"]),
  * picked during onboarding. Empty until then.
  */
-spoken_languages: string[]; overlay_position: OverlayPosition; debug_mode: boolean; log_level: LogLevel; custom_words: string[]; model_unload_timeout: ModelUnloadTimeout; word_correction_threshold: number; history_limit: number; recording_retention_period: RecordingRetentionPeriod; paste_method: PasteMethod; clipboard_handling: ClipboardHandling; auto_submit: boolean; auto_submit_key: AutoSubmitKey; post_process_enabled: boolean; post_process_provider_id: string; post_process_providers: PostProcessProvider[]; post_process_api_keys: SecretMap; post_process_models: Partial<{ [key in string]: string }>; post_process_prompts: LLMPrompt[]; post_process_selected_prompt_id: string | null; mute_while_recording: boolean; append_trailing_space: boolean; app_language: string; theme: Theme; experimental_enabled: boolean; lazy_stream_close: boolean; 
+spoken_languages: string[]; overlay_position: OverlayPosition; debug_mode: boolean; log_level: LogLevel; 
+/**
+ * A copy of `user_words.json`; change it with `custom_words::save`.
+ */
+custom_words: string[]; model_unload_timeout: ModelUnloadTimeout; word_correction_threshold: number; history_limit: number; recording_retention_period: RecordingRetentionPeriod; paste_method: PasteMethod; clipboard_handling: ClipboardHandling; auto_submit: boolean; auto_submit_key: AutoSubmitKey; post_process_enabled: boolean; post_process_provider_id: string; post_process_providers: PostProcessProvider[]; post_process_api_keys: SecretMap; post_process_models: Partial<{ [key in string]: string }>; post_process_prompts: LLMPrompt[]; post_process_selected_prompt_id: string | null; mute_while_recording: boolean; append_trailing_space: boolean; app_language: string; theme: Theme; experimental_enabled: boolean; lazy_stream_close: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -1239,8 +1265,46 @@ export type ChineseScript =
 "traditional_hk"
 export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
 export type CustomSounds = { start: boolean; stop: boolean }
-export type DictationState = { typed_at_pause?: boolean; is_request?: boolean; ended_by?: EndedBy | null; model?: string; type_on_pause_ms?: number; end_on_request?: boolean; own_voice_only?: boolean; vad_enabled?: boolean; auto_submit?: AutoSubmitKey | null; korean_numbers_as_digits?: boolean; filler_word_removal_enabled?: boolean; translate_to_english?: boolean }
-export type EndedBy = "user" | "request" | "silence"
+/**
+ * Stored as JSON in one column, so that `history.db` stays readable with other
+ * tools and a new field needs no migration. Transcribing the entry again
+ * leaves it alone.
+ */
+export type DictationState = { 
+/**
+ * Typed at a pause, while the recording went on.
+ */
+typed_at_pause: boolean; 
+/**
+ * The words end in a question or a request, whether or not that ended the
+ * recording.
+ */
+is_request: boolean; 
+/**
+ * Set on the last entry of a recording. If that one came out empty, also
+ * on the one before it, whose words ended the recording.
+ */
+ended_by: EndedBy | null; model: string; type_on_pause_ms: number; end_on_request: boolean; own_voice_only: boolean; vad_enabled: boolean; 
+/**
+ * The key pressed after the text; `None` when that was off.
+ */
+auto_submit: AutoSubmitKey | null; korean_numbers_as_digits: boolean; filler_word_removal_enabled: boolean; translate_to_english: boolean }
+/**
+ * What ended a recording.
+ */
+export type EndedBy = 
+/**
+ * The shortcut, or a command such as `--toggle-transcription`.
+ */
+"user" | 
+/**
+ * Its last words were a question or a request.
+ */
+"request" | 
+/**
+ * Nobody spoke for a while.
+ */
+"silence"
 export type GpuDeviceOption = { id: string; name: string; total_vram_mb: number }
 export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; 
 /**
@@ -1371,7 +1435,7 @@ detail: string | null }
 /**
  * The frontend maps each code to its text in `src/lib/notices.ts`.
  */
-export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "OnlyOtherVoices" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed"
+export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "OnlyOtherVoices" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "CustomWordsUnreadable"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -1383,10 +1447,11 @@ export type NoticeLevel =
 "warning"
 /**
  * Each source has one slot in the store. Only dictation notices use the
- * overlay: a file job finishes while the user is doing something else, and
- * `Model` is a switch the user made in Settings or the tray.
+ * overlay: a file job finishes while the user is doing something else, `Model`
+ * is a switch the user made in Settings or the tray, and `CustomWords` is a
+ * file the user edits outside the app.
  */
-export type NoticeSource = "dictation" | "file" | "model"
+export type NoticeSource = "dictation" | "file" | "model" | "customwords"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.

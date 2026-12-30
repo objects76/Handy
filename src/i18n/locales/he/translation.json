@@ -591,8 +591,7 @@
         "edit": "עריכת {{word}}",
         "save": "שמירה",
         "editAsText": "עריכה כטקסט",
-        "editAsTextDescription": "ערך אחד בכל שורה. אפשר להדביק רשימה שלמה מעורך אחר. כדי לתקן את הכתיב של מונח, יש לרשום אחריו את הצורות: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "שורה {{line}} ארוכה מ-{{max}} תווים"
+        "fileNotOpened": "לא ניתן לפתוח את קובץ המילים המותאמות אישית"
       },
       "voiceActivityDetection": {
         "title": "זיהוי פעילות קולית",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "היישום הפעיל רץ כמנהל מערכת, ולכן Handy לא יכול להדביק בו. אפשר להעתיק את התמלול מההיסטוריה.",
     "postProcessFailedTitle": "הודבק ללא עיבוד משלים",
     "postProcessFailed": "העיבוד המשלים לא הסתיים, ולכן התמלול הודבק כפי שהוא.",
+    "customWordsUnreadableTitle": "לא ניתן לקרוא את קובץ המילים המותאמות אישית",
     "filePostProcessFailedTitle": "תומלל ללא עיבוד משלים",
     "filePostProcessFailed": "העיבוד המשלים לא הסתיים, ולכן התמלול נשמר כפי שהוא.",
     "fileTranscriptionFailedTitle": "תמלול הקובץ נכשל",

@@ -793,6 +793,7 @@
       "words": ["Docker = 도커", "핸디"]
     }
   ],
+  ["get_custom_words"],
   [
     "update_custom_words",
     {

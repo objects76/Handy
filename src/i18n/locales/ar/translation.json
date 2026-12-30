@@ -591,8 +591,7 @@
         "edit": "تعديل {{word}}",
         "save": "حفظ",
         "editAsText": "تحرير كنص",
-        "editAsTextDescription": "إدخال واحد في كل سطر. يمكنك لصق قائمة كاملة من محرر آخر. لتصحيح كتابة مصطلح، أدرج التهجئات بعده: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "السطر {{line}} أطول من {{max}} حرفًا"
+        "fileNotOpened": "تعذر فتح ملف الكلمات المخصصة"
       },
       "voiceActivityDetection": {
         "title": "كشف النشاط الصوتي",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "التطبيق النشط يعمل بصلاحيات المسؤول، لذا لا يستطيع Handy اللصق فيه. يمكنك نسخ النص من السجل.",
     "postProcessFailedTitle": "لُصق بدون معالجة لاحقة",
     "postProcessFailed": "لم تكتمل المعالجة اللاحقة، لذا لُصق النص المنسوخ كما هو.",
+    "customWordsUnreadableTitle": "تعذرت قراءة ملف الكلمات المخصصة",
     "filePostProcessFailedTitle": "نُسخ بدون معالجة لاحقة",
     "filePostProcessFailed": "لم تكتمل المعالجة اللاحقة، لذا حُفظ النص المنسوخ كما هو.",
     "fileTranscriptionFailedTitle": "فشل التفريغ النصي للملف",

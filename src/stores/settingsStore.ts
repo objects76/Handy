@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type {
   AppSettings as Settings,
   AudioDevice,
@@ -38,6 +39,7 @@ export interface SettingsStore {
   ) => Promise<void>;
   resetSetting: (key: keyof Settings) => Promise<void>;
   refreshSettings: () => Promise<void>;
+  reloadCustomWords: () => Promise<void>;
   refreshAudioDevices: () => Promise<void>;
   refreshOutputDevices: () => Promise<void>;
   updateBinding: (id: string, binding: string) => Promise<void>;
@@ -153,7 +155,7 @@ const settingUpdaters: {
   selected_language: commands.changeSelectedLanguageSetting,
   overlay_position: commands.changeOverlayPositionSetting,
   debug_mode: commands.changeDebugModeSetting,
-  custom_words: commands.updateCustomWords,
+  custom_words: (value) => orNotify(commands.updateCustomWords(value)),
   word_correction_threshold: commands.changeWordCorrectionThresholdSetting,
   paste_delay_ms: commands.changePasteDelayMsSetting,
   paste_delay_after_ms: commands.changePasteDelayAfterMsSetting,
@@ -237,6 +239,17 @@ export const useSettingsStore = create<SettingsStore>()(
         console.error("Failed to load settings:", error);
         set({ isLoading: false });
       }
+    },
+
+    // Picks up what was changed in the custom words file outside the app. The
+    // backend raises a notice when it can't be read.
+    reloadCustomWords: async () => {
+      const result = await commands.getCustomWords();
+      // A change being saved here is newer than what was just read.
+      if (result.status === "error" || get().isUpdating.custom_words) return;
+      set(({ settings }) => ({
+        settings: settings && { ...settings, custom_words: result.data },
+      }));
     },
 
     refreshAudioDevices: async () =>
@@ -622,9 +635,13 @@ export const useSettingsStore = create<SettingsStore>()(
         checkCustomSounds(),
         loadUpdateChecksLocked(),
       ]);
+      get().reloadCustomWords();
 
       // Re-fetch settings when the backend changes them (e.g. language
       // reset during model switch). The backend is the source of truth.
+      getCurrentWindow().onFocusChanged(({ payload: focused }) => {
+        if (focused) get().reloadCustomWords();
+      });
       listen("model-state-changed", () => {
         get().refreshSettings();
       });

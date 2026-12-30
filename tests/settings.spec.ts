@@ -1,5 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { takeCalls, useFakeBackend, type Call } from "./support/fakeBackend";
+import {
+  answer,
+  emit,
+  takeCalls,
+  useFakeBackend,
+  type Call,
+} from "./support/fakeBackend";
 
 /**
  * Pins what the settings window shows and which commands its controls send, so
@@ -162,63 +168,36 @@ for (const section of Object.keys(SECTIONS) as Section[]) {
   });
 }
 
-test("custom words can be edited as text", async ({ page }) => {
-  await openSection(page, "advanced", "en");
-  await sent(page);
-  const open = page.getByRole("button", { name: "Edit as Text" });
-  const dialog = page.getByRole("dialog");
-  const text = dialog.getByRole("textbox");
-  const save = dialog.getByRole("button", { name: "Save" });
-
-  await open.click();
-  await expect(text).toHaveValue("Handy\nDocker = 도커");
-  await expect(save).toBeDisabled();
-
-  await text.fill(`Handy\n${"a".repeat(101)}`);
-  await expect(dialog.getByRole("alert")).toContainText("Line 2");
-  await expect(save).toBeDisabled();
-  // Escape keeps unsaved text.
-  await text.press("Escape");
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(dialog).toBeHidden();
-  expect(await sent(page)).toEqual([]);
-
-  await open.click();
-  await text.fill("Handy\n\nDocker = 도커, 다커\nJira = 지라\nJira = 지라\n");
-  await save.click();
-  await expect(dialog).toBeHidden();
-  expect(await sent(page)).toEqual([
-    'update_custom_words {"words":["Handy","Docker = 도커, 다커","Jira = 지라"]}',
-  ]);
-  await expect(page.getByTitle("Edit Jira = 지라")).toBeVisible();
-
-  await open.click();
-  await text.press("Escape");
-  await expect(dialog).toBeHidden();
-});
-
-test("a word removed as text doesn't come back from the input box", async ({
+test("custom words open as a file and are read again on return", async ({
   page,
 }) => {
   await openSection(page, "advanced", "en");
-  const input = page.getByPlaceholder("Add a word");
-  const open = page.getByRole("button", { name: "Edit as Text" });
-  const dialog = page.getByRole("dialog");
+  await sent(page);
+  await page.getByRole("button", { name: "Edit as Text" }).click();
+  expect(await sent(page)).toEqual(["open_custom_words_file {}"]);
 
   await page.getByTitle("Edit Handy").click();
-  await expect(input).toHaveValue("Handy");
-  await open.click();
-  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  const input = page.getByPlaceholder("Add a word");
   await expect(input).toHaveValue("Handy");
 
-  await open.click();
-  await dialog.getByRole("textbox").fill("Docker = 도커");
-  await dialog.getByRole("button", { name: "Save" }).click();
+  await answer(page, "get_custom_words", ["Jira = 지라"]);
+  await emit(page, "tauri://focus");
+  await expect(page.getByTitle("Edit Jira = 지라")).toBeVisible();
+  await expect(page.getByTitle("Edit Docker = 도커")).toBeHidden();
+  // The word being edited is gone from the file, so it can't be saved back.
   await expect(input).toHaveValue("");
-  await expect(
-    page.getByRole("button", { name: "Add", exact: true }),
-  ).toBeVisible();
+});
+
+test("a word isn't kept when its file can't be saved", async ({ page }) => {
+  const $error = "user_words.json: trailing comma at line 3 column 1";
+  await openSection(page, "advanced", "en");
+  await answer(page, "get_custom_words", { $error });
+  await answer(page, "update_custom_words", { $error });
+  await emit(page, "tauri://focus");
+
+  await page.getByRole("button", { name: "Remove Handy" }).click();
+  await expect(page.locator("p", { hasText: $error }).first()).toBeVisible();
+  await expect(page.getByTitle("Edit Handy")).toBeVisible();
 });
 
 test("history marks how a dictation ended and what was on", async ({
