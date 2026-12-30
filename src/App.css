@@ -270,3 +270,10 @@
   stroke: var(--color-wordmark-stroke);
   stroke-width: 1;
 }
+
+/* The empty alternative keeps the raw letters out of what screen readers read.
+   A WebKit that doesn't know it falls back to the first line. */
+.raw-letters::after {
+  content: attr(data-raw);
+  content: attr(data-raw) / "";
+}

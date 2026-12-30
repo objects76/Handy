@@ -7,7 +7,7 @@
 - button "저장에서 제거"
 - button "다시 전사"
 - button "항목 삭제"
-- paragraph: 안녕하세요. 음 회의는 3 세 시입니다.
+- paragraph: 안녕하세요. 회의는 3 시입니다.
 - button "Play"
 - text: 0:00
 - slider "재생 위치": "0"

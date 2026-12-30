@@ -11,23 +11,28 @@ interface Change<T> {
   same: boolean;
 }
 
-/** More differences than this are shown as one, to bound the search. */
+/** The search is done in steps of this many differences, to bound it. */
 const MAX_EDITS = 1000;
 
-/** The shortest list of changes from `before` to `after` (Myers' algorithm). */
-const diff = <T>(before: T[], after: T[]): Change<T>[] => {
-  const limit = Math.min(before.length + after.length, MAX_EDITS);
+/**
+ * The pairs that stayed the same on the way through the first `MAX_EDITS`
+ * differences, and how far into both lists that way leads (Myers' algorithm).
+ */
+const step = <T>(before: T[], after: T[]) => {
   // How far into `before` each diagonal reaches, for each number of edits.
   const reached: Map<number, number>[] = [];
   let reach = new Map([[1, 0]]);
+  let end = { x: 0, y: 0 };
   let edits = 0;
-  search: for (; edits <= limit; edits++) {
+  search: for (; ; edits++) {
     reached.push(reach);
     const next = new Map<number, number>();
     for (let k = -edits; k <= edits; k += 2) {
       const down = reach.get(k + 1) ?? -1;
       const right = (reach.get(k - 1) ?? -1) + 1;
       let x = k === -edits || (k !== edits && right <= down) ? down : right;
+      // Off the edge of either list.
+      if (x > before.length || x - k > after.length) continue;
       while (
         x < before.length &&
         x - k < after.length &&
@@ -35,16 +40,20 @@ const diff = <T>(before: T[], after: T[]): Change<T>[] => {
       )
         x++;
       next.set(k, x);
-      if (x >= before.length && x - k >= after.length) break search;
+      if (edits === MAX_EDITS && 2 * x - k > end.x + end.y)
+        end = { x, y: x - k };
+      if (x === before.length && x - k === after.length) {
+        end = { x, y: x - k };
+        break search;
+      }
     }
+    if (edits === MAX_EDITS) break;
     reach = next;
   }
-  if (edits > limit) return [{ before, after, same: false }];
 
   // Walk back from the end, collecting the pairs that stayed the same.
   const kept: [number, number][] = [];
-  let x = before.length;
-  let y = after.length;
+  let { x, y } = end;
   for (let d = edits; d >= 0; d--) {
     const k = x - y;
     const from = reached[d];
@@ -56,6 +65,20 @@ const diff = <T>(before: T[], after: T[]): Change<T>[] => {
       if (start === down) y--;
       else x--;
     }
+  }
+  return { kept: kept.reverse(), end };
+};
+
+/** The changes from `before` to `after`, as few as possible. */
+const diff = <T>(before: T[], after: T[]): Change<T>[] => {
+  const kept: [number, number][] = [];
+  let x0 = 0;
+  let y0 = 0;
+  while (x0 < before.length && y0 < after.length) {
+    const found = step(before.slice(x0), after.slice(y0));
+    for (const [x, y] of found.kept) kept.push([x0 + x, y0 + y]);
+    x0 += found.end.x;
+    y0 += found.end.y;
   }
 
   const changes: Change<T>[] = [];
@@ -69,7 +92,7 @@ const diff = <T>(before: T[], after: T[]): Change<T>[] => {
         same: false,
       });
   };
-  for (const [x, y] of kept.reverse()) {
+  for (const [x, y] of kept) {
     changedUntil(x, y);
     const last = changes[changes.length - 1];
     if (last?.same) {
@@ -92,7 +115,10 @@ const pair = (raw: string, text: string): TextPiece[] => {
   const rawWords = words(raw);
   const parts = text.split(/(\s+)/).filter(Boolean);
   const count = words(text).length;
-  if (count === 0) return [{ text, raw: rawWords.join(" ") }];
+  if (count === 0) {
+    const removed = { text: "", raw: rawWords.join(" ") };
+    return text ? [removed, { text, raw: "" }] : [removed];
+  }
   let seen = 0;
   return parts.map((part) => {
     if (!part.trim()) return { text: part, raw: "" };
@@ -102,6 +128,13 @@ const pair = (raw: string, text: string): TextPiece[] => {
     return { text: part, raw: taken.join(" ") };
   });
 };
+
+/**
+ * Scripts whose letters can be drawn one by one. Others join them or stack
+ * marks on them, so there whole words are compared.
+ */
+const SEPARATE_LETTERS =
+  /^[\p{sc=Hangul}\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Latin}\p{sc=Cyrillic}\p{sc=Greek}\p{N}\p{P}\p{S}\s]*$/u;
 
 /**
  * Splits the corrected text into pieces, each with the raw letters it
@@ -125,16 +158,17 @@ export const compareWithRaw = (raw: string, text: string): TextPiece[] => {
       add({ text: after, raw: "" });
       continue;
     }
-    const letters = diff(
-      Array.from(block.before.join(" ")),
-      Array.from(after.trimEnd()),
-    );
-    for (const change of letters) {
+    const before = block.before.join(" ");
+    const trimmed = after.trimEnd();
+    const changes = SEPARATE_LETTERS.test(before + trimmed)
+      ? diff(Array.from(before), Array.from(trimmed))
+      : [{ before: [before], after: [trimmed], same: false }];
+    for (const change of changes) {
       const changed = change.after.join("");
       if (change.same) add({ text: changed, raw: "" });
       else pair(change.before.join(""), changed).forEach(add);
     }
-    add({ text: after.slice(after.trimEnd().length), raw: "" });
+    add({ text: after.slice(trimmed.length), raw: "" });
   }
   return pieces;
 };

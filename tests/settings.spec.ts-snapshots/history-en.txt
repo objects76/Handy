@@ -7,7 +7,7 @@
 - button "Remove from saved"
 - button "Re-transcribe"
 - button "Delete entry"
-- paragraph: 안녕하세요. 음 회의는 3 세 시입니다.
+- paragraph: 안녕하세요. 회의는 3 시입니다.
 - button "Play"
 - text: 0:00
 - slider "Playback position": "0"
