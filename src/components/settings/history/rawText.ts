@@ -140,7 +140,7 @@ const pair = (raw: string, text: string): TextPiece[] => {
  * marks on them, so there whole words are compared.
  */
 const SEPARATE_LETTERS =
-  /^[\p{scx=Hangul}\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Latin}\p{scx=Cyrillic}\p{scx=Greek}\p{N}\p{P}\p{S}\s]*$/u;
+  /^(?!.*\p{M})[\p{scx=Hangul}\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Latin}\p{scx=Cyrillic}\p{scx=Greek}\p{N}\p{P}\p{S}\s]*$/su;
 
 /** How long the stretch is between what both texts start and end with. */
 const changedLength = (before: string, after: string) => {

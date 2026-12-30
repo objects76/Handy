@@ -41,6 +41,7 @@ assert.equal(
   "백엔드[|하고] 프론트",
 );
 assert.equal(show("foo-bar baz", "foo bar baz"), "foo[|-] bar baz");
+assert.equal(show("cafe\u0300", "cafe\u0301"), "[cafe\u0301|cafe\u0300]");
 // Marks and joined letters are never separated from their word.
 assert.equal(show("घर मे है", "घर में है"), "घर [में|मे] है");
 
