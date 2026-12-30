@@ -255,29 +255,30 @@ test("history shows the raw letters under the ones that were corrected", async (
   expect(await show(null)).toEqual([]);
 });
 
-test("a long corrected text folds with its raw letters", async ({ page }) => {
-  const say = (count: string) => `회의는 ${count} 시입니다. `.repeat(60).trim();
-  const entry = {
-    ...HISTORY.entries[0],
-    transcription_text: say("3"),
-    raw_text: say("세"),
-  };
-  await useFakeBackend(
-    page,
-    { ...EVERYTHING, app_language: "en" },
-    { get_history_entries: { ...HISTORY, entries: [entry] } },
-  );
-  await sidebarEntry(page, SECTIONS.history.en).click();
-  const shown = page.locator("p.select-text");
-  const height = async () => (await shown.boundingBox())!.height;
+const say = (count: string) => `회의는 ${count} 시입니다. `.repeat(60).trim();
+for (const [kind, transcription_text, raw_text] of [
+  ["a long corrected text folds with its raw letters", say("3"), say("세")],
+  ["a long raw text folds under a short corrected one", "네.", say("세")],
+]) {
+  test(kind, async ({ page }) => {
+    const entry = { ...HISTORY.entries[0], transcription_text, raw_text };
+    await useFakeBackend(
+      page,
+      { ...EVERYTHING, app_language: "en" },
+      { get_history_entries: { ...HISTORY, entries: [entry] } },
+    );
+    await sidebarEntry(page, SECTIONS.history.en).click();
+    const shown = page.locator("p.select-text");
+    const height = async () => (await shown.boundingBox())!.height;
 
-  await expect(page.locator("[data-raw]")).toHaveCount(60);
-  const folded = await height();
-  await page.getByRole("button", { name: "Show more" }).click();
-  expect(await height()).toBeGreaterThan(folded * 2);
-  await page.getByRole("button", { name: "Show less" }).click();
-  expect(await height()).toBe(folded);
-});
+    await expect(page.locator("[data-raw]").first()).toBeVisible();
+    const folded = await height();
+    await page.getByRole("button", { name: "Show more" }).click();
+    expect(await height()).toBeGreaterThan(folded * 2);
+    await page.getByRole("button", { name: "Show less" }).click();
+    expect(await height()).toBe(folded);
+  });
+}
 
 test("the history limit is saved once the input loses focus", async ({
   page,

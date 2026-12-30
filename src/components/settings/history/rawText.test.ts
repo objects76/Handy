@@ -28,6 +28,13 @@ assert.equal(
   show("깃 허브 액션즈 를", "GitHub Actions를"),
   "[GitHub Actions|깃 허브 액션즈]를",
 );
+assert.equal(show("한번 더해 볼게요", "한 번더 해볼게요"), "한 번더 해볼게요");
+assert.equal(
+  show("コーヒーを三つください", "コーヒーを3つください"),
+  "コーヒーを[3|三]つください",
+);
+const long = "会议记录".repeat(100);
+assert.equal(show(`${long}三个`, `${long}3个`), `${long}[3|三]个`);
 // A space that replaced letters stays a plain space.
 assert.equal(
   show("백엔드하고 프론트", "백엔드 프론트"),

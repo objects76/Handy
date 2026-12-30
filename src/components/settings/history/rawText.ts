@@ -123,14 +123,16 @@ const pair = (raw: string, text: string): TextPiece[] => {
     const removed = { text: "", raw: rawWords.join(" ") };
     return text ? [removed, { text, raw: "" }] : [removed];
   }
+  // Moving a space changes no letters.
+  if (rawWords.join("") === words(text).join("")) return [{ text, raw: "" }];
   if (count !== rawWords.length) return [{ text, raw: rawWords.join(" ") }];
   return text
     .split(/(\s+)/)
     .filter(Boolean)
-    .map((part) => ({
-      text: part,
-      raw: part.trim() ? (rawWords.shift() ?? "") : "",
-    }));
+    .map((part) => {
+      const rawWord = part.trim() ? (rawWords.shift() ?? "") : "";
+      return { text: part, raw: rawWord === part ? "" : rawWord };
+    });
 };
 
 /**
@@ -138,7 +140,21 @@ const pair = (raw: string, text: string): TextPiece[] => {
  * marks on them, so there whole words are compared.
  */
 const SEPARATE_LETTERS =
-  /^[\p{sc=Hangul}\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Latin}\p{sc=Cyrillic}\p{sc=Greek}\p{N}\p{P}\p{S}\s]*$/u;
+  /^[\p{scx=Hangul}\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Latin}\p{scx=Cyrillic}\p{scx=Greek}\p{N}\p{P}\p{S}\s]*$/u;
+
+/** How long the stretch is between what both texts start and end with. */
+const changedLength = (before: string, after: string) => {
+  const shorter = Math.min(before.length, after.length);
+  let start = 0;
+  while (start < shorter && before[start] === after[start]) start++;
+  let end = 0;
+  while (
+    end < shorter - start &&
+    before[before.length - 1 - end] === after[after.length - 1 - end]
+  )
+    end++;
+  return Math.max(before.length, after.length) - start - end;
+};
 
 /** Letter changes, joined across a space that is all they have in common. */
 const diffLetters = (before: string, after: string): Change<string>[] => {
@@ -183,7 +199,7 @@ export const compareWithRaw = (raw: string, text: string): TextPiece[] => {
     const before = block.before.join(" ");
     const trimmed = after.trimEnd();
     const byLetter =
-      Math.max(before.length, trimmed.length) <= MAX_LETTERS &&
+      changedLength(before, trimmed) <= MAX_LETTERS &&
       SEPARATE_LETTERS.test(before + trimmed);
     const changes = byLetter
       ? diffLetters(before, trimmed)

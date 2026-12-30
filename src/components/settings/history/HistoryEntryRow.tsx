@@ -92,7 +92,7 @@ const CorrectedText: React.FC<{ pieces: TextPiece[] }> = ({ pieces }) => {
         // Keeps the raw letters on their row where the text has none.
         data-blank={piece.text ? undefined : "\u200b"}
         title={t("settings.history.rawText")}
-        className="raw-letters inline-grid grid-cols-[minmax(0,auto)] max-w-full align-baseline data-blank:before:content-[attr(data-blank)] after:wrap-anywhere after:text-xs after:text-ink-3 in-data-folded:after:max-h-8 in-data-folded:after:overflow-hidden"
+        className="raw-letters inline-grid in-data-folded:max-h-[calc(1lh+2rem)] in-data-folded:overflow-hidden grid-cols-[minmax(0,auto)] max-w-full align-baseline data-blank:before:content-[attr(data-blank)] after:wrap-anywhere after:text-xs after:text-ink-3"
       >
         {piece.text}
       </span>
@@ -156,7 +156,11 @@ export const HistoryEntryRow: React.FC<HistoryEntryRowProps> = ({
   useLayoutEffect(() => {
     const el = textRef.current;
     if (!el || !folded) return;
-    const measure = () => setOverflows(el.scrollHeight > el.clientHeight + 1);
+    const boxes = [el, ...el.querySelectorAll("[data-raw]")];
+    const measure = () =>
+      setOverflows(
+        boxes.some((box) => box.scrollHeight > box.clientHeight + 1),
+      );
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
