@@ -24,6 +24,25 @@ assert.equal(
 assert.equal(show("다 같아요.", "다 같아요."), "다 같아요.");
 assert.equal(show("가 나", "가\n\n나"), "가\n\n나");
 
+// A space that replaced letters stays a plain space.
+assert.equal(
+  show("백엔드하고 프론트", "백엔드 프론트"),
+  "백엔드[|하고] 프론트",
+);
+assert.equal(show("foo-bar baz", "foo bar baz"), "foo[|-] bar baz");
+// Marks and joined letters are never separated from their word.
+assert.equal(show("घर मे है", "घर में है"), "घर [में|मे] है");
+
+// However many corrections there are, only they show raw letters.
+const many = Array.from({ length: 12000 }, (_, i) => `w${i}`);
+const fixed = many.map((word, i) => (i % 8 === 0 ? `${word}x` : word));
+assert.equal(
+  compareWithRaw(["음", ...many].join(" "), fixed.join(" ")).filter(
+    (piece) => piece.raw,
+  ).length,
+  1,
+);
+
 // However the two differ, the corrected text itself comes out unchanged.
 const text = "Docker 이미지 3개를\n\n다시 빌드해 주세요.";
 for (const raw of ["", "전혀 다른 말", text.split("").reverse().join("")]) {

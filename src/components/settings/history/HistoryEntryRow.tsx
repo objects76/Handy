@@ -89,11 +89,12 @@ const CorrectedText: React.FC<{ pieces: TextPiece[] }> = ({ pieces }) => {
       <span
         key={index}
         data-raw={piece.raw}
+        // Keeps the raw letters on their row where the text has none.
+        data-blank={piece.text ? undefined : "\u200b"}
         title={t("settings.history.rawText")}
-        className="inline-grid max-w-full align-baseline after:content-[attr(data-raw)] after:text-xs after:text-ink-3"
+        className="raw-letters inline-grid max-w-full align-baseline data-blank:before:content-[attr(data-blank)] after:text-xs after:text-ink-3"
       >
-        {/* Keeps the raw letters on their row where the text has none. */}
-        {piece.text || "\u200b"}
+        {piece.text}
       </span>
     ) : (
       <React.Fragment key={index}>{piece.text}</React.Fragment>

@@ -240,10 +240,7 @@ test("history shows the raw letters under the ones that were corrected", async (
     return page
       .locator("[data-raw]")
       .evaluateAll((all) =>
-        all.map((one) => [
-          one.textContent?.replace("\u200b", ""),
-          one.getAttribute("data-raw"),
-        ]),
+        all.map((one) => [one.textContent, one.getAttribute("data-raw")]),
       );
   };
 
@@ -251,6 +248,9 @@ test("history shows the raw letters under the ones that were corrected", async (
     ["", "음"],
     ["3", "세"],
   ]);
+  expect(await page.locator("p.select-text").textContent()).toBe(
+    HISTORY.entries[0].transcription_text,
+  );
   expect(await show(" 안녕하세요. 회의는 3시입니다.\n")).toEqual([]);
   expect(await show(null)).toEqual([]);
 });
