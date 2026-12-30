@@ -591,8 +591,7 @@
         "edit": "Editar {{word}}",
         "save": "Salvar",
         "editAsText": "Editar como Texto",
-        "editAsTextDescription": "Uma entrada por linha. Você pode colar uma lista inteira de outro editor. Para corrigir como um termo é escrito, liste as grafias depois dele: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "A linha {{line}} tem mais de {{max}} caracteres"
+        "fileNotOpened": "Não Foi Possível Abrir o Arquivo de Palavras Personalizadas"
       },
       "voiceActivityDetection": {
         "title": "Detecção de atividade de voz",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "O aplicativo ativo está sendo executado como administrador, então o Handy não consegue colar nele. Você pode copiar a transcrição do Histórico.",
     "postProcessFailedTitle": "Colado sem pós-processamento",
     "postProcessFailed": "O pós-processamento não terminou, então a transcrição foi colada como está.",
+    "customWordsUnreadableTitle": "Não Foi Possível Ler o Arquivo de Palavras Personalizadas",
     "filePostProcessFailedTitle": "Transcrito sem pós-processamento",
     "filePostProcessFailed": "O pós-processamento não terminou, então a transcrição foi salva como está.",
     "fileTranscriptionFailedTitle": "Falha na transcrição do arquivo",

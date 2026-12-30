@@ -591,8 +591,7 @@
         "edit": "{{word}} 수정",
         "save": "저장",
         "editAsText": "텍스트로 편집",
-        "editAsTextDescription": "한 줄에 하나씩 적으세요. 다른 편집기에서 쓴 목록을 통째로 붙여넣어도 됩니다. 잘못 적히는 용어는 뒤에 표기를 함께 적으세요. 예: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "{{line}}번째 줄이 {{max}}자를 넘습니다"
+        "fileNotOpened": "사용자 정의 단어 파일을 열 수 없습니다"
       },
       "voiceActivityDetection": {
         "title": "음성 활동 감지",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "활성 애플리케이션이 관리자 권한으로 실행 중이어서 Handy가 붙여넣을 수 없습니다. 히스토리에서 받아쓰기 결과를 복사할 수 있습니다.",
     "postProcessFailedTitle": "후처리 없이 붙여넣음",
     "postProcessFailed": "후처리가 완료되지 않아 받아쓰기 결과를 그대로 붙여넣었습니다.",
+    "customWordsUnreadableTitle": "사용자 정의 단어 파일을 읽을 수 없습니다",
     "filePostProcessFailedTitle": "후처리 없이 받아씀",
     "filePostProcessFailed": "후처리가 완료되지 않아 받아쓰기 결과를 그대로 저장했습니다.",
     "fileTranscriptionFailedTitle": "파일 음성 인식 실패",

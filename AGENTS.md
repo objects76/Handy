@@ -77,6 +77,7 @@ Handy is a cross-platform desktop speech-to-text application built with Tauri 2.
 - `cli.rs` - CLI argument definitions (clap derive)
 - `shortcut.rs` - Global keyboard shortcut handling
 - `settings.rs` - Application settings management
+- `custom_words.rs` - The custom words file, `user_words.json`, which people can also edit outside the app
 - `notices.rs` - Reports background errors to the user (see [Error notices](#error-notices))
 - `own_voice.rs` - "Only My Voice": registering a voice and fetching the model that recognizes it
 - `overlay.rs` - Recording overlay window (platform-specific)

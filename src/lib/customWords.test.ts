@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { addCorrection, parseCustomWordLines } from "./customWords";
+import { addCorrection } from "./customWords";
 
 assert.deepEqual(addCorrection([], "다커", "Docker"), ["Docker = 다커"]);
 assert.deepEqual(addCorrection(["Docker"], "다커", "docker"), [
@@ -25,15 +25,5 @@ assert.deepEqual(addCorrection([full], "다커", "Docker"), [
   full,
   "Docker = 다커",
 ]);
-
-assert.deepEqual(
-  parseCustomWordLines("Docker = 도커,  다커\r\n\n  Jira \nJira\n"),
-  { words: ["Docker = 도커, 다커", "Jira"], tooLongLine: null },
-);
-assert.deepEqual(parseCustomWordLines(" \n"), { words: [], tooLongLine: null });
-assert.equal(
-  parseCustomWordLines(`Jira\n\n${"가".repeat(101)}`).tooLongLine,
-  3,
-);
 
 console.log("custom words: all passed");

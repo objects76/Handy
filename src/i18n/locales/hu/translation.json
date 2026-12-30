@@ -591,8 +591,7 @@
         "edit": "{{word}} szerkesztése",
         "save": "Mentés",
         "editAsText": "Szerkesztés szövegként",
-        "editAsTextDescription": "Soronként egy bejegyzés. Egy másik szerkesztőből egész listát is beilleszthet. Egy kifejezés írásmódjának javításához sorolja fel utána a változatokat: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "A(z) {{line}}. sor hosszabb {{max}} karakternél"
+        "fileNotOpened": "Az egyéni szavak fájlja nem nyitható meg"
       },
       "voiceActivityDetection": {
         "title": "Hangaktivitás-észlelés",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "Az aktív alkalmazás rendszergazdaként fut, ezért a Handy nem tud beilleszteni bele. Az átiratot az Előzményekből másolhatod ki.",
     "postProcessFailedTitle": "Beillesztve utófeldolgozás nélkül",
     "postProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az eredeti átirat lett beillesztve.",
+    "customWordsUnreadableTitle": "Az egyéni szavak fájlja nem olvasható",
     "filePostProcessFailedTitle": "Átírva utófeldolgozás nélkül",
     "filePostProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az eredeti átirat lett mentve.",
     "fileTranscriptionFailedTitle": "A fájl átírása sikertelen",

@@ -11,6 +11,7 @@ mod clipboard;
 #[cfg(target_os = "linux")]
 mod clipboard_formats;
 mod commands;
+mod custom_words;
 mod dictation_state;
 pub mod engine_supervisor;
 mod enter_listener;
@@ -727,6 +728,8 @@ pub fn run(cli_args: CliArgs) {
             commands::settings::delete_post_process_prompt,
             commands::settings::set_post_process_selected_prompt,
             commands::settings::update_custom_words,
+            commands::settings::get_custom_words,
+            commands::settings::open_custom_words_file,
             shortcut::suspend_all_bindings,
             shortcut::resume_all_bindings,
             commands::settings::change_mute_while_recording_setting,

@@ -591,8 +591,7 @@
         "edit": "编辑 {{word}}",
         "save": "保存",
         "editAsText": "以文本编辑",
-        "editAsTextDescription": "每行一个条目。可以从其他编辑器粘贴整个列表。要纠正术语的写法，请在其后列出各种拼写：Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "第 {{line}} 行超过 {{max}} 个字符"
+        "fileNotOpened": "无法打开自定义词汇文件"
       },
       "voiceActivityDetection": {
         "title": "语音活动检测",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "当前活动的应用程序以管理员身份运行，因此 Handy 无法粘贴到其中。可以从历史记录中复制转录内容。",
     "postProcessFailedTitle": "已粘贴，未经后处理",
     "postProcessFailed": "后处理未完成，因此按原样粘贴转录内容。",
+    "customWordsUnreadableTitle": "无法读取自定义词汇文件",
     "filePostProcessFailedTitle": "已转录，未经后处理",
     "filePostProcessFailed": "后处理未完成，因此按原样保存转录内容。",
     "fileTranscriptionFailedTitle": "文件转录失败",

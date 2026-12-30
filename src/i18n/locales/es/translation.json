@@ -591,8 +591,7 @@
         "edit": "Editar {{word}}",
         "save": "Guardar",
         "editAsText": "Editar como texto",
-        "editAsTextDescription": "Una entrada por línea. Puedes pegar una lista completa desde otro editor. Para corregir cómo se escribe un término, añade las grafías después: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "La línea {{line}} tiene más de {{max}} caracteres"
+        "fileNotOpened": "No se pudo abrir el archivo de palabras personalizadas"
       },
       "voiceActivityDetection": {
         "title": "Detección de actividad de voz",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "La aplicación activa se ejecuta como administrador, así que Handy no puede pegar en ella. Puedes copiar la transcripción desde Historial.",
     "postProcessFailedTitle": "Pegado sin post proceso",
     "postProcessFailed": "El post proceso no terminó, así que la transcripción se pegó tal cual.",
+    "customWordsUnreadableTitle": "No se pudo leer el archivo de palabras personalizadas",
     "filePostProcessFailedTitle": "Transcrito sin post proceso",
     "filePostProcessFailed": "El post proceso no terminó, así que la transcripción se guardó tal cual.",
     "fileTranscriptionFailedTitle": "Error al transcribir el archivo",

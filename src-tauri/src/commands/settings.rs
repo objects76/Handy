@@ -4,8 +4,10 @@
 use serde::Serialize;
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_opener::OpenerExt;
 
 use crate::commands::audio::with_recorder;
+use crate::custom_words;
 use crate::managers::transcription::{AvailableAccelerators, TranscriptionManager};
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::settings::APPLE_INTELLIGENCE_DEFAULT_MODEL_ID;
@@ -263,8 +265,31 @@ pub fn change_whats_new_last_seen_version_setting(
 #[tauri::command]
 #[specta::specta]
 pub fn update_custom_words(app: AppHandle, words: Vec<String>) -> Result<(), String> {
+    custom_words::save(&app, &words)?;
     update_settings(&app, |settings| settings.custom_words = words);
     Ok(())
+}
+
+/// The custom words as they are in the file now, or why it can't be read.
+#[tauri::command]
+#[specta::specta]
+pub fn get_custom_words(app: AppHandle) -> Result<Vec<String>, String> {
+    custom_words::load(&app, &get_settings(&app).custom_words)
+}
+
+/// Opens the custom words file in the system's editor for JSON files.
+#[tauri::command]
+#[specta::specta]
+pub fn open_custom_words_file(app: AppHandle) -> Result<(), String> {
+    // Reading the settings creates a missing file.
+    get_settings(&app);
+    let path = custom_words::path(&app)?;
+    if !path.exists() {
+        return Err(format!("{} doesn't exist", path.display()));
+    }
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<String>)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

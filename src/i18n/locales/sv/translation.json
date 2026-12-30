@@ -591,8 +591,7 @@
         "edit": "Redigera {{word}}",
         "save": "Spara",
         "editAsText": "Redigera som text",
-        "editAsTextDescription": "En post per rad. Du kan klistra in en hel lista från en annan redigerare. Ange stavningarna efter en term för att rätta den: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "Rad {{line}} är längre än {{max}} tecken"
+        "fileNotOpened": "Filen med anpassade ord kunde inte öppnas"
       },
       "voiceActivityDetection": {
         "title": "Röstaktivitetsdetektering",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "Det aktiva programmet körs som administratör, så Handy kan inte klistra in i det. Du kan kopiera transkriptionen från Historik.",
     "postProcessFailedTitle": "Inklistrat utan efterbearbetning",
     "postProcessFailed": "Efterbearbetningen slutfördes inte, så transkriptionen klistrades in som den är.",
+    "customWordsUnreadableTitle": "Filen med anpassade ord kunde inte läsas",
     "filePostProcessFailedTitle": "Transkriberat utan efterbearbetning",
     "filePostProcessFailed": "Efterbearbetningen slutfördes inte, så transkriptionen sparades som den är.",
     "fileTranscriptionFailedTitle": "Transkriptionen av filen misslyckades",

@@ -591,8 +591,7 @@
         "edit": "Rediger {{word}}",
         "save": "Gem",
         "editAsText": "Rediger som tekst",
-        "editAsTextDescription": "Én post pr. linje. Du kan indsætte en hel liste fra en anden editor. Angiv stavemåderne efter et udtryk for at rette det: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "Linje {{line}} er længere end {{max}} tegn"
+        "fileNotOpened": "Filen med brugerdefinerede ord kunne ikke åbnes"
       },
       "voiceActivityDetection": {
         "title": "Stemmeaktivitetsdetektion",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "Det aktive program kører som administrator, så Handy kan ikke indsætte i det. Du kan kopiere transskriptionen fra Historik.",
     "postProcessFailedTitle": "Indsat uden efterbehandling",
     "postProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen blev indsat, som den er.",
+    "customWordsUnreadableTitle": "Filen med brugerdefinerede ord kunne ikke læses",
     "filePostProcessFailedTitle": "Transskriberet uden efterbehandling",
     "filePostProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen blev gemt, som den er.",
     "fileTranscriptionFailedTitle": "Transskription af fil mislykkedes",

@@ -591,8 +591,7 @@
         "edit": "Modifier {{word}}",
         "save": "Enregistrer",
         "editAsText": "Modifier en texte",
-        "editAsTextDescription": "Une entrée par ligne. Vous pouvez coller une liste entière depuis un autre éditeur. Pour corriger l'écriture d'un terme, ajoutez les graphies après celui-ci : Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "La ligne {{line}} dépasse {{max}} caractères"
+        "fileNotOpened": "Impossible d'ouvrir le fichier des mots personnalisés"
       },
       "voiceActivityDetection": {
         "title": "Détection d'activité vocale (VAD)",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "L'application active s'exécute en tant qu'administrateur, Handy ne peut donc pas y coller de texte. Vous pouvez copier la transcription depuis Historique.",
     "postProcessFailedTitle": "Collé sans post-traitement",
     "postProcessFailed": "Le post-traitement n'a pas abouti, la transcription a donc été collée telle quelle.",
+    "customWordsUnreadableTitle": "Impossible de lire le fichier des mots personnalisés",
     "filePostProcessFailedTitle": "Transcrit sans post-traitement",
     "filePostProcessFailed": "Le post-traitement n'a pas abouti, la transcription a donc été enregistrée telle quelle.",
     "fileTranscriptionFailedTitle": "Échec de la transcription du fichier",

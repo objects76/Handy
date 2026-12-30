@@ -591,8 +591,7 @@
         "edit": "Edytuj {{word}}",
         "save": "Zapisz",
         "editAsText": "Edytuj jako tekst",
-        "editAsTextDescription": "Jeden wpis w wierszu. Możesz wkleić całą listę z innego edytora. Aby poprawić zapis terminu, podaj po nim jego warianty: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "Wiersz {{line}} ma więcej niż {{max}} znaków"
+        "fileNotOpened": "Nie można otworzyć pliku własnych słów"
       },
       "voiceActivityDetection": {
         "title": "Wykrywanie aktywności głosowej",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "Aktywna aplikacja działa jako administrator, więc Handy nie może do niej wklejać. Transkrypcję możesz skopiować z Historii.",
     "postProcessFailedTitle": "Wklejono bez postprocesu",
     "postProcessFailed": "Postproces nie został ukończony, więc transkrypcja została wklejona bez zmian.",
+    "customWordsUnreadableTitle": "Nie można odczytać pliku własnych słów",
     "filePostProcessFailedTitle": "Przetranskrybowano bez postprocesu",
     "filePostProcessFailed": "Postproces nie został ukończony, więc transkrypcja została zapisana bez zmian.",
     "fileTranscriptionFailedTitle": "Transkrypcja pliku nie powiodła się",

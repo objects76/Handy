@@ -591,8 +591,7 @@
         "edit": "Modifica {{word}}",
         "save": "Salva",
         "editAsText": "Modifica come testo",
-        "editAsTextDescription": "Una voce per riga. Puoi incollare un intero elenco da un altro editor. Per correggere come viene scritto un termine, elenca le grafie dopo di esso: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "La riga {{line}} supera i {{max}} caratteri"
+        "fileNotOpened": "Impossibile aprire il file delle parole personalizzate"
       },
       "voiceActivityDetection": {
         "title": "Rilevamento dell'attività vocale",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "L'applicazione attiva è in esecuzione come amministratore, quindi Handy non può incollarvi il testo. Puoi copiare la trascrizione da Cronologia.",
     "postProcessFailedTitle": "Incollato senza post-elaborazione",
     "postProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata incollata così com'è.",
+    "customWordsUnreadableTitle": "Impossibile leggere il file delle parole personalizzate",
     "filePostProcessFailedTitle": "Trascritto senza post-elaborazione",
     "filePostProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata salvata così com'è.",
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",

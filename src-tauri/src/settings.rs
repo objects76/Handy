@@ -455,6 +455,7 @@ pub struct AppSettings {
     pub overlay_position: OverlayPosition,
     pub debug_mode: bool,
     pub log_level: LogLevel,
+    /// A copy of `user_words.json`; change it with `custom_words::save`.
     pub custom_words: Vec<String>,
     pub model_unload_timeout: ModelUnloadTimeout,
     pub word_correction_threshold: f64,
@@ -1018,6 +1019,14 @@ pub fn get_settings(app: &AppHandle) -> AppSettings {
 
     if ensure_post_process_defaults(&mut settings) {
         store.set("settings", serde_json::to_value(&settings).unwrap());
+    }
+
+    // The words live in their own file; the store keeps the last readable list.
+    if let Ok(words) = crate::custom_words::load(app, &settings.custom_words) {
+        if words != settings.custom_words {
+            settings.custom_words = words;
+            store.set("settings", serde_json::to_value(&settings).unwrap());
+        }
     }
 
     settings

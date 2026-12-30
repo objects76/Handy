@@ -591,8 +591,7 @@
         "edit": "{{word}} bewerken",
         "save": "Opslaan",
         "editAsText": "Bewerken als tekst",
-        "editAsTextDescription": "Eén item per regel. Je kunt een hele lijst uit een andere editor plakken. Zet de spellingen achter een term om de schrijfwijze te corrigeren: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "Regel {{line}} is langer dan {{max}} tekens"
+        "fileNotOpened": "Het bestand met je eigen woordenlijst kan niet worden geopend"
       },
       "voiceActivityDetection": {
         "title": "Spraakactiviteitsdetectie (VAD)",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "De actieve applicatie draait als administrator, dus Handy kan er niet in plakken. Je kunt de transcriptie kopiëren vanuit Geschiedenis.",
     "postProcessFailedTitle": "Geplakt zonder naverwerking",
     "postProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd geplakt.",
+    "customWordsUnreadableTitle": "Het bestand met je eigen woordenlijst kan niet worden gelezen",
     "filePostProcessFailedTitle": "Getranscribeerd zonder naverwerking",
     "filePostProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd opgeslagen.",
     "fileTranscriptionFailedTitle": "Transcriptie van bestand mislukt",

@@ -591,8 +591,7 @@
         "edit": "{{word}} bearbeiten",
         "save": "Speichern",
         "editAsText": "Als Text bearbeiten",
-        "editAsTextDescription": "Ein Eintrag pro Zeile. Du kannst eine ganze Liste aus einem anderen Editor einfügen. Um die Schreibweise eines Begriffs zu korrigieren, gib die Varianten dahinter an: Kubeflow = 쿠브플로, 큐브플로우",
-        "lineTooLong": "Zeile {{line}} ist länger als {{max}} Zeichen"
+        "fileNotOpened": "Die Datei mit benutzerdefinierten Wörtern konnte nicht geöffnet werden"
       },
       "voiceActivityDetection": {
         "title": "Sprachaktivitätserkennung (VAD)",
@@ -978,6 +977,7 @@
     "pasteBlockedElevated": "Die aktive Anwendung läuft als Administrator, daher kann Handy dort nichts einfügen. Du kannst das Transkript aus dem Verlauf kopieren.",
     "postProcessFailedTitle": "Ohne Nachbearbeitung eingefügt",
     "postProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert eingefügt.",
+    "customWordsUnreadableTitle": "Die Datei mit benutzerdefinierten Wörtern konnte nicht gelesen werden",
     "filePostProcessFailedTitle": "Ohne Nachbearbeitung transkribiert",
     "filePostProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert gespeichert.",
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
