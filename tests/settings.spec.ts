@@ -229,6 +229,27 @@ test("history shows the text from before corrections", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("a long raw text folds even when the corrected one is short", async ({
+  page,
+}) => {
+  const raw = "음 회의는 세 시입니다. ".repeat(60).trim();
+  const entry = { ...HISTORY.entries[0], raw_text: raw };
+  await useFakeBackend(
+    page,
+    { ...EVERYTHING, app_language: "en" },
+    { get_history_entries: { ...HISTORY, entries: [entry] } },
+  );
+  await sidebarEntry(page, SECTIONS.history.en).click();
+  const shown = page.getByText(raw);
+  const height = async () => (await shown.boundingBox())!.height;
+
+  const folded = await height();
+  await page.getByRole("button", { name: "Show more" }).click();
+  expect(await height()).toBeGreaterThan(folded * 2);
+  await page.getByRole("button", { name: "Show less" }).click();
+  expect(await height()).toBe(folded);
+});
+
 test("the history limit is saved once the input loses focus", async ({
   page,
 }) => {
