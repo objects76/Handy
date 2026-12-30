@@ -9,6 +9,8 @@
 //! The active implementation is determined by the `keyboard_implementation`
 //! setting and can be changed at runtime.
 
+#[cfg(target_os = "linux")]
+mod caps_lock;
 mod handler;
 pub mod handy_keys;
 pub mod tauri_impl;
