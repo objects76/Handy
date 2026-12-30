@@ -92,7 +92,7 @@ const CorrectedText: React.FC<{ pieces: TextPiece[] }> = ({ pieces }) => {
         // Keeps the raw letters on their row where the text has none.
         data-blank={piece.text ? undefined : "\u200b"}
         title={t("settings.history.rawText")}
-        className="raw-letters inline-grid max-w-full align-baseline data-blank:before:content-[attr(data-blank)] after:text-xs after:text-ink-3"
+        className="raw-letters inline-grid grid-cols-[minmax(0,auto)] max-w-full align-baseline data-blank:before:content-[attr(data-blank)] after:wrap-anywhere after:text-xs after:text-ink-3 in-data-folded:after:max-h-8 in-data-folded:after:overflow-hidden"
       >
         {piece.text}
       </span>
@@ -293,6 +293,7 @@ export const HistoryEntryRow: React.FC<HistoryEntryRowProps> = ({
       <div className="flex flex-col items-start gap-1 pb-2">
         <p
           ref={textRef}
+          data-folded={folded || undefined}
           className={`italic text-sm w-full ${
             retrying
               ? ""
@@ -318,7 +319,7 @@ export const HistoryEntryRow: React.FC<HistoryEntryRowProps> = ({
           // Everything was corrected away, leaving no letters to put it under.
           <p
             title={t("settings.history.rawText")}
-            className="w-full text-xs text-ink-3 select-text cursor-text break-words"
+            className="w-full max-h-20 overflow-y-auto text-xs text-ink-3 select-text cursor-text break-words"
           >
             {entry.raw_text.trim()}
           </p>

@@ -24,6 +24,10 @@ assert.equal(
 assert.equal(show("다 같아요.", "다 같아요."), "다 같아요.");
 assert.equal(show("가 나", "가\n\n나"), "가\n\n나");
 
+assert.equal(
+  show("깃 허브 액션즈 를", "GitHub Actions를"),
+  "[GitHub Actions|깃 허브 액션즈]를",
+);
 // A space that replaced letters stays a plain space.
 assert.equal(
   show("백엔드하고 프론트", "백엔드 프론트"),
