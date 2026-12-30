@@ -8,7 +8,8 @@
 - button "Re-transcribe"
 - button "Delete entry"
 - paragraph: 안녕하세요. 회의는 3시입니다.
-- button "Before corrections"
+- paragraph: Before corrections
+- paragraph: 안녕하세요. 음 회의는 세 시입니다.
 - button "Play"
 - text: 0:00
 - slider "Playback position": "0"

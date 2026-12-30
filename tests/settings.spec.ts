@@ -221,18 +221,12 @@ test("a word removed as text doesn't come back from the input box", async ({
   ).toBeVisible();
 });
 
-test("history shows the text from before corrections on request", async ({
-  page,
-}) => {
+test("history shows the text from before corrections", async ({ page }) => {
   const content = await openSection(page, "history", "en");
-  const raw = content.getByText("안녕하세요. 음 회의는 세 시입니다.");
-  const toggle = content.getByRole("button", { name: "Before corrections" });
-
-  await expect(raw).toBeHidden();
-  await toggle.click();
-  await expect(raw).toBeVisible();
-  await toggle.click();
-  await expect(raw).toBeHidden();
+  await expect(content.getByText("Before corrections")).toBeVisible();
+  await expect(
+    content.getByText("안녕하세요. 음 회의는 세 시입니다."),
+  ).toBeVisible();
 });
 
 test("the history limit is saved once the input loses focus", async ({
