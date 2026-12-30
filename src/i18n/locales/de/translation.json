@@ -724,6 +724,14 @@
       "showMore": "Mehr anzeigen",
       "showLess": "Weniger anzeigen",
       "rawText": "Vor der Korrektur",
+      "marks": {
+        "typedAtPause": "Bei Pause eingefügt",
+        "endedBy": {
+          "user": "Von dir beendet",
+          "request": "Nach Bitte beendet",
+          "silence": "Nach Stille beendet"
+        }
+      },
       "dropTitle": "Zum Transkribieren ablegen",
       "dropDescription": "Es erscheint im Verlauf.",
       "correctWord": "Wort korrigieren",

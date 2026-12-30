@@ -1,4 +1,5 @@
 use crate::actions::ACTION_MAP;
+use crate::dictation_state::EndedBy;
 use crate::managers::audio::AudioRecordingManager;
 use crate::settings::ShortcutActivation;
 use log::{debug, error, warn};
@@ -18,16 +19,13 @@ const RELEASE_GRACE: Duration = Duration::from_millis(50);
 const ENDED_BY_SILENCE: &str = "silence";
 const ENDED_BY_REQUEST: &str = "request";
 
-/// Whether a stop with this shortcut string was Handy's own doing, which the
-/// user may not have noticed.
-pub fn ended_on_its_own(shortcut_str: &str) -> bool {
-    matches!(shortcut_str, ENDED_BY_SILENCE | ENDED_BY_REQUEST)
-}
-
-/// Whether a stop with this shortcut string came from a question or a request
-/// typed at a pause.
-pub fn ended_by_request(shortcut_str: &str) -> bool {
-    shortcut_str == ENDED_BY_REQUEST
+/// What a stop with this shortcut string was caused by.
+pub fn ended_by(shortcut_str: &str) -> EndedBy {
+    match shortcut_str {
+        ENDED_BY_SILENCE => EndedBy::Silence,
+        ENDED_BY_REQUEST => EndedBy::Request,
+        _ => EndedBy::User,
+    }
 }
 
 /// Typing at pauses keeps the microphone on until the user ends the session.

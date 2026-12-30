@@ -724,6 +724,14 @@
       "showMore": "Daha fazla göster",
       "showLess": "Daha az göster",
       "rawText": "Düzeltmelerden önce",
+      "marks": {
+        "typedAtPause": "Duraklamada yazıldı",
+        "endedBy": {
+          "user": "Siz bitirdiniz",
+          "request": "İstekten sonra bitti",
+          "silence": "Sessizlikten sonra bitti"
+        }
+      },
       "dropTitle": "Yazıya dökmek için bırakın",
       "dropDescription": "Geçmiş'te görünecek.",
       "correctWord": "Sözcüğü düzelt",

@@ -724,6 +724,14 @@
       "showMore": "Visa mer",
       "showLess": "Visa mindre",
       "rawText": "Före rättningar",
+      "marks": {
+        "typedAtPause": "Skrivet vid en paus",
+        "endedBy": {
+          "user": "Avslutat av dig",
+          "request": "Avslutat efter en begäran",
+          "silence": "Avslutat efter tystnad"
+        }
+      },
       "dropTitle": "Släpp för att transkribera",
       "dropDescription": "Den visas i historiken.",
       "correctWord": "Rätta ett ord",

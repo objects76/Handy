@@ -724,6 +724,14 @@
       "showMore": "הצג עוד",
       "showLess": "הצג פחות",
       "rawText": "לפני התיקונים",
+      "marks": {
+        "typedAtPause": "הוקלד בהפסקה",
+        "endedBy": {
+          "user": "הסתיים על ידך",
+          "request": "הסתיים אחרי בקשה",
+          "silence": "הסתיים אחרי שקט"
+        }
+      },
       "dropTitle": "שחררו כדי לתמלל",
       "dropDescription": "הוא יופיע בהיסטוריה.",
       "correctWord": "תיקון מילה",

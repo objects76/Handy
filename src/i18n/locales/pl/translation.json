@@ -724,6 +724,14 @@
       "showMore": "Pokaż więcej",
       "showLess": "Pokaż mniej",
       "rawText": "Przed poprawkami",
+      "marks": {
+        "typedAtPause": "Wpisano w przerwie",
+        "endedBy": {
+          "user": "Zakończone przez Ciebie",
+          "request": "Zakończone po prośbie",
+          "silence": "Zakończone po ciszy"
+        }
+      },
       "dropTitle": "Upuść, aby transkrybować",
       "dropDescription": "Pojawi się w historii.",
       "correctWord": "Popraw słowo",

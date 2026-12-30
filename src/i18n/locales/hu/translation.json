@@ -724,6 +724,14 @@
       "showMore": "Több megjelenítése",
       "showLess": "Kevesebb megjelenítése",
       "rawText": "Javítás előtt",
+      "marks": {
+        "typedAtPause": "Szünetnél beírva",
+        "endedBy": {
+          "user": "Te fejezted be",
+          "request": "Kérés után befejezve",
+          "silence": "Csend után befejezve"
+        }
+      },
       "dropTitle": "Engedd el az átíráshoz",
       "dropDescription": "Megjelenik az Előzményekben.",
       "correctWord": "Szó javítása",

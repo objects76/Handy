@@ -1239,6 +1239,8 @@ export type ChineseScript =
 "traditional_hk"
 export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
 export type CustomSounds = { start: boolean; stop: boolean }
+export type DictationState = { typed_at_pause?: boolean; is_request?: boolean; ended_by?: EndedBy | null; model?: string; type_on_pause_ms?: number; end_on_request?: boolean; own_voice_only?: boolean; vad_enabled?: boolean; auto_submit?: AutoSubmitKey | null; korean_numbers_as_digits?: boolean; filler_word_removal_enabled?: boolean; translate_to_english?: boolean }
+export type EndedBy = "user" | "request" | "silence"
 export type GpuDeviceOption = { id: string; name: string; total_vram_mb: number }
 export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; 
 /**
@@ -1258,7 +1260,11 @@ language_source: LanguageSource | null;
  * What the model returned, before Handy corrected it into
  * `transcription_text`; `None` before it was recorded.
  */
-raw_text: string | null }
+raw_text: string | null; 
+/**
+ * How it was dictated; `None` for a file, or before it was recorded.
+ */
+dictation_state: DictationState | null }
 export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
 /**
  * Result of changing keyboard implementation

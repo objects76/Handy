@@ -724,6 +724,14 @@
       "showMore": "Zobrazit více",
       "showLess": "Zobrazit méně",
       "rawText": "Před opravami",
+      "marks": {
+        "typedAtPause": "Napsáno při pauze",
+        "endedBy": {
+          "user": "Ukončeno vámi",
+          "request": "Ukončeno po žádosti",
+          "silence": "Ukončeno po tichu"
+        }
+      },
       "dropTitle": "Pusťte pro přepis",
       "dropDescription": "Zobrazí se v historii.",
       "correctWord": "Opravit slovo",

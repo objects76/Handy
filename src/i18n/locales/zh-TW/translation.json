@@ -724,6 +724,14 @@
       "showMore": "顯示更多",
       "showLess": "收合",
       "rawText": "修正前的文字",
+      "marks": {
+        "typedAtPause": "停頓時輸入",
+        "endedBy": {
+          "user": "手動結束",
+          "request": "因提問或請求結束",
+          "silence": "因靜音結束"
+        }
+      },
       "dropTitle": "拖放到此處進行轉錄",
       "dropDescription": "它會出現在歷史記錄中。",
       "correctWord": "更正詞語",

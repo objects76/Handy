@@ -724,6 +724,14 @@
       "showMore": "もっと見る",
       "showLess": "閉じる",
       "rawText": "修正前のテキスト",
+      "marks": {
+        "typedAtPause": "間で入力",
+        "endedBy": {
+          "user": "自分で終了",
+          "request": "質問や依頼で終了",
+          "silence": "無音で終了"
+        }
+      },
       "dropTitle": "ドロップして文字起こし",
       "dropDescription": "履歴に表示されます。",
       "correctWord": "単語を修正",

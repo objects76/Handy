@@ -724,6 +724,14 @@
       "showMore": "显示更多",
       "showLess": "收起",
       "rawText": "修正前的文本",
+      "marks": {
+        "typedAtPause": "停顿时输入",
+        "endedBy": {
+          "user": "手动结束",
+          "request": "因提问或请求结束",
+          "silence": "因静音结束"
+        }
+      },
       "dropTitle": "拖放到此处进行转录",
       "dropDescription": "它会出现在历史记录中。",
       "correctWord": "更正词语",

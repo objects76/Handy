@@ -23,6 +23,7 @@ import type { ActiveJobStatus } from "@/stores/transcriptionJobsStore";
 import { formatDateTime } from "@/utils/dateFormat";
 import { AudioPlayer } from "../../ui/AudioPlayer";
 import { CorrectWordDialog } from "./CorrectWordDialog";
+import { DictationMarks } from "./DictationMarks";
 import { compareWithRaw, type TextPiece } from "./rawText";
 
 const IconButton: React.FC<{
@@ -342,6 +343,10 @@ export const HistoryEntryRow: React.FC<HistoryEntryRowProps> = ({
           </button>
         )}
       </div>
+
+      {entry.dictation_state && (
+        <DictationMarks state={entry.dictation_state} />
+      )}
 
       <AudioPlayer onLoadRequest={handleLoadAudio} className="w-full" />
 

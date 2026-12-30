@@ -1042,6 +1042,7 @@ mod tests {
             language: None,
             language_source: None,
             raw_text: None,
+            dictation_state: None,
         }
     }
 

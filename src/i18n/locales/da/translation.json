@@ -724,6 +724,14 @@
       "showMore": "Vis mere",
       "showLess": "Vis mindre",
       "rawText": "Før rettelser",
+      "marks": {
+        "typedAtPause": "Skrevet ved en pause",
+        "endedBy": {
+          "user": "Afsluttet af dig",
+          "request": "Afsluttet efter en anmodning",
+          "silence": "Afsluttet efter stilhed"
+        }
+      },
       "dropTitle": "Slip for at transskribere",
       "dropDescription": "Den vises i historikken.",
       "correctWord": "Ret et ord",
