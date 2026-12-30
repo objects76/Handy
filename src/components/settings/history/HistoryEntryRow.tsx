@@ -2,6 +2,7 @@ import React, {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -22,6 +23,7 @@ import type { ActiveJobStatus } from "@/stores/transcriptionJobsStore";
 import { formatDateTime } from "@/utils/dateFormat";
 import { AudioPlayer } from "../../ui/AudioPlayer";
 import { CorrectWordDialog } from "./CorrectWordDialog";
+import { compareWithRaw, type TextPiece } from "./rawText";
 
 const IconButton: React.FC<{
   onClick: () => void;
@@ -53,6 +55,13 @@ const FOLDED: React.CSSProperties = {
   WebkitBoxOrient: "vertical",
   overflow: "hidden",
 };
+// WebKit counts the raw letters as lines of their own and puts the ellipsis on
+// one of them, so a text that has them folds by height and fades out.
+const FOLDED_WITH_RAW: React.CSSProperties = {
+  maxHeight: "7rem",
+  overflow: "hidden",
+};
+const FADE = "linear-gradient(to bottom, black 70%, transparent)";
 
 // The pulse of an entry's text while it's being transcribed.
 export const TRANSCRIBE_PULSE = {
@@ -67,6 +76,30 @@ export const TranscribePulseKeyframes: React.FC = () => (
     }
   `}</style>
 );
+
+/**
+ * The text, with what the model had written under the letters that were
+ * corrected. A pseudo-element holds it, so that it is never part of a
+ * selection.
+ */
+const CorrectedText: React.FC<{ pieces: TextPiece[] }> = ({ pieces }) => {
+  const { t } = useTranslation();
+  return pieces.map((piece, index) =>
+    piece.raw ? (
+      <span
+        key={index}
+        data-raw={piece.raw}
+        title={t("settings.history.rawText")}
+        className="inline-grid max-w-full align-baseline after:content-[attr(data-raw)] after:text-xs after:text-ink-3"
+      >
+        {/* Keeps the raw letters on their row where the text has none. */}
+        {piece.text || "\u200b"}
+      </span>
+    ) : (
+      <React.Fragment key={index}>{piece.text}</React.Fragment>
+    ),
+  );
+};
 
 interface HistoryEntryRowProps {
   entry: HistoryEntry;
@@ -96,7 +129,6 @@ export const HistoryEntryRow: React.FC<HistoryEntryRowProps> = ({
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const textRef = useRef<HTMLParagraphElement>(null);
-  const rawTextRef = useRef<HTMLParagraphElement>(null);
   // The words being corrected, while the dialog is open.
   const [correcting, setCorrecting] = useState<string | null>(null);
 
@@ -106,24 +138,29 @@ export const HistoryEntryRow: React.FC<HistoryEntryRowProps> = ({
     if (!retrying) setCancelling(false);
   }, [retrying]);
   const hasTranscription = entry.transcription_text.trim().length > 0;
-  // Shown even when it equals the text, which says nothing was corrected.
-  const rawText = retrying ? "" : (entry.raw_text?.trim() ?? "");
-  const foldable = !retrying && (hasTranscription || rawText.length > 0);
-  const folded = foldable && !expanded;
+  const folded = hasTranscription && !retrying && !expanded;
+  const { transcription_text: text, raw_text: raw } = entry;
+  const pieces = useMemo(
+    () => (raw?.trim() ? compareWithRaw(raw, text) : [{ text, raw: "" }]),
+    [raw, text],
+  );
+  let foldedStyle = FOLDED;
+  if (pieces.some((piece) => piece.raw)) {
+    foldedStyle = overflows
+      ? { ...FOLDED_WITH_RAW, maskImage: FADE, WebkitMaskImage: FADE }
+      : FOLDED_WITH_RAW;
+  }
 
-  // Offer "Show more" only when either folded text is actually cut off.
+  // Offer "Show more" only when the folded text is actually cut off.
   useLayoutEffect(() => {
-    if (!folded) return;
-    const texts = [textRef.current, rawTextRef.current].filter(
-      (el) => el !== null,
-    );
-    const measure = () =>
-      setOverflows(texts.some((el) => el.scrollHeight > el.clientHeight + 1));
+    const el = textRef.current;
+    if (!el || !folded) return;
+    const measure = () => setOverflows(el.scrollHeight > el.clientHeight + 1);
     measure();
     const observer = new ResizeObserver(measure);
-    texts.forEach((el) => observer.observe(el));
+    observer.observe(el);
     return () => observer.disconnect();
-  }, [folded, entry.transcription_text, rawText]);
+  }, [folded, text, raw]);
 
   const handleLoadAudio = useCallback(
     () => getAudioUrl(entry.file_name),
@@ -262,33 +299,30 @@ export const HistoryEntryRow: React.FC<HistoryEntryRowProps> = ({
                 ? "text-text select-text cursor-text whitespace-pre-wrap break-words"
                 : "text-ink-3"
           }`}
-          style={retrying ? TRANSCRIBE_PULSE : folded ? FOLDED : undefined}
+          style={retrying ? TRANSCRIBE_PULSE : folded ? foldedStyle : undefined}
         >
           {retrying && <TranscribePulseKeyframes />}
-          {retrying
-            ? progressText
-            : hasTranscription
-              ? entry.transcription_text
-              : entry.source_name
-                ? // Cancelled, interrupted by a quit, or failed.
-                  t("settings.history.notTranscribed")
-                : t("settings.history.transcriptionFailed")}
+          {retrying ? (
+            progressText
+          ) : hasTranscription ? (
+            <CorrectedText pieces={pieces} />
+          ) : entry.source_name ? (
+            // Cancelled, interrupted by a quit, or failed.
+            t("settings.history.notTranscribed")
+          ) : (
+            t("settings.history.transcriptionFailed")
+          )}
         </p>
-        {rawText && (
-          <div className="w-full text-sm">
-            <p className="text-xs font-medium text-ink-3">
-              {t("settings.history.rawText")}
-            </p>
-            <p
-              ref={rawTextRef}
-              className="text-ink-2 select-text cursor-text whitespace-pre-wrap break-words"
-              style={folded ? FOLDED : undefined}
-            >
-              {rawText}
-            </p>
-          </div>
+        {!hasTranscription && !retrying && entry.raw_text?.trim() && (
+          // Everything was corrected away, leaving no letters to put it under.
+          <p
+            title={t("settings.history.rawText")}
+            className="w-full text-xs text-ink-3 select-text cursor-text break-words"
+          >
+            {entry.raw_text.trim()}
+          </p>
         )}
-        {foldable && (expanded || overflows) && (
+        {hasTranscription && !retrying && (expanded || overflows) && (
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}
