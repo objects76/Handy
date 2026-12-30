@@ -81,7 +81,7 @@ Handy is a cross-platform desktop speech-to-text application built with Tauri 2.
 - `own_voice.rs` - "Only My Voice": registering a voice and fetching the model that recognizes it
 - `overlay.rs` - Recording overlay window (platform-specific)
 - `post_processing.rs` - Runs a transcript through the language model the user set up
-- `take_name.rs` - Names a dictation's recording after the time and the app in use
+- `take_name.rs` - Names a dictation's recording after the time and the app it was typed into
 - `linux_typing.rs` - The Linux tools that type and paste (xdotool, wtype, dotool, ydotool, wl-copy)
 - `signal_handle.rs` - `send_transcription_input()` reusable function
 - `utils.rs` - Platform detection helpers
