@@ -221,28 +221,57 @@ test("a word removed as text doesn't come back from the input box", async ({
   ).toBeVisible();
 });
 
-test("history shows the text from before corrections", async ({ page }) => {
-  const content = await openSection(page, "history", "en");
-  await expect(content.getByText("Before corrections")).toBeVisible();
-  await expect(
-    content.getByText("안녕하세요. 음 회의는 세 시입니다."),
-  ).toBeVisible();
-});
-
-test("a long raw text folds even when the corrected one is short", async ({
+test("history shows the raw letters under the ones that were corrected", async ({
   page,
 }) => {
-  const raw = "음 회의는 세 시입니다. ".repeat(60).trim();
-  const entry = { ...HISTORY.entries[0], raw_text: raw };
+  const show = async (raw_text: string | null) => {
+    await useFakeBackend(
+      page,
+      { ...EVERYTHING, app_language: "en" },
+      {
+        get_history_entries: {
+          ...HISTORY,
+          entries: [{ ...HISTORY.entries[0], raw_text }],
+        },
+      },
+    );
+    await sidebarEntry(page, SECTIONS.history.en).click();
+    await expect(page.locator("p.select-text")).toBeVisible();
+    return page
+      .locator("[data-raw]")
+      .evaluateAll((all) =>
+        all.map((one) => [
+          one.textContent?.replace("\u200b", ""),
+          one.getAttribute("data-raw"),
+        ]),
+      );
+  };
+
+  expect(await show("안녕하세요. 음 회의는 세 시입니다.")).toEqual([
+    ["", "음"],
+    ["3", "세"],
+  ]);
+  expect(await show(" 안녕하세요. 회의는 3시입니다.\n")).toEqual([]);
+  expect(await show(null)).toEqual([]);
+});
+
+test("a long corrected text folds with its raw letters", async ({ page }) => {
+  const say = (count: string) => `회의는 ${count} 시입니다. `.repeat(60).trim();
+  const entry = {
+    ...HISTORY.entries[0],
+    transcription_text: say("3"),
+    raw_text: say("세"),
+  };
   await useFakeBackend(
     page,
     { ...EVERYTHING, app_language: "en" },
     { get_history_entries: { ...HISTORY, entries: [entry] } },
   );
   await sidebarEntry(page, SECTIONS.history.en).click();
-  const shown = page.getByText(raw);
+  const shown = page.locator("p.select-text");
   const height = async () => (await shown.boundingBox())!.height;
 
+  await expect(page.locator("[data-raw]")).toHaveCount(60);
   const folded = await height();
   await page.getByRole("button", { name: "Show more" }).click();
   expect(await height()).toBeGreaterThan(folded * 2);
