@@ -96,6 +96,7 @@ export const HistoryEntryRow: React.FC<HistoryEntryRowProps> = ({
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const textRef = useRef<HTMLParagraphElement>(null);
+  const rawTextRef = useRef<HTMLParagraphElement>(null);
   // The words being corrected, while the dialog is open.
   const [correcting, setCorrecting] = useState<string | null>(null);
 
@@ -107,18 +108,22 @@ export const HistoryEntryRow: React.FC<HistoryEntryRowProps> = ({
   const hasTranscription = entry.transcription_text.trim().length > 0;
   // Shown even when it equals the text, which says nothing was corrected.
   const rawText = retrying ? "" : (entry.raw_text?.trim() ?? "");
-  const folded = hasTranscription && !retrying && !expanded;
+  const foldable = !retrying && (hasTranscription || rawText.length > 0);
+  const folded = foldable && !expanded;
 
-  // Offer "Show more" only when the folded text is actually cut off.
+  // Offer "Show more" only when either folded text is actually cut off.
   useLayoutEffect(() => {
-    const el = textRef.current;
-    if (!el || !folded) return;
-    const measure = () => setOverflows(el.scrollHeight > el.clientHeight + 1);
+    if (!folded) return;
+    const texts = [textRef.current, rawTextRef.current].filter(
+      (el) => el !== null,
+    );
+    const measure = () =>
+      setOverflows(texts.some((el) => el.scrollHeight > el.clientHeight + 1));
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(el);
+    texts.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [folded, entry.transcription_text]);
+  }, [folded, entry.transcription_text, rawText]);
 
   const handleLoadAudio = useCallback(
     () => getAudioUrl(entry.file_name),
@@ -275,14 +280,15 @@ export const HistoryEntryRow: React.FC<HistoryEntryRowProps> = ({
               {t("settings.history.rawText")}
             </p>
             <p
+              ref={rawTextRef}
               className="text-ink-2 select-text cursor-text whitespace-pre-wrap break-words"
-              style={folded && overflows ? FOLDED : undefined}
+              style={folded ? FOLDED : undefined}
             >
               {rawText}
             </p>
           </div>
         )}
-        {hasTranscription && !retrying && (expanded || overflows) && (
+        {foldable && (expanded || overflows) && (
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}
