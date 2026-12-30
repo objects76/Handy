@@ -24,6 +24,12 @@ pub fn ended_on_its_own(shortcut_str: &str) -> bool {
     matches!(shortcut_str, ENDED_BY_SILENCE | ENDED_BY_REQUEST)
 }
 
+/// Whether a stop with this shortcut string came from a question or a request
+/// typed at a pause.
+pub fn ended_by_request(shortcut_str: &str) -> bool {
+    shortcut_str == ENDED_BY_REQUEST
+}
+
 /// Typing at pauses keeps the microphone on until the user ends the session.
 /// This much silence ends it for someone who walked away.
 const END_AFTER_SILENCE: Duration = Duration::from_secs(30);
