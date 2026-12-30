@@ -11,7 +11,7 @@ use crate::post_processing::process_transcription_output;
 use crate::request_ending::ends_in_request;
 use crate::settings::{get_settings, OverlayStyle};
 use crate::shortcut;
-use crate::take_name::new_recording_name;
+use crate::take_name::{add_active_app, new_recording_name};
 use crate::transcription_coordinator::ended_on_its_own;
 use crate::tray::{set_tray_state, TrayIconState};
 use crate::typing_queue::TypingTurn;
@@ -487,6 +487,7 @@ impl Take {
             if !wav_saved {
                 return;
             }
+            let file_name = add_active_app(hm.recordings_dir(), file_name);
             if let Err(e) = hm.save_entry(
                 file_name,
                 transcription,

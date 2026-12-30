@@ -8,18 +8,40 @@ use chrono::{DateTime, Local};
 /// Keeps the name well below the 255 bytes a file system allows.
 const MAX_APP_CHARS: usize = 50;
 
-/// A name that no recording in `dir` has yet, for the app in use now.
+/// A name for a recording made now that no other in `dir` has.
 pub fn new_recording_name(dir: &Path) -> String {
-    unused_name(dir, Local::now(), active_app().as_deref())
+    unused_name(dir, &time_stem(Local::now()))
+}
+
+/// Adds the app in use now to the name of the recording `name`. Call right
+/// before typing the text: the user may have switched windows since the
+/// recording ended. Returns the name the recording then has.
+pub fn add_active_app(dir: &Path, name: String) -> String {
+    match active_app().as_deref().and_then(file_safe) {
+        Some(app) => add_app(dir, name, &app),
+        None => name,
+    }
+}
+
+fn add_app(dir: &Path, name: String, app: &str) -> String {
+    let stem = name.strip_suffix(".wav").unwrap_or(&name);
+    let with_app = unused_name(dir, &format!("{stem}-{app}"));
+    match std::fs::rename(dir.join(&name), dir.join(&with_app)) {
+        Ok(()) => with_app,
+        Err(e) => {
+            log::warn!("Couldn't add the app to the name of {name}: {e}");
+            name
+        }
+    }
+}
+
+fn time_stem(time: DateTime<Local>) -> String {
+    format!("handy-{}", time.format("%Y%m%d-%H%M%S"))
 }
 
 /// Parts of a dictation can end within the same second, so later ones get a
 /// number.
-fn unused_name(dir: &Path, time: DateTime<Local>, app: Option<&str>) -> String {
-    let mut stem = format!("handy-{}", time.format("%Y%m%d-%H%M%S"));
-    if let Some(app) = app.and_then(file_safe) {
-        stem = format!("{stem}-{app}");
-    }
+fn unused_name(dir: &Path, stem: &str) -> String {
     std::iter::once(format!("{stem}.wav"))
         .chain((2..).map(|n| format!("{stem}-{n}.wav")))
         .find(|name| !dir.join(name).exists())
@@ -54,6 +76,8 @@ fn active_app() -> Option<String> {
     })
 }
 
+/// Not looked up on macOS and Windows: their recordings are named after the
+/// time alone.
 #[cfg(not(target_os = "linux"))]
 fn active_app() -> Option<String> {
     None
@@ -87,34 +111,30 @@ mod tests {
     use super::*;
     use chrono::TimeZone;
 
-    fn time() -> DateTime<Local> {
-        Local.with_ymd_and_hms(2026, 12, 30, 9, 31, 40).unwrap()
-    }
-
     #[test]
     fn named_after_the_time_and_the_app() {
-        let dir = tempfile::tempdir().unwrap();
-        let name = |app| unused_name(dir.path(), time(), app);
-        assert_eq!(
-            name(Some("Google-chrome")),
-            "handy-20261230-093140-Google-chrome.wav"
-        );
-        assert_eq!(name(None), "handy-20261230-093140.wav");
-        assert_eq!(name(Some(" / ")), "handy-20261230-093140.wav");
-    }
-
-    #[test]
-    fn a_name_in_use_gets_a_number() {
+        let time = Local.with_ymd_and_hms(2026, 12, 30, 9, 31, 40).unwrap();
         let dir = tempfile::tempdir().unwrap();
         for expected in [
             "handy-20261230-093140-Code.wav",
             "handy-20261230-093140-Code-2.wav",
             "handy-20261230-093140-Code-3.wav",
         ] {
-            let name = unused_name(dir.path(), time(), Some("Code"));
-            assert_eq!(name, expected);
-            std::fs::write(dir.path().join(name), "").unwrap();
+            let name = unused_name(dir.path(), &time_stem(time));
+            assert_eq!(name, "handy-20261230-093140.wav");
+            std::fs::write(dir.path().join(&name), "audio").unwrap();
+            let renamed = add_app(dir.path(), name.clone(), "Code");
+            assert_eq!(renamed, expected);
+            assert!(!dir.path().join(name).exists());
+            assert_eq!(std::fs::read(dir.path().join(renamed)).unwrap(), b"audio");
         }
+    }
+
+    #[test]
+    fn keeps_its_name_when_it_cant_be_renamed() {
+        let dir = tempfile::tempdir().unwrap();
+        let name = "handy-20261230-093140.wav".to_string();
+        assert_eq!(add_app(dir.path(), name.clone(), "Code"), name);
     }
 
     #[test]
@@ -122,6 +142,7 @@ mod tests {
         assert_eq!(file_safe("../a b/c").unwrap(), ".._a_b_c");
         assert_eq!(file_safe("카카오톡.exe").unwrap(), "카카오톡.exe");
         assert_eq!(file_safe(&"가".repeat(200)).unwrap().chars().count(), 50);
+        assert_eq!(file_safe(" / "), None);
     }
 
     /// Needs an X server with a window manager and a focused xterm.
