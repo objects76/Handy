@@ -724,6 +724,14 @@
       "showMore": "عرض المزيد",
       "showLess": "عرض أقل",
       "rawText": "قبل التصحيح",
+      "marks": {
+        "typedAtPause": "كُتب عند التوقف",
+        "endedBy": {
+          "user": "أنهيته أنت",
+          "request": "انتهى بعد طلب",
+          "silence": "انتهى بعد صمت"
+        }
+      },
       "dropTitle": "أفلت الملف لنسخه",
       "dropDescription": "سيظهر في السجل.",
       "correctWord": "تصحيح كلمة",

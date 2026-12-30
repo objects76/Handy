@@ -724,6 +724,14 @@
       "showMore": "Afficher plus",
       "showLess": "Afficher moins",
       "rawText": "Avant corrections",
+      "marks": {
+        "typedAtPause": "Saisi lors d'une pause",
+        "endedBy": {
+          "user": "Arrêté par vous",
+          "request": "Arrêté après une demande",
+          "silence": "Arrêté après un silence"
+        }
+      },
       "dropTitle": "Déposez pour transcrire",
       "dropDescription": "Il apparaîtra dans l'historique.",
       "correctWord": "Corriger un mot",

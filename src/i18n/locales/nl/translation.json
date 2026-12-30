@@ -724,6 +724,14 @@
       "showMore": "Meer tonen",
       "showLess": "Minder tonen",
       "rawText": "Vóór correcties",
+      "marks": {
+        "typedAtPause": "Getypt bij een pauze",
+        "endedBy": {
+          "user": "Door jou beëindigd",
+          "request": "Beëindigd na een verzoek",
+          "silence": "Beëindigd na stilte"
+        }
+      },
       "dropTitle": "Loslaten om te transcriberen",
       "dropDescription": "Het verschijnt in de geschiedenis.",
       "correctWord": "Woord corrigeren",

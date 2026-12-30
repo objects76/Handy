@@ -221,6 +221,59 @@ test("a word removed as text doesn't come back from the input box", async ({
   ).toBeVisible();
 });
 
+test("history marks how a dictation ended and what was on", async ({
+  page,
+}) => {
+  const state = {
+    typed_at_pause: false,
+    is_request: false,
+    ended_by: null,
+    model: "cohere",
+    type_on_pause_ms: 2000,
+    end_on_request: true,
+    own_voice_only: false,
+    vad_enabled: true,
+    auto_submit: null,
+    korean_numbers_as_digits: true,
+    filler_word_removal_enabled: true,
+    translate_to_english: false,
+  };
+  const entry = (id: number, changes: object) => ({
+    ...HISTORY.entries[0],
+    id,
+    dictation_state: { ...state, ...changes },
+  });
+  const entries = [
+    entry(5, { typed_at_pause: true, is_request: true, ended_by: "request" }),
+    entry(4, { typed_at_pause: true }),
+    entry(3, { ended_by: "user", own_voice_only: true, auto_submit: "enter" }),
+    // Finishing after a request needs typing at pauses.
+    entry(2, { ended_by: "user", type_on_pause_ms: 0 }),
+    // From before the state was kept.
+    HISTORY.entries[0],
+  ];
+  const content = await openSection(page, "history", "en", {
+    get_history_entries: { ...HISTORY, entries },
+  });
+  const marks = content.getByRole("list");
+  await expect(marks).toHaveCount(4);
+  const shown = await marks.evaluateAll((rows) =>
+    rows.map((row) => [...row.children].map((mark) => mark.textContent)),
+  );
+  expect(shown).toEqual([
+    ["Typed at a pause", "Ended after a request"],
+    ["Typed at a pause", "Finish After a Request"],
+    [
+      "Ended by you",
+      "Type at Pauses",
+      "Finish After a Request",
+      "Only My Voice",
+      "Auto Submit",
+    ],
+    ["Ended by you"],
+  ]);
+});
+
 test("history shows the raw letters under the ones that were corrected", async ({
   page,
 }) => {

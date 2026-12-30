@@ -724,6 +724,14 @@
       "showMore": "Show more",
       "showLess": "Show less",
       "rawText": "Before corrections",
+      "marks": {
+        "typedAtPause": "Typed at a pause",
+        "endedBy": {
+          "user": "Ended by you",
+          "request": "Ended after a request",
+          "silence": "Ended after silence"
+        }
+      },
       "dropTitle": "Drop to transcribe",
       "dropDescription": "It'll show up in History.",
       "correctWord": "Correct a word",

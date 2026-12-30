@@ -724,6 +724,14 @@
       "showMore": "Mostra di più",
       "showLess": "Mostra di meno",
       "rawText": "Prima delle correzioni",
+      "marks": {
+        "typedAtPause": "Scritto durante una pausa",
+        "endedBy": {
+          "user": "Terminato da te",
+          "request": "Terminato dopo una richiesta",
+          "silence": "Terminato per silenzio"
+        }
+      },
       "dropTitle": "Rilascia per trascrivere",
       "dropDescription": "Comparirà nella cronologia.",
       "correctWord": "Correggi una parola",

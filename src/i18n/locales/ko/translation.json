@@ -724,6 +724,14 @@
       "showMore": "더 보기",
       "showLess": "간략히 보기",
       "rawText": "교정 전 원문",
+      "marks": {
+        "typedAtPause": "말을 쉴 때 입력됨",
+        "endedBy": {
+          "user": "직접 끝냄",
+          "request": "질문이나 부탁으로 끝남",
+          "silence": "말이 없어 끝남"
+        }
+      },
       "dropTitle": "놓아서 받아쓰기",
       "dropDescription": "기록에 표시됩니다.",
       "correctWord": "틀린 단어 고치기",

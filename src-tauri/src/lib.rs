@@ -11,6 +11,7 @@ mod clipboard;
 #[cfg(target_os = "linux")]
 mod clipboard_formats;
 mod commands;
+mod dictation_state;
 pub mod engine_supervisor;
 mod enter_listener;
 mod helpers;

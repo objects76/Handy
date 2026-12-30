@@ -1,5 +1,6 @@
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
 use crate::audio_toolkit::{SilenceAlert, TakenAudio, VadPolicy};
+use crate::dictation_state::{DictationState, EndedBy};
 use crate::managers::audio::{recording_notice_code, AudioRecordingManager};
 use crate::managers::history::HistoryManager;
 use crate::managers::model::ModelManager;
@@ -12,7 +13,7 @@ use crate::request_ending::ends_in_request;
 use crate::settings::{get_settings, OverlayStyle};
 use crate::shortcut;
 use crate::take_name::{add_active_app, new_recording_name};
-use crate::transcription_coordinator::{ended_by_request, ended_on_its_own};
+use crate::transcription_coordinator::ended_by;
 use crate::tray::{set_tray_state, TrayIconState};
 use crate::typing_queue::TypingTurn;
 use crate::utils::{
@@ -382,8 +383,7 @@ impl ShortcutAction for TranscribeAction {
             take: Take::new(app, rm, self.post_process),
             tm,
             use_streaming_overlay,
-            ended_on_its_own: ended_on_its_own(shortcut_str),
-            ended_by_request: ended_by_request(shortcut_str),
+            ended_by: ended_by(shortcut_str),
             stop_time,
         };
         tauri::async_runtime::spawn(async move {
@@ -445,11 +445,13 @@ impl Take {
     }
 
     /// Transcribes `samples` and prepares the text for typing. Adds a history
-    /// entry, also when transcribing fails, so the user can retry it. `None`
-    /// once cancelled.
+    /// entry with `state`, also when transcribing fails, so the user can retry
+    /// it. `None` once cancelled.
     async fn to_text(
         &self,
         samples: Vec<f32>,
+        mut state: DictationState,
+        turn: &mut TypingTurn,
         show_post_processing: impl FnOnce(),
     ) -> Option<Result<TakeText, anyhow::Error>> {
         let hm = Arc::clone(&self.app.state::<Arc<HistoryManager>>());
@@ -484,26 +486,28 @@ impl Take {
             return None;
         }
 
-        let save = |transcription, post_processed, prompt| {
+        let save = |transcription, state, post_processed, prompt| {
             if !wav_saved {
                 return;
             }
             let file_name = add_active_app(hm.recordings_dir(), file_name);
-            if let Err(e) = hm.save_entry(
+            match hm.save_entry(
                 file_name,
                 transcription,
+                state,
                 self.post_process,
                 post_processed,
                 prompt,
             ) {
-                error!("Failed to save history entry: {e}");
+                Ok(entry) => turn.saved_as(entry.id),
+                Err(e) => error!("Failed to save history entry: {e}"),
             }
         };
         let transcription = match result.map_err(anyhow::Error::from).flatten() {
             Ok(transcription) => transcription,
             Err(e) => {
                 error!("Transcription failed: {e}");
-                save(Transcription::default(), None, None);
+                save(Transcription::default(), state, None, None);
                 return Some(Err(e));
             }
         };
@@ -526,8 +530,10 @@ impl Take {
         }
         // As spoken: post-processing may rewrite or translate the ending.
         let is_request = ends_in_request(&transcription.text);
+        state.is_request = is_request;
         save(
             transcription,
+            state,
             processed.post_processed_text,
             processed.post_process_prompt,
         );
@@ -575,8 +581,7 @@ struct StoppedDictation {
     take: Take,
     tm: Arc<TranscriptionManager>,
     use_streaming_overlay: bool,
-    ended_on_its_own: bool,
-    ended_by_request: bool,
+    ended_by: EndedBy,
     stop_time: Instant,
 }
 
@@ -617,13 +622,24 @@ impl StoppedDictation {
         if samples.is_empty() {
             debug!("Recording produced no audio samples; skipping persistence");
             self.tm.cancel_stream();
+            // Everything was typed at pauses, so the last part tells the end.
+            if let Some(entry) = turn.last_entry() {
+                let hm = app.state::<Arc<HistoryManager>>();
+                if let Err(e) = hm.set_ended_by(entry, self.ended_by) {
+                    error!("Failed to save how the recording ended: {e}");
+                }
+            }
             self.submit_request(&mut turn).await;
             let outcome = empty_outcome(input_silent, turn.follows_text());
             self.finish_without_text(outcome, only_other_voices, 0);
             return;
         }
 
-        let text = self.take.to_text(samples, || {
+        let state = DictationState {
+            ended_by: Some(self.ended_by),
+            ..DictationState::new(&get_settings(app))
+        };
+        let text = self.take.to_text(samples, state, &mut turn, || {
             if self.use_streaming_overlay {
                 self.tm.emit_stream_working(StreamWorkKind::Polishing);
             } else {
@@ -653,7 +669,7 @@ impl StoppedDictation {
     /// a pause, which never submits, and no text came after it whose paste would
     /// have. Not needed if the user already pressed Enter.
     async fn submit_request(&self, turn: &mut TypingTurn) {
-        if !self.ended_by_request || turn.enter_pressed() {
+        if self.ended_by != EndedBy::Request || turn.enter_pressed() {
             return;
         }
         let app = self.take.app.clone();
@@ -669,6 +685,11 @@ impl StoppedDictation {
     fn hide(&self) {
         utils::hide_recording_overlay(&self.take.app);
         set_tray_state(&self.take.app, TrayIconState::Idle);
+    }
+
+    /// Handy ended it, which the user may not have noticed.
+    fn ended_on_its_own(&self) -> bool {
+        self.ended_by != EndedBy::User
     }
 
     fn emit_complete(&self, outcome: TranscriptionOutcome, sample_count: usize) {
@@ -699,7 +720,7 @@ impl StoppedDictation {
                 Notice::new(NoticeCode::MicrophoneSilent, NoticeSource::Dictation),
             );
         } else {
-            utils::finish_recording_overlay(app, self.ended_on_its_own);
+            utils::finish_recording_overlay(app, self.ended_on_its_own());
         }
         set_tray_state(app, TrayIconState::Idle);
         self.emit_complete(outcome, sample_count);
@@ -748,7 +769,7 @@ impl StoppedDictation {
         };
         match (owns_ui(), paste_notice(&pasted, result.post_process_failed)) {
             (true, Some(notice)) => notices::raise(app, notice),
-            (true, None) => utils::finish_recording_overlay(app, self.ended_on_its_own),
+            (true, None) => utils::finish_recording_overlay(app, self.ended_on_its_own()),
             (false, Some(notice)) => notices::raise_without_overlay(app, notice),
             (false, None) => {}
         }
@@ -769,7 +790,11 @@ async fn type_part(take: Take, mut recorded: TakenAudio, mut turn: TypingTurn) {
     }
 
     let samples = std::mem::take(&mut recorded.samples);
-    let result = match take.to_text(samples, || {}).await {
+    let state = DictationState {
+        typed_at_pause: true,
+        ..DictationState::new(&get_settings(app))
+    };
+    let result = match take.to_text(samples, state, &mut turn, || {}).await {
         None => return,
         Some(Err(e)) => {
             notices::raise_without_overlay(app, transcription_failed_notice(&e));

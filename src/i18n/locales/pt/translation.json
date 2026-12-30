@@ -724,6 +724,14 @@
       "showMore": "Mostrar mais",
       "showLess": "Mostrar menos",
       "rawText": "Antes das correções",
+      "marks": {
+        "typedAtPause": "Digitado em uma pausa",
+        "endedBy": {
+          "user": "Encerrado por você",
+          "request": "Encerrado após um pedido",
+          "silence": "Encerrado por silêncio"
+        }
+      },
       "dropTitle": "Solte para transcrever",
       "dropDescription": "Ele aparecerá no histórico.",
       "correctWord": "Corrigir uma palavra",

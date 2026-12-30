@@ -724,6 +724,14 @@
       "showMore": "Xem thêm",
       "showLess": "Thu gọn",
       "rawText": "Trước khi sửa",
+      "marks": {
+        "typedAtPause": "Nhập khi tạm dừng",
+        "endedBy": {
+          "user": "Bạn đã kết thúc",
+          "request": "Kết thúc sau yêu cầu",
+          "silence": "Kết thúc do im lặng"
+        }
+      },
       "dropTitle": "Thả để chép lời",
       "dropDescription": "Nó sẽ xuất hiện trong Lịch sử.",
       "correctWord": "Sửa từ",

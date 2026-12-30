@@ -12,6 +12,7 @@ use crate::enter_listener::EnterListener;
 struct Finished {
     session: u64,
     last_char: Option<char>,
+    last_entry: Option<i64>,
     enter: Option<EnterListener>,
 }
 
@@ -23,6 +24,8 @@ pub struct TypingTurn {
     before: Option<oneshot::Receiver<Finished>>,
     done: Option<oneshot::Sender<Finished>>,
     last_char: Option<char>,
+    /// The latest history entry of this dictation.
+    last_entry: Option<i64>,
     /// Listens since the last part was typed.
     enter: Option<EnterListener>,
 }
@@ -40,6 +43,7 @@ impl TypingTurn {
             before,
             done: Some(done),
             last_char: None,
+            last_entry: None,
             enter: None,
         }
     }
@@ -57,6 +61,7 @@ impl TypingTurn {
         if let Ok(finished) = before.await {
             if finished.session == self.session {
                 self.last_char = finished.last_char;
+                self.last_entry = finished.last_entry;
                 self.enter = finished.enter;
             }
         }
@@ -65,6 +70,16 @@ impl TypingTurn {
     /// Whether an earlier part of this dictation was typed.
     pub fn follows_text(&self) -> bool {
         self.last_char.is_some()
+    }
+
+    /// The history entry of the latest part, this one included once saved.
+    pub fn last_entry(&self) -> Option<i64> {
+        self.last_entry
+    }
+
+    /// Records that this part was saved as history entry `id`.
+    pub fn saved_as(&mut self, id: i64) {
+        self.last_entry = Some(id);
     }
 
     /// Starts listening for an Enter that sends this part, for the next one.
@@ -103,6 +118,7 @@ impl Drop for TypingTurn {
             let _ = done.send(Finished {
                 session: self.session,
                 last_char: self.last_char,
+                last_entry: self.last_entry,
                 enter: self.enter.take(),
             });
         }
@@ -130,11 +146,18 @@ mod tests {
         ];
         let tasks: Vec<_> = parts
             .into_iter()
-            .map(|(session, text, delay)| {
+            .enumerate()
+            .map(|(index, (session, text, delay))| {
                 let mut turn = TypingTurn::join(session);
                 let typed = Arc::clone(&typed);
                 tokio::spawn(async move {
                     turn.wait().await;
+                    // The parts before it are saved, those of another
+                    // dictation don't count.
+                    let entry = i64::try_from(index).unwrap();
+                    let first = text == "안녕하세요." || session == 2;
+                    assert_eq!(turn.last_entry(), (!first).then(|| entry - 1));
+                    turn.saved_as(entry);
                     tokio::time::sleep(Duration::from_millis(delay)).await;
                     let text = turn.spaced(text.to_string());
                     typed.lock().unwrap().push_str(&text);

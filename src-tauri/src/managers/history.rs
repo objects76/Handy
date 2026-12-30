@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use tauri::AppHandle;
 use tauri_specta::Event;
 
+use crate::dictation_state::{DictationState, EndedBy};
 use crate::language_detection::{LanguageDecision, LanguageSource};
 use crate::managers::transcription::Transcription;
 use crate::settings::{get_settings, RecordingRetentionPeriod};
@@ -39,12 +40,18 @@ static MIGRATIONS: &[M] = &[
 
 /// Nullable columns added outside [`MIGRATIONS`]; see
 /// [`HistoryManager::apply_migrations`].
-const ADDED_COLUMNS: &[&str] = &["source_name", "language", "language_source", "raw_text"];
+const ADDED_COLUMNS: &[&str] = &[
+    "source_name",
+    "language",
+    "language_source",
+    "raw_text",
+    "dictation_state",
+];
 
 /// Every column a [`HistoryEntry`] is read from.
 const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcription_text, \
     post_processed_text, post_process_prompt, post_process_requested, source_name, language, \
-    language_source, raw_text";
+    language_source, raw_text, dictation_state";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -86,6 +93,8 @@ pub struct HistoryEntry {
     /// What the model returned, before Handy corrected it into
     /// `transcription_text`; `None` before it was recorded.
     pub raw_text: Option<String>,
+    /// How it was dictated; `None` for a file, or before it was recorded.
+    pub dictation_state: Option<DictationState>,
 }
 
 pub struct HistoryManager {
@@ -278,6 +287,9 @@ impl HistoryManager {
                 .as_deref()
                 .and_then(LanguageSource::parse),
             raw_text: row.get("raw_text")?,
+            dictation_state: row
+                .get::<_, Option<String>>("dictation_state")?
+                .and_then(|state| serde_json::from_str(&state).ok()),
         })
     }
 
@@ -291,6 +303,7 @@ impl HistoryManager {
         &self,
         file_name: String,
         transcription: Transcription,
+        dictation_state: DictationState,
         post_process_requested: bool,
         post_processed_text: Option<String>,
         post_process_prompt: Option<String>,
@@ -305,6 +318,7 @@ impl HistoryManager {
             language,
             language_source,
             raw_text: transcription.raw_text,
+            dictation_state: Some(dictation_state),
             ..Default::default()
         })?;
 
@@ -328,6 +342,11 @@ impl HistoryManager {
     fn insert_entry(&self, mut entry: HistoryEntry) -> Result<HistoryEntry> {
         entry.timestamp = Utc::now().timestamp();
         entry.title = self.format_timestamp_title(entry.timestamp);
+        let dictation_state = entry
+            .dictation_state
+            .as_ref()
+            .map(serde_json::to_string)
+            .transpose()?;
 
         let conn = self.get_connection()?;
         conn.execute(
@@ -343,8 +362,9 @@ impl HistoryManager {
                 source_name,
                 language,
                 language_source,
-                raw_text
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                raw_text,
+                dictation_state
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             params![
                 &entry.file_name,
                 entry.timestamp,
@@ -358,6 +378,7 @@ impl HistoryManager {
                 &entry.language,
                 entry.language_source.map(LanguageSource::as_str),
                 &entry.raw_text,
+                dictation_state,
             ],
         )?;
         entry.id = conn.last_insert_rowid();
@@ -412,6 +433,33 @@ impl HistoryManager {
         });
 
         Ok(entry)
+    }
+
+    /// Records what ended the recording that entry `id` was the last part of.
+    pub fn set_ended_by(&self, id: i64, ended_by: EndedBy) -> Result<()> {
+        let conn = self.get_connection()?;
+        // `None` if the user has deleted it by now.
+        if let Some(entry) = Self::set_ended_by_with_conn(&conn, id, ended_by)? {
+            self.emit_update(HistoryUpdatePayload::Updated { entry });
+        }
+        Ok(())
+    }
+
+    fn set_ended_by_with_conn(
+        conn: &Connection,
+        id: i64,
+        ended_by: EndedBy,
+    ) -> Result<Option<HistoryEntry>> {
+        let Some(mut entry) = Self::query_entry(conn, "WHERE id = ?1", [id])? else {
+            return Ok(None);
+        };
+        let state = entry.dictation_state.get_or_insert_default();
+        state.ended_by = Some(ended_by);
+        conn.execute(
+            "UPDATE transcription_history SET dictation_state = ?1 WHERE id = ?2",
+            params![serde_json::to_string(state)?, id],
+        )?;
+        Ok(Some(entry))
     }
 
     pub fn cleanup_old_entries(&self) -> Result<()> {
@@ -629,7 +677,8 @@ mod tests {
                 source_name TEXT,
                 language TEXT,
                 language_source TEXT,
-                raw_text TEXT
+                raw_text TEXT,
+                dictation_state TEXT
             );",
         )
         .expect("create transcription_history table");
@@ -739,6 +788,42 @@ mod tests {
         .expect("set raw text");
         assert_eq!(latest().raw_text.as_deref(), Some("도커 세 개"));
         assert_eq!(latest().transcription_text, "Docker 3개");
+    }
+
+    #[test]
+    fn the_end_of_a_recording_is_added_to_the_state_of_its_last_part() {
+        let conn = setup_conn();
+        insert_entry(&conn, 100, "확인해 주세요", None);
+        let latest = || {
+            HistoryManager::get_latest_entry_with_conn(&conn)
+                .unwrap()
+                .unwrap()
+        };
+        assert_eq!(latest().dictation_state, None);
+
+        // A field this version doesn't know is ignored, a missing one is default.
+        conn.execute(
+            r#"UPDATE transcription_history SET dictation_state =
+                '{"typed_at_pause":true,"model":"m","from_the_future":1}'"#,
+            [],
+        )
+        .expect("set state");
+        let updated =
+            HistoryManager::set_ended_by_with_conn(&conn, latest().id, EndedBy::Request).unwrap();
+        let expected = DictationState {
+            typed_at_pause: true,
+            ended_by: Some(EndedBy::Request),
+            model: "m".to_string(),
+            ..Default::default()
+        };
+        assert_eq!(updated.unwrap().dictation_state, Some(expected.clone()));
+        assert_eq!(latest().dictation_state, Some(expected));
+
+        assert!(
+            HistoryManager::set_ended_by_with_conn(&conn, 99, EndedBy::User)
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
