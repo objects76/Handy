@@ -314,12 +314,36 @@ pub fn paste(text: String, app_handle: AppHandle) -> Result<PasteOutcome, String
 }
 
 /// [`paste`] for part of a dictation that is still going: never submits it.
+/// [`submit_typed`] does, if the part turns out to be the last.
 pub fn paste_part(text: String, app_handle: AppHandle) -> Result<PasteOutcome, String> {
     let settings = AppSettings {
         auto_submit: false,
         ..get_settings(&app_handle)
     };
     paste_with(text, app_handle, settings)
+}
+
+/// Submits what [`paste_part`] typed, if auto-submit is on. For a dictation that
+/// ends with nothing left to paste. Call from a worker thread, like [`paste`].
+pub fn submit_typed(app_handle: &AppHandle) {
+    let settings = get_settings(app_handle);
+    if should_send_auto_submit(settings.auto_submit, settings.paste_method) {
+        let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+        send_auto_submit(app_handle, settings.auto_submit_key);
+    }
+}
+
+fn send_auto_submit(app_handle: &AppHandle, key: AutoSubmitKey) {
+    std::thread::sleep(Duration::from_millis(50));
+    #[cfg(target_os = "linux")]
+    let sent = !is_wayland() && send_return_key_via_xtest(key);
+    #[cfg(not(target_os = "linux"))]
+    let sent = false;
+    if sent {
+        info!("Auto-submitted using XTEST");
+    } else if let Err(error) = with_enigo(app_handle, move |enigo| send_return_key(enigo, key)) {
+        log::warn!("Paste succeeded, but auto-submit failed: {error}");
+    }
 }
 
 fn paste_with(
@@ -434,19 +458,7 @@ fn paste_as_configured(
     }
 
     if should_send_auto_submit(settings.auto_submit, paste_method) {
-        std::thread::sleep(Duration::from_millis(50));
-        let auto_submit_key = settings.auto_submit_key;
-        #[cfg(target_os = "linux")]
-        let sent = !is_wayland() && send_return_key_via_xtest(auto_submit_key);
-        #[cfg(not(target_os = "linux"))]
-        let sent = false;
-        if sent {
-            info!("Auto-submitted using XTEST");
-        } else if let Err(error) = with_enigo(&app_handle, move |enigo| {
-            send_return_key(enigo, auto_submit_key)
-        }) {
-            log::warn!("Paste succeeded, but auto-submit failed: {error}");
-        }
+        send_auto_submit(&app_handle, settings.auto_submit_key);
     }
 
     // After pasting, optionally copy to clipboard based on settings
