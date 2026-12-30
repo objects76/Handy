@@ -28,10 +28,11 @@ pub struct DictationState {
     /// The words end in a question or a request, whether or not that ended the
     /// recording.
     pub is_request: bool,
-    /// Set on the last entry of a recording only.
+    /// Set on the last entry of a recording. If that one came out empty, also
+    /// on the one before it, whose words ended the recording.
     pub ended_by: Option<EndedBy>,
 
-    // The settings at that moment.
+    // The settings it ran with.
     pub model: String,
     pub type_on_pause_ms: u64,
     pub end_on_request: bool,
@@ -44,17 +45,36 @@ pub struct DictationState {
     pub translate_to_english: bool,
 }
 
-impl DictationState {
+/// The settings a recording reads once, when it starts. Changing them later
+/// doesn't affect it.
+#[derive(Clone, Copy, Default)]
+pub struct RecordingSettings {
+    pub type_on_pause_ms: u64,
+    pub own_voice_only: bool,
+    pub vad_enabled: bool,
+}
+
+impl RecordingSettings {
     pub fn new(settings: &AppSettings) -> Self {
+        Self {
+            type_on_pause_ms: settings.type_on_pause_ms,
+            own_voice_only: settings.own_voice_only,
+            vad_enabled: settings.vad_enabled,
+        }
+    }
+}
+
+impl DictationState {
+    pub fn new(recording: RecordingSettings, settings: &AppSettings) -> Self {
         Self {
             typed_at_pause: false,
             is_request: false,
             ended_by: None,
             model: settings.selected_model.clone(),
-            type_on_pause_ms: settings.type_on_pause_ms,
+            type_on_pause_ms: recording.type_on_pause_ms,
             end_on_request: settings.end_on_request,
-            own_voice_only: settings.own_voice_only,
-            vad_enabled: settings.vad_enabled,
+            own_voice_only: recording.own_voice_only,
+            vad_enabled: recording.vad_enabled,
             auto_submit: settings.auto_submit.then_some(settings.auto_submit_key),
             korean_numbers_as_digits: settings.korean_numbers_as_digits,
             filler_word_removal_enabled: settings.filler_word_removal_enabled,

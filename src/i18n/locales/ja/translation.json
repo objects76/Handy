@@ -725,10 +725,10 @@
       "showLess": "閉じる",
       "rawText": "修正前のテキスト",
       "marks": {
-        "typedAtPause": "間で入力",
+        "typedAtPause": "話の間に入力済み",
         "endedBy": {
           "user": "自分で終了",
-          "request": "質問や依頼で終了",
+          "request": "質問や依頼のため終了しました",
           "silence": "無音で終了"
         }
       },

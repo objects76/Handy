@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use tauri::AppHandle;
 use tauri_specta::Event;
 
-use crate::dictation_state::{DictationState, EndedBy};
+use crate::dictation_state::DictationState;
 use crate::language_detection::{LanguageDecision, LanguageSource};
 use crate::managers::transcription::Transcription;
 use crate::settings::{get_settings, RecordingRetentionPeriod};
@@ -435,26 +435,30 @@ impl HistoryManager {
         Ok(entry)
     }
 
-    /// Records what ended the recording that entry `id` was the last part of.
-    pub fn set_ended_by(&self, id: i64, ended_by: EndedBy) -> Result<()> {
+    /// Adds to the state of entry `id` what was only known once it was saved.
+    pub fn update_dictation_state(
+        &self,
+        id: i64,
+        change: impl FnOnce(&mut DictationState),
+    ) -> Result<()> {
         let conn = self.get_connection()?;
         // `None` if the user has deleted it by now.
-        if let Some(entry) = Self::set_ended_by_with_conn(&conn, id, ended_by)? {
+        if let Some(entry) = Self::update_dictation_state_with_conn(&conn, id, change)? {
             self.emit_update(HistoryUpdatePayload::Updated { entry });
         }
         Ok(())
     }
 
-    fn set_ended_by_with_conn(
+    fn update_dictation_state_with_conn(
         conn: &Connection,
         id: i64,
-        ended_by: EndedBy,
+        change: impl FnOnce(&mut DictationState),
     ) -> Result<Option<HistoryEntry>> {
         let Some(mut entry) = Self::query_entry(conn, "WHERE id = ?1", [id])? else {
             return Ok(None);
         };
         let state = entry.dictation_state.get_or_insert_default();
-        state.ended_by = Some(ended_by);
+        change(state);
         conn.execute(
             "UPDATE transcription_history SET dictation_state = ?1 WHERE id = ?2",
             params![serde_json::to_string(state)?, id],
@@ -659,6 +663,7 @@ impl HistoryManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dictation_state::EndedBy;
     use rusqlite::{params, Connection};
 
     fn setup_conn() -> Connection {
@@ -809,7 +814,10 @@ mod tests {
         )
         .expect("set state");
         let updated =
-            HistoryManager::set_ended_by_with_conn(&conn, latest().id, EndedBy::Request).unwrap();
+            HistoryManager::update_dictation_state_with_conn(&conn, latest().id, |state| {
+                state.ended_by = Some(EndedBy::Request)
+            })
+            .unwrap();
         let expected = DictationState {
             typed_at_pause: true,
             ended_by: Some(EndedBy::Request),
@@ -820,7 +828,7 @@ mod tests {
         assert_eq!(latest().dictation_state, Some(expected));
 
         assert!(
-            HistoryManager::set_ended_by_with_conn(&conn, 99, EndedBy::User)
+            HistoryManager::update_dictation_state_with_conn(&conn, 99, |_| {})
                 .unwrap()
                 .is_none()
         );

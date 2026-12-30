@@ -725,7 +725,7 @@
       "showLess": "收合",
       "rawText": "修正前的文字",
       "marks": {
-        "typedAtPause": "停頓時輸入",
+        "typedAtPause": "已在停頓時輸入",
         "endedBy": {
           "user": "手動結束",
           "request": "因提問或請求結束",
