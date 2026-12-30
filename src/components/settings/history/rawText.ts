@@ -12,7 +12,9 @@ interface Change<T> {
 }
 
 /** The search is done in steps of this many differences, to bound it. */
-const MAX_EDITS = 1000;
+const MAX_EDITS = 300;
+/** A longer changed stretch was rewritten, so its letters say little. */
+const MAX_LETTERS = 300;
 
 /**
  * The pairs that stayed the same on the way through the first `MAX_EDITS`
@@ -110,23 +112,25 @@ const diff = <T>(before: T[], after: T[]): Change<T>[] => {
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean);
 
-/** Pairs a changed stretch word by word, so that each piece fits on a line. */
+/**
+ * Pairs a changed stretch word by word when it has as many words as before.
+ * Otherwise nothing says which word became which, so it stays one piece.
+ */
 const pair = (raw: string, text: string): TextPiece[] => {
   const rawWords = words(raw);
-  const parts = text.split(/(\s+)/).filter(Boolean);
   const count = words(text).length;
   if (count === 0) {
     const removed = { text: "", raw: rawWords.join(" ") };
     return text ? [removed, { text, raw: "" }] : [removed];
   }
-  let seen = 0;
-  return parts.map((part) => {
-    if (!part.trim()) return { text: part, raw: "" };
-    seen++;
-    // The last word takes whatever is left.
-    const taken = rawWords.splice(0, seen === count ? rawWords.length : 1);
-    return { text: part, raw: taken.join(" ") };
-  });
+  if (count !== rawWords.length) return [{ text, raw: rawWords.join(" ") }];
+  return text
+    .split(/(\s+)/)
+    .filter(Boolean)
+    .map((part) => ({
+      text: part,
+      raw: part.trim() ? (rawWords.shift() ?? "") : "",
+    }));
 };
 
 /**
@@ -135,6 +139,24 @@ const pair = (raw: string, text: string): TextPiece[] => {
  */
 const SEPARATE_LETTERS =
   /^[\p{sc=Hangul}\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Latin}\p{sc=Cyrillic}\p{sc=Greek}\p{N}\p{P}\p{S}\s]*$/u;
+
+/** Letter changes, joined across a space that is all they have in common. */
+const diffLetters = (before: string, after: string): Change<string>[] => {
+  const joined: Change<string>[] = [];
+  const changes = diff(Array.from(before), Array.from(after));
+  changes.forEach((change, i) => {
+    const between = i > 0 && i < changes.length - 1;
+    const blank = change.same && !change.after.join("").trim();
+    const last = joined[joined.length - 1];
+    if (last && !last.same && (!change.same || (between && blank))) {
+      last.before.push(...change.before);
+      last.after.push(...change.after);
+    } else {
+      joined.push(change);
+    }
+  });
+  return joined;
+};
 
 /**
  * Splits the corrected text into pieces, each with the raw letters it
@@ -160,8 +182,11 @@ export const compareWithRaw = (raw: string, text: string): TextPiece[] => {
     }
     const before = block.before.join(" ");
     const trimmed = after.trimEnd();
-    const changes = SEPARATE_LETTERS.test(before + trimmed)
-      ? diff(Array.from(before), Array.from(trimmed))
+    const byLetter =
+      Math.max(before.length, trimmed.length) <= MAX_LETTERS &&
+      SEPARATE_LETTERS.test(before + trimmed);
+    const changes = byLetter
+      ? diffLetters(before, trimmed)
       : [{ before: [before], after: [trimmed], same: false }];
     for (const change of changes) {
       const changed = change.after.join("");
