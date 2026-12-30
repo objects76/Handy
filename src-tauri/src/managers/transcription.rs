@@ -24,7 +24,7 @@ use anyhow::Result;
 use chunked::{ChunkSetup, ChunkedDecode};
 use live::LiveSession;
 use log::{debug, error, info, warn};
-use policy::{batch_decode, live_decode, BatchDecode, ModelTraits};
+use policy::{batch_decode, finishes_in_batch, live_decode, BatchDecode, LiveDecode, ModelTraits};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -134,10 +134,30 @@ enum StreamCmd {
         reply: mpsc::Sender<StreamFinalizeReply>,
         samples: usize,
     },
+    /// As `Finalize`, for the part of a recording said so far: what is fed
+    /// next is decoded as a new part.
+    FinalizePart {
+        reply: mpsc::Sender<StreamFinalizeReply>,
+        samples: usize,
+    },
     Cancel,
 }
 
 type StreamFinalizeReply = Result<Option<RunOutcome>, EngineError>;
+
+/// The live decode of one part of a recording, on its way.
+pub struct LivePart(mpsc::Receiver<StreamFinalizeReply>);
+
+impl LivePart {
+    /// Waits for its result, as for [`TranscriptionManager::finalize_live`].
+    fn wait(self) -> Result<Option<RunOutcome>> {
+        match self.0.recv() {
+            Ok(Ok(outcome)) => Ok(outcome),
+            Ok(Err(e)) => Err(e.into()),
+            Err(_) => Ok(None),
+        }
+    }
+}
 
 /// Routes real-time audio frames to the active streaming worker. Shared between
 /// the [`TranscriptionManager`] (opens/closes the route) and the audio recorder's
@@ -203,9 +223,15 @@ impl StreamRouter {
         if !self.open.load(Ordering::Relaxed) {
             return;
         }
-        if let Some(route) = self.route.lock().unwrap().as_ref() {
-            let _ = route.tx.send(StreamCmd::Feed(frame.to_vec()));
-        }
+        self.send(StreamCmd::Feed(frame.to_vec()));
+    }
+
+    /// Whether there was a worker to send it to.
+    fn send(&self, cmd: StreamCmd) -> bool {
+        let route = self.route.lock().unwrap();
+        route
+            .as_ref()
+            .is_some_and(|route| route.tx.send(cmd).is_ok())
     }
 
     /// Whether a stream is pending or active.
@@ -338,11 +364,7 @@ impl TranscriptionManager {
 
         // While recording or transcribing a file, keep the idle timer fresh so
         // the model is never unloaded mid-session.
-        let is_recording = self
-            .app_handle
-            .try_state::<Arc<AudioRecordingManager>>()
-            .is_some_and(|a| a.is_recording());
-        if is_recording || self.job_active() {
+        if self.is_recording() || self.job_active() {
             self.touch_activity();
             return;
         }
@@ -359,6 +381,12 @@ impl TranscriptionManager {
             );
             self.unload_model();
         }
+    }
+
+    fn is_recording(&self) -> bool {
+        self.app_handle
+            .try_state::<Arc<AudioRecordingManager>>()
+            .is_some_and(|a| a.is_recording())
     }
 
     /// Waits for a model load that is under way to finish.
@@ -486,8 +514,9 @@ impl TranscriptionManager {
     /// thread, including the event loop.
     pub fn maybe_unload_immediately(&self, context: &str) {
         // A file job keeps the model for its remaining chunks; it unloads
-        // the model itself when it ends.
-        if self.job_active() {
+        // the model itself when it ends. So does a recording, whose next part
+        // needs the model after a part was typed at a pause.
+        if self.job_active() || self.is_recording() {
             return;
         }
         let settings = get_settings(&self.app_handle);
@@ -856,12 +885,14 @@ impl TranscriptionManager {
             ModelTraits::of(&info),
             get_settings(&self.app_handle).long_form_chunking,
         );
-        let Some(mut session) = LiveSession::begin(self, mode, &info, &model_id) else {
+        let begin = || LiveSession::begin(self, mode, &info, &model_id);
+        let Some(session) = begin() else {
             // Nothing to decode live: the recording is transcribed in batch.
             self.router.clear();
             drain_until_finalize(rx);
             return;
         };
+        let mut part = PartDecode::Live(session);
         self.touch_activity();
 
         while let Ok(cmd) = rx.recv() {
@@ -872,10 +903,29 @@ impl TranscriptionManager {
                         continue;
                     }
                     self.touch_activity();
-                    session.feed(pcm);
+                    if matches!(part, PartDecode::Waiting) {
+                        part = begin().map_or(PartDecode::Batch, PartDecode::Live);
+                    }
+                    if let PartDecode::Live(session) = &mut part {
+                        session.feed(pcm);
+                    }
+                }
+                StreamCmd::FinalizePart { reply, samples } => {
+                    let done = std::mem::replace(&mut part, PartDecode::Waiting);
+                    let _ = reply.send(done.finish(samples));
+                    if mode == LiveDecode::Stream && !cancelled.load(Ordering::Acquire) {
+                        // This part gets typed, so the next one starts over.
+                        emit_stream_text(&self.app_handle, "", "");
+                    }
                 }
                 StreamCmd::Finalize { reply, samples } => {
-                    let _ = reply.send(session.finish(samples));
+                    let _ = reply.send(if finishes_in_batch(&info.arch, samples) {
+                        // Skips what the stream hasn't decoded yet.
+                        drop(part);
+                        Ok(None)
+                    } else {
+                        part.finish(samples)
+                    });
                     return;
                 }
                 // Dropping the session resets the worker's stream.
@@ -908,11 +958,20 @@ impl TranscriptionManager {
         if route.tx.send(finalize).is_err() {
             return Ok(None);
         }
-        match reply_rx.recv() {
-            Ok(Ok(outcome)) => Ok(outcome),
-            Ok(Err(e)) => Err(e.into()),
-            Err(_) => Ok(None),
-        }
+        LivePart(reply_rx).wait()
+    }
+
+    /// Ends the live decode of what was said so far, while the recording goes
+    /// on. Audio fed after this call belongs to the next part. `None` without
+    /// a live decode.
+    pub fn split_live(&self, recorded_samples: usize) -> Option<LivePart> {
+        let (reply, part) = mpsc::channel();
+        self.router
+            .send(StreamCmd::FinalizePart {
+                reply,
+                samples: recorded_samples,
+            })
+            .then_some(LivePart(part))
     }
 
     /// Abandon any live decode without producing text (e.g. on cancel). A
@@ -953,6 +1012,19 @@ impl TranscriptionManager {
     pub fn transcribe_recording(&self, samples: Vec<f32>) -> Result<Transcription> {
         let started = Instant::now();
         let live = self.finalize_live(samples.len())?;
+        self.complete(started, samples, live)
+    }
+
+    /// Transcribe `samples` said before a pause in a recording that goes on:
+    /// as [`Self::transcribe_recording`], with the live decode split off when
+    /// they were taken.
+    pub fn transcribe_part(
+        &self,
+        samples: Vec<f32>,
+        live: Option<LivePart>,
+    ) -> Result<Transcription> {
+        let started = Instant::now();
+        let live = live.map_or(Ok(None), LivePart::wait)?;
         self.complete(started, samples, live)
     }
 
@@ -1803,6 +1875,25 @@ fn cpp_translation_task(
     }
 }
 
+/// The live decode of a recording's current part.
+enum PartDecode<'a> {
+    /// Begins with the part's first audio. A part before it that had no live
+    /// text runs in batch meanwhile, which would end a stream.
+    Waiting,
+    Live(LiveSession<'a>),
+    /// It couldn't begin, so the part is transcribed in batch.
+    Batch,
+}
+
+impl PartDecode<'_> {
+    fn finish(self, recorded_samples: usize) -> StreamFinalizeReply {
+        match self {
+            Self::Live(session) => session.finish(recorded_samples),
+            Self::Waiting | Self::Batch => Ok(None),
+        }
+    }
+}
+
 /// Drain a stream command channel, ignoring fed audio, until the caller
 /// finalizes or cancels. Used when streaming can't actually run (model not
 /// loaded / not streaming-capable) so the finalize handshake still completes
@@ -1811,6 +1902,9 @@ fn drain_until_finalize(rx: mpsc::Receiver<StreamCmd>) {
     while let Ok(cmd) = rx.recv() {
         match cmd {
             StreamCmd::Feed(_) => {}
+            StreamCmd::FinalizePart { reply, .. } => {
+                let _ = reply.send(Ok(None));
+            }
             StreamCmd::Finalize { reply, .. } => {
                 let _ = reply.send(Ok(None));
                 break;

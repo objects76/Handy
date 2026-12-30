@@ -161,13 +161,18 @@ impl KeptAudio {
 
     /// The audio since the last take, or since the recording began. `None`
     /// without speech in it; it then stays for the next take.
-    pub fn take(&self) -> Option<TakenAudio> {
+    ///
+    /// `on_take` gets the samples taken. No audio reaches the recording's
+    /// [`AudioFrameCallback`] during it: all before it was taken, and nothing
+    /// after it was.
+    pub fn take(&self, on_take: impl FnOnce(&[f32])) -> Option<TakenAudio> {
         let mut kept = self.lock();
         if !kept.has_speech {
             return None;
         }
         kept.has_speech = false;
         kept.taken = true;
+        on_take(&kept.samples);
         Some(TakenAudio {
             samples: std::mem::take(&mut kept.samples),
             kept: self.clone(),
@@ -307,7 +312,9 @@ impl CaptureSink {
     }
 
     fn emit(kept: &KeptAudio, on_audio: &AudioFrameCallback, frame: &[f32]) {
-        kept.lock().samples.extend_from_slice(frame);
+        // Both under the lock; see `KeptAudio::take`.
+        let mut kept = kept.lock();
+        kept.samples.extend_from_slice(frame);
         on_audio(frame);
     }
 

@@ -243,7 +243,7 @@ fn silence_alert_counts_from_the_start_when_nobody_speaks() {
         assert_eq!(push(1.0, 1), 2, "speech starts a new count");
         assert_eq!(push(0.0, 3), 2);
         assert_eq!(push(0.0, 1), 3);
-        assert!(h.sink.kept_audio().take().is_some());
+        assert!(h.sink.kept_audio().take(|_| {}).is_some());
     }
 }
 
@@ -303,16 +303,19 @@ fn kept_audio_is_taken_once_per_stretch_of_speech() {
         let mut push = |value: f32| h.sink.process_chunk(chunk(&[value; FRAME], FRAME));
 
         push(0.0);
-        assert!(kept.take().is_none(), "nobody has spoken yet ({policy:?})");
+        assert!(
+            kept.take(|_| {}).is_none(),
+            "nobody has spoken yet ({policy:?})"
+        );
         push(1.0);
-        let first = kept.take().unwrap();
+        let first = kept.take(|_| {}).unwrap();
         assert!(first.samples.ends_with(&[1.0; FRAME]));
         push(0.0);
-        assert!(kept.take().is_none(), "only silence since");
+        assert!(kept.take(|_| {}).is_none(), "only silence since");
         assert!(!first.speech_followed());
         push(2.0);
         assert!(first.speech_followed());
-        let second = kept.take().unwrap();
+        let second = kept.take(|_| {}).unwrap();
         assert!(second.samples.ends_with(&[2.0; FRAME]));
         assert!(!second.samples.contains(&1.0), "no audio is taken twice");
         assert!(first.speech_followed(), "even once that is taken too");
@@ -331,7 +334,22 @@ fn speech_after_the_last_take_is_left_for_the_end() {
     let mut h = harness_with_alert(VadPolicy::Offline, Some(Duration::from_millis(1)));
     let kept = h.sink.kept_audio();
     h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
-    kept.take().unwrap();
+    kept.take(|_| {}).unwrap();
     h.sink.process_chunk(chunk(&[2.0; FRAME], FRAME));
     assert_eq!(h.sink.finish().samples, [2.0; FRAME]);
+}
+
+#[test]
+fn a_take_splits_the_audio_fed_live_at_the_same_sample() {
+    let mut h = harness_with_alert(VadPolicy::Offline, Some(Duration::from_millis(1)));
+    let kept = h.sink.kept_audio();
+    h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
+    let mut fed_before = Vec::new();
+    let taken = kept.take(|samples| {
+        fed_before = h.fed.lock().unwrap().clone();
+        assert_eq!(samples, fed_before);
+    });
+    assert_eq!(taken.unwrap().samples, fed_before);
+    h.sink.process_chunk(chunk(&[2.0; FRAME], FRAME));
+    assert_eq!(h.fed.lock().unwrap()[fed_before.len()..], [2.0; FRAME]);
 }

@@ -8,7 +8,7 @@
 use super::protocol::{
     read_message, write_message, DeviceInfo, DeviceSelector, LoadedInfo, Request, Response,
 };
-use super::tinyasr::{self, TinyAsr};
+use super::tinyasr::{self, TinyAsr, TinyStream};
 use super::{CPU_ONLY_FLAG, LOG_LEVEL_ENV};
 use log::{debug, error, warn, LevelFilter, Log, Metadata, Record};
 use std::fs::File;
@@ -17,7 +17,8 @@ use std::path::Path;
 use std::sync::mpsc;
 use std::thread;
 use transcribe_cpp::{
-    Backend, BackendMask, DeviceType, ErrorKind, Feature, Model, ModelOptions, Session, Stream,
+    Backend, BackendMask, DeviceType, ErrorKind, Feature, Model, ModelOptions, RunOptions, Session,
+    Stream, StreamOptions, StreamText, StreamUpdate,
 };
 
 /// Prefix on worker log lines so the parent can tell them apart from raw
@@ -28,6 +29,69 @@ pub(super) const LOG_LINE_PREFIX: &str = "\u{1}";
 enum Engine {
     TranscribeCpp(Session),
     TinyAsr(TinyAsr),
+}
+
+impl Engine {
+    fn stream(
+        &mut self,
+        run: &RunOptions,
+        options: &StreamOptions,
+    ) -> Result<LiveStream<'_>, Box<Response>> {
+        match self {
+            Self::TranscribeCpp(session) => session
+                .stream(run, options)
+                .map(LiveStream::TranscribeCpp)
+                .map_err(|e| Box::new(run_error(e))),
+            Self::TinyAsr(model) => model
+                .stream(run)
+                .map(|stream| LiveStream::TinyAsr(Box::new(stream)))
+                .map_err(|e| Box::new(Response::Error(e))),
+        }
+    }
+}
+
+/// A stream on the loaded model.
+enum LiveStream<'a> {
+    TranscribeCpp(Stream<'a>),
+    TinyAsr(Box<TinyStream<'a>>),
+}
+
+impl LiveStream<'_> {
+    fn feed(&mut self, pcm: &[f32]) -> Result<StreamUpdate, Box<Response>> {
+        match self {
+            Self::TranscribeCpp(stream) => stream.feed(pcm).map_err(|e| Box::new(run_error(e))),
+            Self::TinyAsr(stream) => Ok(stream.feed(pcm)),
+        }
+    }
+
+    fn finalize(&mut self) -> Result<StreamUpdate, Box<Response>> {
+        match self {
+            Self::TranscribeCpp(stream) => stream.finalize().map_err(|e| Box::new(run_error(e))),
+            Self::TinyAsr(stream) => Ok(stream.finalize()),
+        }
+    }
+
+    fn text(&self) -> StreamText {
+        match self {
+            Self::TranscribeCpp(stream) => stream.text(),
+            Self::TinyAsr(stream) => stream.text(),
+        }
+    }
+
+    /// The language the model itself detected. TinyASR is told one.
+    fn language(&self) -> Option<String> {
+        match self {
+            Self::TranscribeCpp(stream) => stream.snapshot().language,
+            Self::TinyAsr(_) => None,
+        }
+    }
+
+    /// Dropping a TinyASR stream is all it takes.
+    fn reset(&mut self) {
+        if let Self::TranscribeCpp(stream) = self {
+            stream.reset();
+        }
+    }
 }
 
 /// A request as handed from the stdin reader to the main loop.
@@ -139,11 +203,7 @@ pub fn run() -> i32 {
                 None => not_loaded(),
             },
             Request::StreamBegin { run, stream } => match session.as_mut() {
-                Some((Engine::TinyAsr(_), _)) => {
-                    Response::Error("this model doesn't stream".to_string())
-                }
-                Some((Engine::TranscribeCpp(session), info)) => match session.stream(&run, &stream)
-                {
+                Some((engine, info)) => match engine.stream(&run, &stream) {
                     Ok(stream) => {
                         if write_message(&mut output, &Response::Ok, None).is_err() {
                             return 1;
@@ -156,7 +216,7 @@ pub fn run() -> i32 {
                         crate::memory::trim_freed_memory();
                         continue;
                     }
-                    Err(e) => run_error(e),
+                    Err(error) => *error,
                 },
                 None => not_loaded(),
             },
@@ -210,7 +270,7 @@ fn exit_now(code: i32) -> ! {
 
 /// Serve requests against an active stream until it is finalized or reset.
 fn serve_stream(
-    mut stream: Stream<'_>,
+    mut stream: LiveStream<'_>,
     requests: &mpsc::Receiver<Incoming>,
     output: &mut impl Write,
     on_gpu: bool,
@@ -228,7 +288,7 @@ fn serve_stream(
                             .then(|| stream.text());
                         (Response::Fed { update, text }, false)
                     }
-                    Err(e) => (run_error(e), false),
+                    Err(error) => (*error, false),
                 }
             }
             Request::Finalize { want_language } => {
@@ -239,7 +299,7 @@ fn serve_stream(
                 match stream.finalize() {
                     Ok(update) => {
                         let language = if want_language {
-                            stream.snapshot().language
+                            stream.language()
                         } else {
                             None
                         };
@@ -254,7 +314,7 @@ fn serve_stream(
                         )
                     }
                     // Finalize ends the stream even when it fails.
-                    Err(e) => (run_error(e), true),
+                    Err(error) => (*error, true),
                 }
             }
             Request::StreamReset => {

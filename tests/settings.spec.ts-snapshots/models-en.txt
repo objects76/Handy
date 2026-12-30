@@ -1,6 +1,7 @@
 - heading "Models" [level=1]
 - button "Change languages"
 - searchbox "Search models"
+- button "Live preview"
 - text: On this computer
 - button "Rescan for models added to the models folder or Hugging Face cache outside Handy"
 - text: ko zh Speed Size

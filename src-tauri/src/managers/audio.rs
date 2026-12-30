@@ -547,10 +547,16 @@ fn open_microphone_on_channel(
 
 /// Pads a recording of less than a second with silence.
 fn pad_short_recording(mut samples: Vec<f32>) -> Vec<f32> {
-    if !samples.is_empty() && samples.len() < SAMPLE_RATE {
-        samples.resize(SAMPLE_RATE * 5 / 4, 0.0);
-    }
+    samples.resize(padded_len(samples.len()), 0.0);
     samples
+}
+
+fn padded_len(samples: usize) -> usize {
+    if (1..SAMPLE_RATE).contains(&samples) {
+        SAMPLE_RATE * 5 / 4
+    } else {
+        samples
+    }
 }
 
 /// One recording session's first-sample notification. Waiting on this never
@@ -1357,8 +1363,14 @@ impl AudioRecordingManager {
     }
 
     /// The active recording's audio since the last take, without stopping it.
-    /// `None` if nothing was said since, or nothing is recording.
-    pub fn take_recorded(&self, binding_id: &str) -> Option<TakenAudio> {
+    /// `None` if nothing was said since, or nothing is recording. `on_take`
+    /// gets the length of the audio returned, between the last frame in it and
+    /// the next one fed live.
+    pub fn take_recorded(
+        &self,
+        binding_id: &str,
+        on_take: impl FnOnce(usize),
+    ) -> Option<TakenAudio> {
         let state = self.state.lock().unwrap();
         match &*state {
             RecordingState::Recording { binding_id: active } if active == binding_id => self
@@ -1366,7 +1378,7 @@ impl AudioRecordingManager {
                 .lock()
                 .unwrap()
                 .as_ref()?
-                .take()
+                .take(|samples| on_take(padded_len(samples.len())))
                 .map(|mut taken| {
                     taken.samples = pad_short_recording(taken.samples);
                     taken

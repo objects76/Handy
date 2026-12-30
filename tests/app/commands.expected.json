@@ -3090,7 +3090,7 @@
         "supported_languages": ["ko"],
         "supports_language_detection": false,
         "supports_language_selection": false,
-        "supports_streaming": false,
+        "supports_streaming": true,
         "supports_translation": false
       }
     ]

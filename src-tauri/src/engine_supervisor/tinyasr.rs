@@ -10,8 +10,10 @@ use flate2::read::MultiGzDecoder;
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
-use tinyasr::{Files, Models, Transcription, Word, DEFAULT_BEAM};
-use transcribe_cpp::{Capabilities, RunOptions, TimestampKind, Transcript};
+use tinyasr::{Event, Files, Models, Options, Session, Transcription, Word, DEFAULT_BEAM};
+use transcribe_cpp::{
+    Capabilities, RunOptions, StreamText, StreamUpdate, TimestampKind, Transcript,
+};
 
 /// `family` in the catalog and `arch` once loaded.
 pub const FAMILY: &str = "tinyasr";
@@ -66,38 +68,138 @@ impl TinyAsr {
                 max_timestamp_kind: TimestampKind::None,
                 supports_language_detect: false,
                 supports_translate: false,
-                supports_streaming: false,
+                supports_streaming: true,
                 supports_spec_decode: false,
                 max_audio_ms: 0,
             },
             supports_initial_prompt: false,
-            // It could take long audio whole, but chunking it like Cohere's
-            // keeps the text coming at pauses while the user still speaks.
             supports_long_form: false,
             supports_vocabulary: false,
         };
         Ok((Self { models }, info))
     }
 
-    pub fn run(&self, pcm: &[f32], options: &RunOptions) -> Result<Transcript, String> {
-        // The engine takes exactly one language, so without a usable one the
-        // model's first stands in.
+    /// The language to run in. The engine takes exactly one, so without a
+    /// usable one the model's first stands in.
+    fn language(&self, options: &RunOptions) -> Result<&str, String> {
         let languages = self.models.langs();
-        let language = options
-            .language
-            .as_deref()
-            .filter(|wanted| languages.contains(wanted))
-            .or_else(|| languages.first().copied())
-            .ok_or("the model names no language")?;
+        let wanted = options.language.as_deref();
+        let chosen = languages.iter().find(|&&language| Some(language) == wanted);
+        let chosen = chosen.or(languages.first()).copied();
+        chosen.ok_or_else(|| "the model names no language".to_string())
+    }
+
+    pub fn run(&self, pcm: &[f32], options: &RunOptions) -> Result<Transcript, String> {
+        let language = self.language(options)?;
         let mut transcription = Transcription::new(&self.models, language, DEFAULT_BEAM)?;
         transcription.push(pcm);
         transcription.finish();
-        let text = join_words(transcription.flatten());
+        let mut text = String::new();
+        append_words(&mut text, transcription.flatten());
         Ok(Transcript {
             raw_text: text.clone(),
             text,
             ..Default::default()
         })
+    }
+
+    /// Begins recognizing audio as it arrives.
+    pub fn stream(&self, options: &RunOptions) -> Result<TinyStream<'_>, String> {
+        let session = Session::new(&self.models, self.language(options)?, Options::default())?;
+        Ok(TinyStream {
+            session,
+            text: LiveText::default(),
+            samples: 0,
+        })
+    }
+}
+
+/// Audio being recognized as it arrives.
+pub struct TinyStream<'m> {
+    session: Session<'m>,
+    text: LiveText,
+    samples: usize,
+}
+
+impl TinyStream<'_> {
+    pub fn feed(&mut self, pcm: &[f32]) -> StreamUpdate {
+        self.samples += pcm.len();
+        let events = self.session.push(pcm);
+        self.apply(events)
+    }
+
+    /// Makes every word final.
+    pub fn finalize(&mut self) -> StreamUpdate {
+        let events = self.session.finish();
+        StreamUpdate {
+            is_final: true,
+            ..self.apply(events)
+        }
+    }
+
+    pub fn text(&self) -> StreamText {
+        self.text.snapshot()
+    }
+
+    fn apply(&mut self, events: Vec<Event>) -> StreamUpdate {
+        let before = self.text.clone();
+        events.into_iter().for_each(|event| self.text.apply(event));
+        let committed_changed = self.text.committed != before.committed;
+        let tentative_changed = self.text.tentative != before.tentative;
+        let changed = committed_changed || tentative_changed;
+        self.text.revision += i32::from(changed);
+        // The session decodes all it is given before it returns.
+        let received_ms = (self.samples / 16) as i64;
+        StreamUpdate {
+            result_changed: changed,
+            is_final: false,
+            revision: self.text.revision,
+            input_received_ms: received_ms,
+            audio_committed_ms: received_ms,
+            buffered_ms: 0,
+            committed_changed,
+            tentative_changed,
+        }
+    }
+}
+
+/// The words a session has reported so far.
+#[derive(Clone, Default)]
+struct LiveText {
+    committed: String,
+    /// Follows `committed` as is, so it begins with any space between them.
+    tentative: String,
+    revision: i32,
+}
+
+impl LiveText {
+    fn apply(&mut self, event: Event) {
+        match event {
+            Event::Commit(words) => {
+                append_words(&mut self.committed, words);
+                // The session reports what is still open after every commit
+                // that leaves something open.
+                self.tentative.clear();
+            }
+            Event::Replace(words) => {
+                self.committed.clear();
+                append_words(&mut self.committed, words);
+            }
+            Event::Partial { open, tail } => {
+                let mut all = self.committed.clone();
+                append_words(&mut all, open.into_iter().chain(tail));
+                self.tentative = all.split_off(self.committed.len());
+            }
+            Event::Eou { .. } => {}
+        }
+    }
+
+    fn snapshot(&self) -> StreamText {
+        StreamText {
+            full: format!("{}{}", self.committed, self.tentative),
+            committed: self.committed.clone(),
+            tentative: self.tentative.clone(),
+        }
     }
 }
 
@@ -110,37 +212,76 @@ fn unpack(gz: impl Read) -> std::io::Result<Vec<u8>> {
 }
 
 /// Words marked `join` continue the one before: Korean comes in syllables.
-fn join_words(words: impl Iterator<Item = Word>) -> String {
-    let mut text = String::new();
+fn append_words(text: &mut String, words: impl IntoIterator<Item = Word>) {
     for word in words {
         if !word.join && !text.is_empty() {
             text.push(' ');
         }
         text.push_str(&word.text);
     }
-    text.trim().to_string()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn joins_syllables_into_words() {
-        let word = |text: &str, join| Word {
+    fn word(text: &str, join: bool) -> Word {
+        Word {
             text: text.to_string(),
             start: 0.0,
             end: 0.0,
             join,
+        }
+    }
+
+    #[test]
+    fn joins_syllables_into_words() {
+        let mut text = String::new();
+        append_words(&mut text, []);
+        assert_eq!(text, "");
+        append_words(&mut text, [word("오", false), word("늘", true)]);
+        append_words(&mut text, [word("저녁에", false), word(".", true)]);
+        assert_eq!(text, "오늘 저녁에.");
+    }
+
+    #[test]
+    fn live_text_keeps_final_words_and_rewrites_the_rest() {
+        let mut text = LiveText::default();
+        let mut after = |event| {
+            text.apply(event);
+            let shown = text.snapshot();
+            assert_eq!(shown.full, shown.display());
+            (shown.committed, shown.tentative)
         };
-        let words = [
-            word("오", false),
-            word("늘", true),
-            word("저녁에", false),
-            word(".", true),
-        ];
-        assert_eq!(join_words(words.into_iter()), "오늘 저녁에.");
-        assert_eq!(join_words(std::iter::empty()), "");
+        let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+
+        let partial = |open, tail| Event::Partial { open, tail };
+        assert_eq!(
+            after(partial(vec![word("음성인", false)], vec![word("식", true)])),
+            pair("", "음성인식")
+        );
+        assert_eq!(
+            after(partial(
+                vec![word("음성", false), word("인식", false)],
+                vec![]
+            )),
+            pair("", "음성 인식")
+        );
+        assert_eq!(
+            after(Event::Commit(vec![
+                word("음성", false),
+                word("인식기.", false)
+            ])),
+            pair("음성 인식기.", "")
+        );
+        assert_eq!(
+            after(partial(vec![], vec![word("다음", false)])),
+            pair("음성 인식기.", " 다음")
+        );
+        assert_eq!(
+            after(Event::Commit(vec![word("다음.", false)])),
+            pair("음성 인식기. 다음.", "")
+        );
     }
 
     #[test]
