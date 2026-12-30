@@ -327,6 +327,12 @@ pub fn paste_part(text: String, app_handle: AppHandle) -> Result<PasteOutcome, S
 /// ends with nothing left to paste. Call from a worker thread, like [`paste`].
 pub fn submit_typed(app_handle: &AppHandle) {
     let settings = get_settings(app_handle);
+    // A reliable paste may still be waiting for the app to read the text, and
+    // Enter would then submit whatever was there before.
+    if settings.reliable_paste && cfg!(any(target_os = "macos", target_os = "windows")) {
+        info!("Not auto-submitting: the reliable paste may not have arrived yet");
+        return;
+    }
     if should_send_auto_submit(settings.auto_submit, settings.paste_method) {
         let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
         send_auto_submit(app_handle, settings.auto_submit_key);
