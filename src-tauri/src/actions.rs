@@ -11,6 +11,7 @@ use crate::post_processing::process_transcription_output;
 use crate::request_ending::ends_in_request;
 use crate::settings::{get_settings, OverlayStyle};
 use crate::shortcut;
+use crate::take_name::new_recording_name;
 use crate::transcription_coordinator::ended_on_its_own;
 use crate::tray::{set_tray_state, TrayIconState};
 use crate::typing_queue::TypingTurn;
@@ -451,8 +452,7 @@ impl Take {
         show_post_processing: impl FnOnce(),
     ) -> Option<Result<TakeText, anyhow::Error>> {
         let hm = Arc::clone(&self.app.state::<Arc<HistoryManager>>());
-        // Parts can end within the same second, so name them by the millisecond.
-        let file_name = format!("handy-{}.wav", chrono::Utc::now().timestamp_millis());
+        let file_name = new_recording_name(hm.recordings_dir());
         let wav_path = hm.recordings_dir().join(&file_name);
         let wav_samples = samples.clone();
         let wav = tauri::async_runtime::spawn_blocking(move || {
