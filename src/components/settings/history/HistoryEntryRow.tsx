@@ -298,6 +298,8 @@ export const HistoryEntryRow: React.FC<HistoryEntryRowProps> = ({
         <p
           ref={textRef}
           data-folded={folded || undefined}
+          // A corrected first word would otherwise take the page's direction.
+          dir={hasTranscription && !retrying ? "auto" : undefined}
           className={`italic text-sm w-full ${
             retrying
               ? ""
