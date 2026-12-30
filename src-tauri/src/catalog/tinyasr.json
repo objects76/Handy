@@ -13,7 +13,7 @@
       "parameters": null,
       "languages": ["ko"],
       "capabilities": {
-        "streaming": false,
+        "streaming": true,
         "translate": false,
         "languageDetection": false,
         "timestamps": false,

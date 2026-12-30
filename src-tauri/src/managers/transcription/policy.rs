@@ -1,7 +1,7 @@
 //! How audio is decoded: the one place the model's traits and the settings
 //! choose between streaming, long-form chunking and a single run.
 
-use crate::engine_supervisor::LoadedInfo;
+use crate::engine_supervisor::{tinyasr, LoadedInfo};
 
 /// What a model can do that decides how its audio is decoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,5 +65,28 @@ pub fn batch_decode(model: ModelTraits, long_form_chunking: bool) -> BatchDecode
         BatchDecode::Chunked
     } else {
         BatchDecode::Whole
+    }
+}
+
+/// Up to this many samples (20 s), TinyASR runs a whole recording faster than
+/// its stream decodes what is left at the end: 0.4 s against 0.9 s for a 5 s
+/// sentence on 4 cores.
+const TINYASR_BATCH_FINISH_SAMPLES: usize = 20 * 16_000;
+
+/// Whether a stream only previews a recording of `samples`, whose text then
+/// comes from a batch run once it ends.
+pub fn finishes_in_batch(arch: &str, samples: usize) -> bool {
+    arch == tinyasr::FAMILY && samples <= TINYASR_BATCH_FINISH_SAMPLES
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_short_tinyasr_recording_finishes_in_batch() {
+        assert!(finishes_in_batch(tinyasr::FAMILY, 5 * 16_000));
+        assert!(!finishes_in_batch(tinyasr::FAMILY, 60 * 16_000));
+        assert!(!finishes_in_batch("parakeet", 5 * 16_000));
     }
 }

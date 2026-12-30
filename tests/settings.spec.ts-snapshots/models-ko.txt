@@ -1,6 +1,7 @@
 - heading "모델" [level=1]
 - button "언어 변경"
 - searchbox "모델 검색"
+- button "실시간 미리보기"
 - text: 이 컴퓨터에 있는 모델
 - button "Handy 외부에서 모델 폴더 또는 Hugging Face 캐시에 추가된 모델을 다시 스캔합니다"
 - text: ko zh 속도 크기

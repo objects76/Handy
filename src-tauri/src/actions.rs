@@ -6,7 +6,7 @@ use crate::managers::history::HistoryManager;
 use crate::managers::model::ModelManager;
 use crate::managers::transcription::policy::{live_decode, LiveDecode, ModelTraits};
 use crate::managers::transcription::StreamWorkKind;
-use crate::managers::transcription::{Transcription, TranscriptionManager};
+use crate::managers::transcription::{LivePart, Transcription, TranscriptionManager};
 use crate::notices::{self, Notice, NoticeCode, NoticeSource};
 use crate::post_processing::process_transcription_output;
 use crate::request_ending::ends_in_request;
@@ -406,7 +406,12 @@ impl ShortcutAction for TranscribeAction {
     fn type_so_far(&self, app: &AppHandle, binding_id: &str) {
         let rm = Arc::clone(&app.state::<Arc<AudioRecordingManager>>());
         let take = Take::new(app, rm, self.post_process);
-        let Some(recorded) = take.rm.take_recorded(binding_id) else {
+        let tm = app.state::<Arc<TranscriptionManager>>();
+        let mut live = None;
+        let recorded = take.rm.take_recorded(binding_id, |samples| {
+            live = tm.split_live(samples);
+        });
+        let Some(recorded) = recorded else {
             return;
         };
         debug!(
@@ -414,7 +419,7 @@ impl ShortcutAction for TranscribeAction {
             recorded.samples.len()
         );
         let turn = TypingTurn::join(RECORDING_SESSION.load(Ordering::SeqCst));
-        tauri::async_runtime::spawn(type_part(take, recorded, turn));
+        tauri::async_runtime::spawn(type_part(take, recorded, live, turn));
     }
 }
 
@@ -470,12 +475,13 @@ impl Take {
         self.rm.was_cancelled_since(self.cancel_generation)
     }
 
-    /// Transcribes `samples` and prepares the text for typing. Adds a history
-    /// entry with `state`, also when transcribing fails, so the user can retry
-    /// it. `None` once cancelled.
+    /// Transcribes `samples` with `transcribe` and prepares the text for
+    /// typing. Adds a history entry with `state`, also when transcribing fails,
+    /// so the user can retry it. `None` once cancelled.
     async fn to_text(
         &self,
         samples: Vec<f32>,
+        transcribe: impl FnOnce(Vec<f32>) -> Result<Transcription, anyhow::Error> + Send + 'static,
         mut state: DictationState,
         turn: &mut TypingTurn,
         show_post_processing: impl FnOnce(),
@@ -494,9 +500,7 @@ impl Take {
         // run of the samples. A cancel is surfaced as an error, so it never
         // starts a batch run.
         let started = Instant::now();
-        let tm = Arc::clone(&self.app.state::<Arc<TranscriptionManager>>());
-        let result =
-            tauri::async_runtime::spawn_blocking(move || tm.transcribe_recording(samples)).await;
+        let result = tauri::async_runtime::spawn_blocking(move || transcribe(samples)).await;
         let wav_saved = match wav.await {
             Ok(Ok(())) => true,
             Ok(Err(e)) => {
@@ -661,13 +665,17 @@ impl StoppedDictation {
             ..self.take.state()
         };
         let part_before = turn.last_entry();
-        let text = self.take.to_text(samples, state, &mut turn, || {
-            if self.use_streaming_overlay {
-                self.tm.emit_stream_working(StreamWorkKind::Polishing);
-            } else {
-                show_processing_overlay(app);
-            }
-        });
+        let tm = Arc::clone(&self.tm);
+        let transcribe = move |samples| tm.transcribe_recording(samples);
+        let text = self
+            .take
+            .to_text(samples, transcribe, state, &mut turn, || {
+                if self.use_streaming_overlay {
+                    self.tm.emit_stream_working(StreamWorkKind::Polishing);
+                } else {
+                    show_processing_overlay(app);
+                }
+            });
         match text.await {
             None => {
                 debug!("Dictation cancelled while transcribing");
@@ -811,7 +819,12 @@ impl StoppedDictation {
 
 /// Transcribes and types one part of a dictation that is still going. The
 /// tray and the overlay keep showing the recording.
-async fn type_part(take: Take, mut recorded: TakenAudio, mut turn: TypingTurn) {
+async fn type_part(
+    take: Take,
+    mut recorded: TakenAudio,
+    live: Option<LivePart>,
+    mut turn: TypingTurn,
+) {
     let app = &take.app;
     turn.wait().await;
     if take.cancelled() {
@@ -819,7 +832,10 @@ async fn type_part(take: Take, mut recorded: TakenAudio, mut turn: TypingTurn) {
     }
 
     let samples = std::mem::take(&mut recorded.samples);
-    let result = match take.to_text(samples, take.state(), &mut turn, || {}).await {
+    let tm = Arc::clone(&app.state::<Arc<TranscriptionManager>>());
+    let transcribe = move |samples| tm.transcribe_part(samples, live);
+    let text = take.to_text(samples, transcribe, take.state(), &mut turn, || {});
+    let result = match text.await {
         None => return,
         Some(Err(e)) => {
             notices::raise_without_overlay(app, transcription_failed_notice(&e));
