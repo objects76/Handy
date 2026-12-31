@@ -602,8 +602,8 @@
         "description": "Uzun kayıtları yazıya dökmeden önce duraklamalardan böler; bu genellikle yazıya dökme performansını artırır. Yazıya dökülen dosyalar ve uzun yeniden transkripsiyonlar her zaman bölünür."
       },
       "retryEmpty": {
-        "title": "Boş Sonuçta Yeniden Dene",
-        "description": "TinyASR konuşma duyar ama hiçbir şey yazmazsa, ki yakında biri konuşurken bu olabilir, kaydı yeniden yazıya döker. Diğer modeller etkilenmez."
+        "title": "Yakında Başkaları Konuşurken",
+        "description": "Yakındaki biri ya da bir video konuşurken TinyASR hiçbir şey yazmazsa kaydı bir kez daha yazıya döker. Çevredeki konuşmalar metne karışabilir ve metin yaklaşık bir saniye geç gelir. Diğer modeller etkilenmez."
       },
       "languageDetection": {
         "title": "Otomatik'i dillerimle sınırla",

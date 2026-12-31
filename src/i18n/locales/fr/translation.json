@@ -602,8 +602,8 @@
         "description": "Découpe les longs enregistrements aux pauses avant la transcription, ce qui améliore généralement la qualité de la transcription. Les fichiers transcrits et les longues re-transcriptions sont toujours découpés."
       },
       "retryEmpty": {
-        "title": "Réessayer en cas de résultat vide",
-        "description": "Si TinyASR entend de la parole mais n'écrit rien, ce qui peut arriver quand quelqu'un parle à proximité, il transcrit de nouveau l'enregistrement. Les autres modèles ne sont pas concernés."
+        "title": "Quand on parle à proximité",
+        "description": "Si quelqu'un à proximité ou une vidéo parle et que TinyASR n'écrit rien, il transcrit de nouveau l'enregistrement. Des paroles voisines peuvent se glisser dans le texte, qui arrive environ une seconde plus tard. Les autres modèles ne sont pas concernés."
       },
       "languageDetection": {
         "title": "Limiter Automatique à mes langues",

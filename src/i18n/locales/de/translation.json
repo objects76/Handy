@@ -602,8 +602,8 @@
         "description": "Teilt lange Aufnahmen vor der Transkription an Sprechpausen auf, was die Transkription in der Regel verbessert. Transkribierte Dateien und lange erneute Transkriptionen werden immer aufgeteilt."
       },
       "retryEmpty": {
-        "title": "Leere Ergebnisse wiederholen",
-        "description": "Wenn TinyASR Sprache hört, aber nichts schreibt, was vorkommen kann, wenn jemand in der Nähe spricht, wird die Aufnahme noch einmal transkribiert. Andere Modelle sind nicht betroffen."
+        "title": "Wenn in der Nähe gesprochen wird",
+        "description": "Wenn jemand in der Nähe oder ein Video spricht und TinyASR nichts schreibt, wird die Aufnahme noch einmal transkribiert. Fremde Sprache kann in den Text gelangen, und er kommt etwa eine Sekunde später. Andere Modelle sind nicht betroffen."
       },
       "languageDetection": {
         "title": "Automatisch auf meine Sprachen beschränken",

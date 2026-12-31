@@ -602,8 +602,8 @@
         "description": "Divide gravações longas nas pausas antes da transcrição, o que normalmente melhora o desempenho da transcrição. Arquivos transcritos e re-transcrições longas são sempre divididos."
       },
       "retryEmpty": {
-        "title": "Repetir resultados vazios",
-        "description": "Se o TinyASR ouvir fala mas não escrever nada, o que pode acontecer quando alguém fala por perto, ele transcreve a gravação novamente. Outros modelos não são afetados."
+        "title": "Quando outros falam por perto",
+        "description": "Se alguém por perto ou um vídeo estiver falando e o TinyASR não escrever nada, ele transcreve a gravação mais uma vez. A fala ao redor pode entrar no texto, que chega cerca de um segundo depois. Outros modelos não são afetados."
       },
       "languageDetection": {
         "title": "Limitar o Automático aos meus idiomas",

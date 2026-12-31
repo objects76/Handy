@@ -602,8 +602,8 @@
         "description": "Před přepisem rozdělí dlouhé nahrávky v pauzách, což obvykle zlepšuje kvalitu přepisu. Přepisované soubory a dlouhé opakované přepisy se rozdělují vždy."
       },
       "retryEmpty": {
-        "title": "Zopakovat při prázdném výsledku",
-        "description": "Pokud TinyASR slyší řeč, ale nic nenapíše, což se může stát, když někdo poblízku mluví, přepíše nahrávku znovu. Ostatních modelů se to netýká."
+        "title": "Když někdo poblízku mluví",
+        "description": "Pokud poblízku mluví člověk nebo video a TinyASR nic nenapíše, přepíše nahrávku ještě jednou. Do textu se může dostat okolní řeč a text přijde asi o sekundu později. Ostatních modelů se to netýká."
       },
       "languageDetection": {
         "title": "Omezit Automaticky na mé jazyky",
