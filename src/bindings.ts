@@ -1083,6 +1083,13 @@ async dismissNotice(source: NoticeSource, code: NoticeCode) : Promise<void> {
  */
 async dismissOverlayNotice() : Promise<void> {
     await TAURI_INVOKE("dismiss_overlay_notice");
+},
+/**
+ * Clears what an earlier, larger card left behind on the WebKitGTK releases
+ * that don't erase it (see `webkit_renderer::leaves_erased_pixels`).
+ */
+async repaintOverlay() : Promise<void> {
+    await TAURI_INVOKE("repaint_overlay");
 }
 }
 

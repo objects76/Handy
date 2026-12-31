@@ -18,6 +18,17 @@ applyTheme(getStoredTheme());
 syncThemeFromSettings();
 listen<Theme>("theme-changed", (event) => applyTheme(event.payload));
 
+// Set by overlay.rs on the WebKitGTK releases that don't erase what a shrinking
+// card leaves behind. RecordingOverlay repaints the window there instead.
+declare global {
+  interface Window {
+    __HANDY_LEAVES_ERASED_PIXELS__?: boolean;
+  }
+}
+if (window.__HANDY_LEAVES_ERASED_PIXELS__) {
+  document.documentElement.classList.add("leaves-erased-pixels");
+}
+
 // The overlay floats over other apps, so a stray right-click must not open the
 // webview's default menu (Reload, Save as, Print, ...). Kept in dev for Inspect.
 if (import.meta.env.PROD) {
