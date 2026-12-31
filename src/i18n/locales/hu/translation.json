@@ -906,11 +906,6 @@
         "description": "A forráskód megtekintése és közreműködés",
         "button": "Megtekintés a GitHubon"
       },
-      "supportDevelopment": {
-        "title": "A fejlesztés támogatása",
-        "description": "Segíts, hogy tovább építhessük a Handyt",
-        "button": "Adományozás"
-      },
       "acknowledgments": {
         "title": "Köszönetnyilvánítás",
         "ggml": {

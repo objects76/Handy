@@ -15,14 +15,6 @@ export const AboutSettings: React.FC = () => {
   const { t } = useTranslation();
   const version = useAppVersion();
 
-  const handleDonateClick = async () => {
-    try {
-      await openUrl("https://handy.computer/donate");
-    } catch (error) {
-      console.error("Failed to open donate link:", error);
-    }
-  };
-
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
       <SettingsGroup title={t("settings.about.title")}>
@@ -42,15 +34,6 @@ export const AboutSettings: React.FC = () => {
           label={t("settings.about.whatsNewUpdates.label")}
           description={t("settings.about.whatsNewUpdates.description")}
         />
-
-        <SettingContainer
-          title={t("settings.about.supportDevelopment.title")}
-          description={t("settings.about.supportDevelopment.description")}
-        >
-          <Button variant="primary" size="md" onClick={handleDonateClick}>
-            {t("settings.about.supportDevelopment.button")}
-          </Button>
-        </SettingContainer>
 
         <SettingContainer
           title={t("settings.about.sourceCode.title")}

@@ -906,11 +906,6 @@
         "description": "Դիտել ելակետային կոդը և մասնակցել մշակմանը",
         "button": "Դիտել GitHub-ում"
       },
-      "supportDevelopment": {
-        "title": "Աջակցել մշակմանը",
-        "description": "Օգնեք մեզ շարունակել Handy-ի մշակումը",
-        "button": "Նվիրաբերել"
-      },
       "acknowledgments": {
         "title": "Շնորհակալություններ",
         "ggml": {
