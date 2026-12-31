@@ -601,6 +601,10 @@
         "title": "Découpage des longs enregistrements",
         "description": "Découpe les longs enregistrements aux pauses avant la transcription, ce qui améliore généralement la qualité de la transcription. Les fichiers transcrits et les longues re-transcriptions sont toujours découpés."
       },
+      "retryEmpty": {
+        "title": "Réessayer en cas de résultat vide",
+        "description": "Si TinyASR entend de la parole mais n'écrit rien, ce qui peut arriver quand quelqu'un parle à proximité, il transcrit de nouveau l'enregistrement. Les autres modèles ne sont pas concernés."
+      },
       "languageDetection": {
         "title": "Limiter Automatique à mes langues",
         "description": "Automatique ne choisit que parmi vos langues préférées, grâce à un petit détecteur de langue. Activez cette option si Automatique choisit souvent une langue que vous ne parlez pas",

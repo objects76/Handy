@@ -2144,6 +2144,7 @@ impl Model {
         hyps: &mut Vec<Hyp>,
         frame0: u32,
         beam: usize,
+        blank_penalty: f32,
         ctx: Option<&crate::context::ContextGraph>,
     ) {
         for h in hyps.iter_mut() {
@@ -2166,6 +2167,9 @@ impl Model {
                 let lse = crate::kernels::log_sum_exp(logit, m);
                 for (k, &v) in logit.iter().enumerate() {
                     let mut score = hy.logp + v - lse;
+                    if ids[k] == 0 {
+                        score -= blank_penalty;
+                    }
                     if let Some(cg) = ctx {
                         let id = ids[k];
                         if id != 0 {
@@ -2216,6 +2220,7 @@ impl Model {
         t: usize,
         lang: usize,
         beam: usize,
+        blank_penalty: f32,
         ctx: Option<&crate::context::ContextGraph>,
     ) -> Vec<Token> {
         let ep = self.joiner.enc.apply(enc, t);
@@ -2279,6 +2284,7 @@ impl Model {
                 let (vn, dn) = (lgall.len() / nh, ldall.len() / nh);
                 for (hi, hy) in cur.iter().enumerate() {
                     lsm_into(&lgall[hi * vn..(hi + 1) * vn], &mut lt);
+                    lt.iter_mut().zip(ids).filter(|(_, id)| **id == 0).for_each(|(v, _)| *v -= blank_penalty);
                     lsm_into(&ldall[hi * dn..(hi + 1) * dn], &mut ld);
                     // this hypothesis' best `beam` (token, duration) pairs
                     let kk = beam.min(lt.len());
@@ -2407,9 +2413,9 @@ impl Model {
     /// this thread alone (the encoder still on all): its steps are small, and the other threads sleep through it
     /// instead of spinning between them (live re-decodes on a phone: ~10% fewer cycles, words ~7 ms later). The same
     /// results either way.
-    pub fn full(&self, audio: &[f32], lang: usize, beam: usize, serial_dec: bool, ctx: Option<&crate::context::ContextGraph>) -> Vec<Token> {
+    pub fn full(&self, audio: &[f32], lang: usize, beam: usize, blank_penalty: f32, serial_dec: bool, ctx: Option<&crate::context::ContextGraph>) -> Vec<Token> {
         match self.encode_audio(audio, lang) {
-            Some((enc, te)) => self.search(&enc, te, lang, beam, serial_dec, ctx),
+            Some((enc, te)) => self.search(&enc, te, lang, beam, blank_penalty, serial_dec, ctx),
             None => Vec::new(),
         }
     }
@@ -2424,15 +2430,16 @@ impl Model {
         Some(self.encode_full(&feats, t, lang))
     }
 
-    /// The decoding of an encoder output (`te` frames): beam search, or greedy for `beam` 1.
-    pub fn search(&self, enc: &[f32], te: usize, lang: usize, beam: usize, serial_dec: bool, ctx: Option<&crate::context::ContextGraph>) -> Vec<Token> {
+    /// The decoding of an encoder output (`te` frames): beam search, or greedy for `beam` 1. `blank_penalty`: taken off
+    /// the log-probability of "no token here" at each step of a beam search (0: as trained).
+    pub fn search(&self, enc: &[f32], te: usize, lang: usize, beam: usize, blank_penalty: f32, serial_dec: bool, ctx: Option<&crate::context::ContextGraph>) -> Vec<Token> {
         let search = || {
             if beam > 1 {
                 if let Some(dur) = &self.dur {
-                    return self.beam_tdt(dur, enc, te, lang, beam, ctx);
+                    return self.beam_tdt(dur, enc, te, lang, beam, blank_penalty, ctx);
                 }
                 let mut hyps = self.start_beam(lang);
-                self.beam_rnnt(enc, te, lang, &mut hyps, 0, beam, ctx);
+                self.beam_rnnt(enc, te, lang, &mut hyps, 0, beam, blank_penalty, ctx);
                 if let Some(cg) = ctx {
                     for h in &mut hyps {
                         h.logp += cg.finalize(h.ctx);

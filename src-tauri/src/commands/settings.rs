@@ -676,6 +676,18 @@ pub fn change_long_form_chunking_setting(app: AppHandle, enabled: bool) -> Resul
 
 #[tauri::command]
 #[specta::specta]
+pub fn change_retry_empty_transcription_setting(
+    app: AppHandle,
+    enabled: bool,
+) -> Result<(), String> {
+    update_settings(&app, |settings| {
+        settings.retry_empty_transcription = enabled;
+    });
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn change_vad_backend_setting(app: AppHandle, backend: VadBackend) -> Result<(), String> {
     if get_settings(&app).vad_backend == backend {
         return Ok(());

@@ -172,6 +172,7 @@
       "post_process_selected_prompt_id": null,
       "recording_retention_period": "preserve_limit",
       "reliable_paste": false,
+      "retry_empty_transcription": true,
       "selected_channel": null,
       "selected_language": "auto",
       "selected_microphone": null,
@@ -370,6 +371,7 @@
       "post_process_selected_prompt_id": null,
       "recording_retention_period": "preserve_limit",
       "reliable_paste": false,
+      "retry_empty_transcription": true,
       "selected_channel": null,
       "selected_language": "auto",
       "selected_microphone": null,
@@ -732,6 +734,28 @@
       "long_form_chunking": true
     },
     "command": "change_long_form_chunking_setting",
+    "events": [],
+    "ok": null
+  },
+  {
+    "args": {
+      "enabled": false
+    },
+    "changed": {
+      "retry_empty_transcription": false
+    },
+    "command": "change_retry_empty_transcription_setting",
+    "events": [],
+    "ok": null
+  },
+  {
+    "args": {
+      "enabled": true
+    },
+    "changed": {
+      "retry_empty_transcription": true
+    },
+    "command": "change_retry_empty_transcription_setting",
     "events": [],
     "ok": null
   },
@@ -3375,6 +3399,7 @@
       "post_process_selected_prompt_id": "default_improve_transcriptions",
       "recording_retention_period": "preserve_limit",
       "reliable_paste": false,
+      "retry_empty_transcription": true,
       "selected_channel": null,
       "selected_language": "auto",
       "selected_microphone": null,

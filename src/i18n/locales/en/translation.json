@@ -601,6 +601,10 @@
         "title": "Long Audio Chunking",
         "description": "Splits long recordings at pauses before transcribing, which typically improves transcription performance. Transcribed files and long re-transcriptions are always split."
       },
+      "retryEmpty": {
+        "title": "Retry Empty Results",
+        "description": "If TinyASR hears speech but writes nothing, which can happen when someone nearby is talking, it transcribes the recording again. Other models aren't affected."
+      },
       "languageDetection": {
         "title": "Limit Auto to My Languages",
         "description": "Auto only picks from your preferred languages, using a small language detector. Turn this on if Auto keeps choosing a language you don't speak",

@@ -514,6 +514,9 @@ pub struct AppSettings {
     /// degrades on long audio. Independent of `vad_enabled`, which only
     /// decides whether silence is dropped from recordings.
     pub long_form_chunking: bool,
+    /// Decode a recording again when TinyASR finds speech in it but writes no
+    /// words, as it can with someone else talking in the background.
+    pub retry_empty_transcription: bool,
     pub language_detection: LanguageDetectionMode,
     /// Seconds of speech the language detector hears (debug). Read through
     /// [`AppSettings::language_detection_window_samples`], which clamps it.
@@ -929,6 +932,7 @@ pub fn get_default_settings() -> AppSettings {
         vad_enabled: true,
         vad_backend: VadBackend::default(),
         long_form_chunking: true,
+        retry_empty_transcription: true,
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: 5,
         overlay_style: default_overlay_style(),
@@ -1548,6 +1552,10 @@ mod tests {
         assert!(
             settings.long_form_chunking,
             "chunking is on for settings saved before it existed"
+        );
+        assert!(
+            settings.retry_empty_transcription,
+            "retrying is on for settings saved before it existed"
         );
 
         // The 0.1 integer device index is cleared once for transcribe.cpp 0.2.

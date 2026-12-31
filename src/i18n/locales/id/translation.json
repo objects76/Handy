@@ -601,6 +601,10 @@
         "title": "Pemisahan Audio Panjang",
         "description": "Memisahkan rekaman panjang pada jeda sebelum ditranskripsi, yang biasanya meningkatkan kinerja transkripsi. File yang ditranskripsi dan transkripsi ulang yang panjang selalu dipisahkan."
       },
+      "retryEmpty": {
+        "title": "Coba Lagi Hasil Kosong",
+        "description": "Jika TinyASR mendengar ucapan tetapi tidak menulis apa pun, yang bisa terjadi saat ada orang berbicara di dekat Anda, rekaman ditranskripsi sekali lagi. Model lain tidak terpengaruh."
+      },
       "languageDetection": {
         "title": "Batasi Otomatis ke bahasa saya",
         "description": "Otomatis hanya memilih dari bahasa pilihan Anda, menggunakan pendeteksi bahasa kecil. Aktifkan jika Otomatis terus memilih bahasa yang tidak Anda gunakan",

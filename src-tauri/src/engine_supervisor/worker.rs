@@ -183,17 +183,18 @@ pub fn run() -> i32 {
                     Err(error) => *error,
                 }
             }
-            Request::Run { options } => match session.as_mut() {
+            Request::Run(run) => match session.as_mut() {
                 Some((session, info)) => {
                     if let Some(error) = inject_fault("run", info.on_gpu) {
                         error
                     } else {
                         match session {
-                            Engine::TranscribeCpp(session) => match session.run(&pcm, &options) {
+                            Engine::TranscribeCpp(session) => match session.run(&pcm, &run.options)
+                            {
                                 Ok(transcript) => Response::Transcript(transcript),
                                 Err(e) => run_error(e),
                             },
-                            Engine::TinyAsr(model) => match model.run(&pcm, &options) {
+                            Engine::TinyAsr(model) => match model.run(&pcm, &run) {
                                 Ok(transcript) => Response::Transcript(transcript),
                                 Err(e) => Response::Error(e),
                             },
