@@ -5,8 +5,9 @@
 //! a gigabyte of model files, and the crates.io release is older than the
 //! model files we download. It is GPL-3.0-or-later; see the README's License.
 
-use super::protocol::LoadedInfo;
+use super::protocol::{BatchRun, LoadedInfo};
 use flate2::read::MultiGzDecoder;
+use log::info;
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
@@ -27,6 +28,11 @@ const MAX_UNPACKED_BYTES: u64 = 512 * 1024 * 1024;
 
 /// More threads than this don't help a model this small.
 const MAX_THREADS: usize = 4;
+
+/// How much likelier than trained a retry makes words over silence. Enough to
+/// bring back speech that was lost to a voice behind it; at twice this, plain
+/// background noise turns into words too often.
+const RETRY_BLANK_PENALTY: f32 = 0.5;
 
 /// Whether `path` is a TinyASR model file rather than one for transcribe.cpp.
 pub fn is_model_file(path: &Path) -> bool {
@@ -89,18 +95,31 @@ impl TinyAsr {
         chosen.ok_or_else(|| "the model names no language".to_string())
     }
 
-    pub fn run(&self, pcm: &[f32], options: &RunOptions) -> Result<Transcript, String> {
-        let language = self.language(options)?;
-        let mut transcription = Transcription::new(&self.models, language, DEFAULT_BEAM)?;
-        transcription.push(pcm);
-        transcription.finish();
-        let mut text = String::new();
-        append_words(&mut text, transcription.flatten());
+    pub fn run(&self, pcm: &[f32], run: &BatchRun) -> Result<Transcript, String> {
+        let language = self.language(&run.options)?;
+        let mut text = self.decode(pcm, language, 0.0)?;
+        if text.is_empty() && run.retry_empty {
+            text = self.decode(pcm, language, RETRY_BLANK_PENALTY)?;
+            info!(
+                "TinyASR wrote nothing; decoding again gave {} characters",
+                text.chars().count()
+            );
+        }
         Ok(Transcript {
             raw_text: text.clone(),
             text,
             ..Default::default()
         })
+    }
+
+    fn decode(&self, pcm: &[f32], language: &str, blank_penalty: f32) -> Result<String, String> {
+        let mut transcription = Transcription::new(&self.models, language, DEFAULT_BEAM)?;
+        transcription.set_blank_penalty(blank_penalty);
+        transcription.push(pcm);
+        transcription.finish();
+        let mut text = String::new();
+        append_words(&mut text, transcription.flatten());
+        Ok(text)
     }
 
     /// Begins recognizing audio as it arrives.

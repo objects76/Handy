@@ -29,7 +29,7 @@ mod supervisor;
 pub mod tinyasr;
 mod worker;
 
-pub use protocol::{DeviceInfo, DeviceSelector, LoadedInfo};
+pub use protocol::{BatchRun, DeviceInfo, DeviceSelector, LoadedInfo};
 pub use supervisor::{
     CancelMark, EngineError, EngineSupervisor, Finalized, LoadSpec, StreamHandle, StreamProgress,
     Unloading,

@@ -601,6 +601,10 @@
         "title": "Dělení dlouhého zvuku",
         "description": "Před přepisem rozdělí dlouhé nahrávky v pauzách, což obvykle zlepšuje kvalitu přepisu. Přepisované soubory a dlouhé opakované přepisy se rozdělují vždy."
       },
+      "retryEmpty": {
+        "title": "Zopakovat při prázdném výsledku",
+        "description": "Pokud TinyASR slyší řeč, ale nic nenapíše, což se může stát, když někdo poblízku mluví, přepíše nahrávku znovu. Ostatních modelů se to netýká."
+      },
       "languageDetection": {
         "title": "Omezit Automaticky na mé jazyky",
         "description": "Automaticky vybírá jen z vašich preferovaných jazyků pomocí malého detektoru jazyka. Zapněte to, pokud Automaticky stále volí jazyk, kterým nemluvíte",

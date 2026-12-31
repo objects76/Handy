@@ -15,7 +15,8 @@
 //! or the host must not use the GPU at all.
 
 use super::protocol::{
-    encode_message, read_message, DeviceInfo, DeviceSelector, LoadedInfo, Request, Response,
+    encode_message, read_message, BatchRun, DeviceInfo, DeviceSelector, LoadedInfo, Request,
+    Response,
 };
 use super::worker::LOG_LINE_PREFIX;
 use super::{CPU_ONLY_FLAG, LOG_LEVEL_ENV, WORKER_FLAG};
@@ -183,7 +184,7 @@ enum Command {
     Unload(Reply<()>),
     Transcribe {
         pcm: Vec<f32>,
-        run: RunOptions,
+        run: BatchRun,
         epoch: u64,
         reply: Reply<Result<Transcript, EngineError>>,
     },
@@ -406,7 +407,11 @@ impl EngineSupervisor {
 
     /// Transcribe 16 kHz mono PCM with the loaded model. A worker crash or
     /// hang is retried once in a fresh worker (on CPU if it was on the GPU).
-    pub fn transcribe(&self, pcm: Vec<f32>, run: RunOptions) -> Result<Transcript, EngineError> {
+    pub fn transcribe(
+        &self,
+        pcm: Vec<f32>,
+        run: impl Into<BatchRun>,
+    ) -> Result<Transcript, EngineError> {
         self.transcribe_since(self.cancel_mark(), pcm, run)
     }
 
@@ -422,9 +427,10 @@ impl EngineSupervisor {
         &self,
         mark: CancelMark,
         pcm: Vec<f32>,
-        run: RunOptions,
+        run: impl Into<BatchRun>,
     ) -> Result<Transcript, EngineError> {
         let epoch = mark.0;
+        let run = run.into();
         self.ask(|reply| Command::Transcribe {
             pcm,
             run,
@@ -932,14 +938,12 @@ impl Owner {
     fn transcribe(
         &mut self,
         pcm: &[f32],
-        run: &RunOptions,
+        run: &BatchRun,
         epoch: u64,
     ) -> Result<Transcript, EngineError> {
         // A stream left open would make the worker refuse the run.
         self.end_stream();
-        let request = Request::Run {
-            options: run.clone(),
-        };
+        let request = Request::Run(run.clone());
         let mut retried = false;
         loop {
             if self.shared.cancelled_since(epoch) {
@@ -2128,9 +2132,7 @@ mod tests {
             device: spec.device,
         };
         worker.call(&load, None, LOAD_TIMEOUT).unwrap();
-        let run = Request::Run {
-            options: RunOptions::default(),
-        };
+        let run = Request::Run(BatchRun::default());
         assert!(worker
             .control
             .send(encode_message(&run, Some(&test_pcm())).unwrap()));

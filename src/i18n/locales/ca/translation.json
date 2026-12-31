@@ -601,6 +601,10 @@
         "title": "Divisió d'àudio llarg",
         "description": "Divideix els enregistraments llargs a les pauses abans de transcriure'ls, cosa que normalment millora el rendiment de la transcripció. Els fitxers transcrits i les retranscripcions llargues sempre es divideixen."
       },
+      "retryEmpty": {
+        "title": "Torna a provar els resultats buits",
+        "description": "Si TinyASR sent veu però no escriu res, cosa que pot passar quan algú parla a prop, torna a transcriure l'enregistrament. Els altres models no es veuen afectats."
+      },
       "languageDetection": {
         "title": "Limita Automàtica als meus idiomes",
         "description": "Automàtica només tria entre els teus idiomes preferits, amb un petit detector d'idioma. Activa-ho si Automàtica tria sovint un idioma que no parles",

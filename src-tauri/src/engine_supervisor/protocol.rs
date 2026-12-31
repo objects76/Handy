@@ -35,9 +35,7 @@ pub enum Request {
         device: DeviceSelector,
     },
     /// Followed by the PCM to transcribe.
-    Run {
-        options: RunOptions,
-    },
+    Run(BatchRun),
     StreamBegin {
         run: RunOptions,
         stream: StreamOptions,
@@ -50,6 +48,24 @@ pub enum Request {
         want_language: bool,
     },
     StreamReset,
+}
+
+/// What a whole clip is transcribed with.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct BatchRun {
+    pub options: RunOptions,
+    /// Decode again, keener to write words, when the clip comes back empty.
+    /// Only TinyASR does it.
+    pub retry_empty: bool,
+}
+
+impl From<RunOptions> for BatchRun {
+    fn from(options: RunOptions) -> Self {
+        Self {
+            options,
+            retry_empty: false,
+        }
+    }
 }
 
 /// How the worker should pick the device for a [`Request::Load`]. Device
@@ -265,14 +281,7 @@ mod tests {
     fn round_trips_message_with_pcm() {
         let mut buf = Vec::new();
         let pcm = [0.0f32, -1.0, 0.5, f32::MIN_POSITIVE];
-        write_message(
-            &mut buf,
-            &Request::Run {
-                options: RunOptions::default(),
-            },
-            Some(&pcm),
-        )
-        .unwrap();
+        write_message(&mut buf, &Request::Run(BatchRun::default()), Some(&pcm)).unwrap();
         let (req, got): (Request, Vec<f32>) = read_message(&mut buf.as_slice()).unwrap().unwrap();
         assert!(matches!(req, Request::Run { .. }));
         assert_eq!(got, pcm);
@@ -289,9 +298,7 @@ mod tests {
         let mut buf = Vec::new();
         write_message(
             &mut buf,
-            &Request::Run {
-                options: RunOptions::default(),
-            },
+            &Request::Run(BatchRun::default()),
             Some(&[0.5f32; 8]),
         )
         .unwrap();

@@ -6,8 +6,8 @@ use crate::audio_toolkit::{
 use crate::chinese_script::{chinese_variety_for_text, convert_chinese_script};
 use crate::engine_supervisor::tinyasr;
 use crate::engine_supervisor::{
-    CancelMark, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec, LoadedInfo,
-    Unloading,
+    BatchRun, CancelMark, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec,
+    LoadedInfo, Unloading,
 };
 use crate::language_detection::speech::speech_head;
 use crate::language_detection::{
@@ -1248,8 +1248,12 @@ impl TranscriptionManager {
         active_model: &str,
     ) -> Result<Transcript, EngineError> {
         self.touch_activity();
+        let run = BatchRun {
+            options: run_options.clone(),
+            retry_empty: get_settings(&self.app_handle).retry_empty_transcription,
+        };
         self.engine
-            .transcribe_since(mark, pcm, run_options.clone())
+            .transcribe_since(mark, pcm, run)
             .inspect_err(|e| {
                 if !matches!(e, EngineError::Cancelled) {
                     self.forget_model_if_engine_dropped(active_model, &e.to_string());
