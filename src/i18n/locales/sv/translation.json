@@ -602,8 +602,8 @@
         "description": "Delar upp långa inspelningar vid pauser före transkribering, vilket oftast förbättrar transkriberingen. Transkriberade filer och långa omtranskriberingar delas alltid upp."
       },
       "retryEmpty": {
-        "title": "Försök igen vid tomt resultat",
-        "description": "Om TinyASR hör tal men inte skriver något, vilket kan hända när någon pratar i närheten, transkriberas inspelningen igen. Andra modeller påverkas inte."
+        "title": "När andra pratar i närheten",
+        "description": "Om någon i närheten eller en video pratar och TinyASR inte skriver något, transkriberas inspelningen en gång till. Tal från omgivningen kan hamna i texten, som kommer ungefär en sekund senare. Andra modeller påverkas inte."
       },
       "languageDetection": {
         "title": "Begränsa Automatiskt till mina språk",

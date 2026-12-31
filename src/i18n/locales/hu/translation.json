@@ -602,8 +602,8 @@
         "description": "Az átírás előtt a hosszú felvételeket a szüneteknél darabokra bontja, ami általában jobb átírást eredményez. A fájlok átírását és a hosszú újraátírásokat mindig darabolja."
       },
       "retryEmpty": {
-        "title": "Újrapróbálás üres eredménynél",
-        "description": "Ha a TinyASR beszédet hall, de nem ír semmit, ami előfordulhat, ha valaki a közelben beszél, újra átírja a felvételt. Más modelleket ez nem érint."
+        "title": "Ha mások beszélnek a közelben",
+        "description": "Ha a közelben valaki vagy egy videó beszél, és a TinyASR nem ír semmit, még egyszer átírja a felvételt. A környező beszéd bekerülhet a szövegbe, amely körülbelül egy másodperccel később érkezik. Más modelleket ez nem érint."
       },
       "languageDetection": {
         "title": "Automatikus mód korlátozása a nyelveimre",

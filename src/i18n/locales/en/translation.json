@@ -602,8 +602,8 @@
         "description": "Splits long recordings at pauses before transcribing, which typically improves transcription performance. Transcribed files and long re-transcriptions are always split."
       },
       "retryEmpty": {
-        "title": "Retry Empty Results",
-        "description": "If TinyASR hears speech but writes nothing, which can happen when someone nearby is talking, it transcribes the recording again. Other models aren't affected."
+        "title": "When Others Are Talking Nearby",
+        "description": "If someone nearby or a video is talking and TinyASR writes nothing, it transcribes the recording once more. Nearby speech can end up in the text, and the text arrives about a second later. Other models aren't affected."
       },
       "languageDetection": {
         "title": "Limit Auto to My Languages",

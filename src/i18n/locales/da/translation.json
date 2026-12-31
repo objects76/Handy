@@ -602,8 +602,8 @@
         "description": "Deler lange optagelser ved pauser før transskribering, hvilket typisk forbedrer transskriptionen. Transskriberede filer og lange gentransskriberinger deles altid."
       },
       "retryEmpty": {
-        "title": "Prøv igen ved tomt resultat",
-        "description": "Hvis TinyASR hører tale, men ikke skriver noget, hvilket kan ske, når nogen taler i nærheden, transskriberes optagelsen igen. Andre modeller påvirkes ikke."
+        "title": "Når andre taler i nærheden",
+        "description": "Hvis en person i nærheden eller en video taler, og TinyASR ikke skriver noget, transskriberes optagelsen en gang til. Tale fra omgivelserne kan komme med i teksten, som kommer cirka et sekund senere. Andre modeller påvirkes ikke."
       },
       "languageDetection": {
         "title": "Begræns Automatisk til mine sprog",

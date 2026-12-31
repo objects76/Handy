@@ -10,8 +10,8 @@ switch Voice Activity Detection: change_vad_enabled_setting {"enabled":false}
 switch Voice Activity Detection: change_vad_enabled_setting {"enabled":true}
 switch Long Audio Chunking: change_long_form_chunking_setting {"enabled":false}
 switch Long Audio Chunking: change_long_form_chunking_setting {"enabled":true}
-switch Retry Empty Results: change_retry_empty_transcription_setting {"enabled":false}
-switch Retry Empty Results: change_retry_empty_transcription_setting {"enabled":true}
+switch When Others Are Talking Nearby: change_retry_empty_transcription_setting {"enabled":false}
+switch When Others Are Talking Nearby: change_retry_empty_transcription_setting {"enabled":true}
 switch Remove Filler Words: change_filler_word_removal_enabled_setting {"enabled":false}
 switch Remove Filler Words: change_filler_word_removal_enabled_setting {"enabled":true}
 switch Write Korean Numbers as Digits: change_korean_numbers_as_digits_setting {"enabled":false}

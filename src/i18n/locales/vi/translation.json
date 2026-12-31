@@ -602,8 +602,8 @@
         "description": "Chia các bản ghi dài tại các khoảng ngắt trước khi chuyển thành văn bản, điều này thường cải thiện hiệu quả chuyển văn bản. Tệp được chép lời và các lần phiên âm lại dài luôn được chia nhỏ."
       },
       "retryEmpty": {
-        "title": "Thử lại khi kết quả trống",
-        "description": "Nếu TinyASR nghe thấy giọng nói nhưng không ghi gì, điều có thể xảy ra khi có người nói gần đó, bản ghi sẽ được chuyển thành văn bản lần nữa. Các mô hình khác không bị ảnh hưởng."
+        "title": "Khi có người nói gần đó",
+        "description": "Nếu có người ở gần hoặc video đang nói và TinyASR không ghi gì, bản ghi sẽ được chuyển thành văn bản thêm một lần nữa. Lời nói xung quanh có thể lẫn vào văn bản, và văn bản đến chậm khoảng một giây. Các mô hình khác không bị ảnh hưởng."
       },
       "languageDetection": {
         "title": "Giới hạn Tự động trong ngôn ngữ của tôi",

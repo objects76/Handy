@@ -602,8 +602,8 @@
         "description": "Splitst lange opnames bij pauzes op voordat ze worden getranscribeerd, wat de transcriptie doorgaans verbetert. Getranscribeerde bestanden en lange hertranscripties worden altijd opgesplitst."
       },
       "retryEmpty": {
-        "title": "Lege resultaten opnieuw proberen",
-        "description": "Als TinyASR spraak hoort maar niets schrijft, wat kan gebeuren als iemand in de buurt praat, wordt de opname opnieuw getranscribeerd. Dit heeft geen invloed op andere modellen."
+        "title": "Als er in de buurt wordt gepraat",
+        "description": "Als iemand in de buurt of een video praat en TinyASR niets schrijft, wordt de opname nog een keer getranscribeerd. Spraak uit de omgeving kan in de tekst terechtkomen, en de tekst komt ongeveer een seconde later. Dit heeft geen invloed op andere modellen."
       },
       "languageDetection": {
         "title": "Automatisch beperken tot mijn talen",
