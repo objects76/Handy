@@ -814,6 +814,7 @@ pub fn run(cli_args: CliArgs) {
             notices::get_active_notices,
             notices::dismiss_notice,
             notices::dismiss_overlay_notice,
+            overlay::repaint_overlay,
         ])
         .events(collect_events![
             managers::history::HistoryUpdatePayload,

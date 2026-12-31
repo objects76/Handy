@@ -481,6 +481,12 @@ pub fn create_recording_overlay(app_handle: &AppHandle) {
         builder = builder.data_directory(data_dir.join("webview"));
     }
 
+    // Read by src/overlay/main.tsx.
+    #[cfg(target_os = "linux")]
+    if crate::webkit_renderer::leaves_erased_pixels() {
+        builder = builder.initialization_script("window.__HANDY_LEAVES_ERASED_PIXELS__ = true;");
+    }
+
     #[allow(unused_variables)]
     match builder.build() {
         Ok(window) => {
@@ -576,6 +582,12 @@ fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) {
         // Invalidate any delayed hide still in flight from a previous session
         // (see `hide_recording_overlay`).
         OVERLAY_SHOW_GENERATION.fetch_add(1, Ordering::SeqCst);
+
+        #[cfg(target_os = "linux")]
+        let width = {
+            OVERLAY_WINDOW_IS_LIVE.store(is_live_state(state), Ordering::SeqCst);
+            fresh_surface_width(width)
+        };
 
         #[cfg(target_os = "linux")]
         let shown_with_layer_shell = if LAYER_SHELL_ACTIVE.load(Ordering::SeqCst) {
@@ -752,6 +764,74 @@ pub fn dismiss_overlay_notice(app_handle: &AppHandle) {
     if OVERLAY_NOTICE_GENERATION.load(Ordering::SeqCst) == shown {
         hide_recording_overlay(app_handle);
     }
+}
+
+/// Clears what an earlier, larger card left behind on the WebKitGTK releases
+/// that don't erase it (see `webkit_renderer::leaves_erased_pixels`).
+#[tauri::command]
+#[specta::specta]
+pub fn repaint_overlay(app: AppHandle) {
+    #[cfg(target_os = "linux")]
+    {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || repaint_overlay_on_main(&handle));
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = app;
+}
+
+#[cfg(target_os = "linux")]
+fn repaint_overlay_on_main(app_handle: &AppHandle) {
+    use gtk::prelude::{GtkWindowExt, WidgetExt};
+
+    let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") else {
+        return;
+    };
+    // From the state on show rather than the window, whose size lags behind the
+    // last request.
+    let (width, height) = if OVERLAY_WINDOW_IS_LIVE.load(Ordering::SeqCst) {
+        (OVERLAY_STREAM_WIDTH, OVERLAY_STREAM_HEIGHT)
+    } else {
+        (OVERLAY_WIDTH, OVERLAY_HEIGHT)
+    };
+    let width = fresh_surface_width(width);
+    let gtk_window = match overlay_window.gtk_window() {
+        Ok(gtk_window) => gtk_window,
+        Err(error) => {
+            log::error!("Failed to access GTK overlay window: {error}");
+            return;
+        }
+    };
+    if LAYER_SHELL_ACTIVE.load(Ordering::SeqCst) {
+        let position = settings::get_settings(app_handle).overlay_position;
+        configure_layer_shell_surface(&gtk_window, position, width, height);
+    } else if gtk_window.is_resizable() {
+        let _ = overlay_window.set_size(tauri::Size::Logical(tauri::LogicalSize { width, height }));
+    } else {
+        // Wayland without layer shell: GTK sizes a window that isn't resizable
+        // from its size request alone.
+        gtk_window.set_size_request(width as i32, height as i32);
+    }
+}
+
+/// Whether the overlay window has the Live size, for `repaint_overlay`.
+#[cfg(target_os = "linux")]
+static OVERLAY_WINDOW_IS_LIVE: AtomicBool = AtomicBool::new(false);
+
+/// The width to give the overlay window so WebKit paints it afresh.
+///
+/// Where WebKit leaves erased pixels, it starts from an empty surface only when
+/// the view changes size. The new surface arrives together with its first full
+/// paint, so nothing flashes. Widths go around in three steps of a pixel, so
+/// two requests in quick succession still end on a different width.
+#[cfg(target_os = "linux")]
+fn fresh_surface_width(width: f64) -> f64 {
+    static STEP: AtomicU64 = AtomicU64::new(0);
+
+    if !crate::webkit_renderer::leaves_erased_pixels() {
+        return width;
+    }
+    width + (STEP.fetch_add(1, Ordering::Relaxed) % 3) as f64
 }
 
 pub fn is_session_showing() -> bool {

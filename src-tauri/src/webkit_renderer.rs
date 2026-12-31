@@ -49,6 +49,24 @@ fn apply_linux() {
     }
 }
 
+/// Whether this WebKitGTK leaves erased pixels on screen in a transparent window.
+///
+/// Without the compositor, releases from 2.46 (the first to paint with Skia)
+/// draw each update over the last one, so transparent pixels erase nothing and
+/// whatever shrinks leaves its old outline behind. Seen on 2.50.4, also with
+/// the compositor asked for on NVIDIA, where WebKit turns it off by itself.
+/// 2.52.6 paints correctly. See [`crate::overlay::repaint_overlay`].
+#[cfg(target_os = "linux")]
+pub fn leaves_erased_pixels() -> bool {
+    let (major, minor, _micro) = webkit_version();
+    is_version_leaving_erased_pixels(major, minor)
+}
+
+#[cfg(target_os = "linux")]
+fn is_version_leaving_erased_pixels(major: u32, minor: u32) -> bool {
+    ((2, 46)..(2, 52)).contains(&(major, minor))
+}
+
 /// Version of the WebKitGTK library linked into the process.
 #[cfg(target_os = "linux")]
 fn webkit_version() -> (u32, u32, u32) {
@@ -61,5 +79,19 @@ fn webkit_version() -> (u32, u32, u32) {
             webkit2gtk_sys::webkit_get_minor_version(),
             webkit2gtk_sys::webkit_get_micro_version(),
         )
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::is_version_leaving_erased_pixels;
+
+    #[test]
+    fn only_the_first_skia_releases_leave_erased_pixels() {
+        assert!(!is_version_leaving_erased_pixels(2, 44));
+        assert!(is_version_leaving_erased_pixels(2, 46));
+        assert!(is_version_leaving_erased_pixels(2, 50));
+        assert!(!is_version_leaving_erased_pixels(2, 52));
+        assert!(!is_version_leaving_erased_pixels(2, 54));
     }
 }

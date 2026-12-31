@@ -166,6 +166,13 @@
   border-radius: 18px;
 }
 
+/* Every step of a shrink would stay on screen here, so it happens at once and
+   RecordingOverlay.tsx has the window repainted (see main.tsx). */
+.leaves-erased-pixels .scard:not(.open),
+.leaves-erased-pixels .scard:not(.open) .stext {
+  transition: none;
+}
+
 /* Compact form: two fixed widths so the recording→working change is an animatable
    width transition (intrinsic max-content can't be transitioned, and every label
    is short enough to fit the resting pill, so content-sizing produced no visible

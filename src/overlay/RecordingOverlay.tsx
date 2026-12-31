@@ -1,5 +1,11 @@
 import { listen } from "@tauri-apps/api/event";
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import "./RecordingOverlay.css";
 import { commands, events } from "@/bindings";
@@ -83,6 +89,7 @@ const RecordingOverlay: React.FC = () => {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [noticeWidth, setNoticeWidth] = useState<number>();
   const noticeProbeRef = useRef<HTMLSpanElement>(null);
+  const cardObserverRef = useRef<ResizeObserver>();
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout>>();
 
   const smoothedLevelsRef = useRef<number[]>(Array(16).fill(0));
@@ -250,10 +257,34 @@ const RecordingOverlay: React.FC = () => {
     setOverflowing(false);
   }, [session]);
 
+  // Some WebKitGTK releases keep showing what a shrinking card covered before.
+  const cardSizeRef = useRef({ width: 0, height: 0 });
+  const watchCard = useCallback((card: HTMLDivElement | null) => {
+    cardObserverRef.current?.disconnect();
+    if (!card || !window.__HANDY_LEAVES_ERASED_PIXELS__) return;
+    cardObserverRef.current = new ResizeObserver(() => {
+      const { offsetWidth: width, offsetHeight: height } = card;
+      const last = cardSizeRef.current;
+      cardSizeRef.current = { width, height };
+      if (width < last.width || height < last.height) commands.repaintOverlay();
+    });
+    cardObserverRef.current.observe(card);
+  }, []);
+
   const shownNotice = notice && isNoticeState(state) ? notice : null;
   const noticeTitle = shownNotice
     ? t(noticeDisplay(shownNotice.code).title)
     : "";
+
+  // They also keep a card that is gone, and would show it again with the next
+  // session, before its own card is drawn.
+  const cardShown = isVisible || !!shownNotice;
+  useEffect(() => {
+    if (!cardShown || !window.__HANDY_LEAVES_ERASED_PIXELS__) return;
+    return () => {
+      commands.repaintOverlay();
+    };
+  }, [cardShown]);
 
   // CSS can't animate to an intrinsic width, so a notice pill gets a measured one.
   useLayoutEffect(() => {
@@ -264,7 +295,7 @@ const RecordingOverlay: React.FC = () => {
     );
   }, [noticeTitle, isVisible]);
 
-  if (!isVisible && !shownNotice) return null;
+  if (!cardShown) return null;
 
   // Re-pin when the user is within ~a line of the bottom; unpin otherwise.
   const handleStreamScroll = () => {
@@ -393,6 +424,7 @@ const RecordingOverlay: React.FC = () => {
         {noticeProbe}
         <div
           key={session}
+          ref={watchCard}
           className={`scard ${open ? "open" : ""} ${collapsed ? "working" : ""} ${
             isVisible ? "" : "leaving"
           } ${noticeClass}`}
@@ -457,6 +489,7 @@ const RecordingOverlay: React.FC = () => {
     >
       {noticeProbe}
       <div
+        ref={watchCard}
         className={`scard compact ${wide && isVisible ? "cworking" : ""} ${noticeClass}`}
         style={shownNotice ? { width: noticeWidth } : undefined}
         onClick={dismissNotice}
