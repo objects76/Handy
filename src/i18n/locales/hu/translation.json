@@ -905,14 +905,6 @@
         "title": "Forráskód",
         "description": "A forráskód megtekintése és közreműködés",
         "button": "Megtekintés a GitHubon"
-      },
-      "acknowledgments": {
-        "title": "Köszönetnyilvánítás",
-        "ggml": {
-          "title": "ggml",
-          "description": "Nagy teljesítményű tenzorkönyvtár gépi tanulási modellek eszközön történő futtatásához",
-          "details": "A Handy helyi beszédfelismerése a transcribe.cpp-re és a ggml-re épül. Köszönet Georgi Gerganov és a közreműködők csodálatos munkájáért."
-        }
       }
     }
   },

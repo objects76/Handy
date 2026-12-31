@@ -26,10 +26,6 @@
 - button "More information"
 - text: <home>/data/com.pais.handy/logs
 - button "Open"
-- heading "Acknowledgments" [level=2]
-- heading "ggml" [level=3]
-- button "More information"
-- text: Handy's local speech-to-text is built on transcribe.cpp and ggml. Thanks to the amazing work by Georgi Gerganov and contributors.
 
 Explanations:
 Change the language of the Handy interface
@@ -39,4 +35,3 @@ Show release notes after Handy updates
 View source code and contribute
 Location where Handy stores its data
 Location where log files are stored
-High-performance tensor library for on-device machine learning inference

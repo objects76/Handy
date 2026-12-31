@@ -905,14 +905,6 @@
         "title": "Código fuente",
         "description": "Ver código fuente y contribuir",
         "button": "Ver en GitHub"
-      },
-      "acknowledgments": {
-        "title": "Reconocimientos",
-        "ggml": {
-          "title": "ggml",
-          "description": "Biblioteca de tensores de alto rendimiento para inferencia de aprendizaje automático en el dispositivo",
-          "details": "El habla a texto local de Handy está construido sobre transcribe.cpp y ggml. Gracias al increíble trabajo de Georgi Gerganov y colaboradores."
-        }
       }
     }
   },
