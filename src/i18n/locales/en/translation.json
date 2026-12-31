@@ -905,14 +905,6 @@
         "title": "Source Code",
         "description": "View source code and contribute",
         "button": "View on GitHub"
-      },
-      "acknowledgments": {
-        "title": "Acknowledgments",
-        "ggml": {
-          "title": "ggml",
-          "description": "High-performance tensor library for on-device machine learning inference",
-          "details": "Handy's local speech-to-text is built on transcribe.cpp and ggml. Thanks to the amazing work by Georgi Gerganov and contributors."
-        }
       }
     }
   },
