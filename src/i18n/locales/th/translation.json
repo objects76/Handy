@@ -906,11 +906,6 @@
         "description": "ดูซอร์สโค้ดและร่วมพัฒนา",
         "button": "ดูบน GitHub"
       },
-      "supportDevelopment": {
-        "title": "สนับสนุนการพัฒนา",
-        "description": "ช่วยสนับสนุนให้เราพัฒนา Handy ต่อไป",
-        "button": "บริจาค"
-      },
       "acknowledgments": {
         "title": "กิตติกรรมประกาศ",
         "ggml": {

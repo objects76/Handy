@@ -15,9 +15,6 @@
 - heading "Show What's New" [level=3]
 - button "More information"
 - checkbox "Show What's New"
-- heading "Support Development" [level=3]
-- button "More information"
-- button "Donate"
 - heading "Source Code" [level=3]
 - button "More information"
 - button "View on GitHub"
@@ -39,7 +36,6 @@ Change the language of the Handy interface
 Choose whether Handy follows your system theme or stays light or dark
 Current version of Handy
 Show release notes after Handy updates
-Help us continue building Handy
 View source code and contribute
 Location where Handy stores its data
 Location where log files are stored
