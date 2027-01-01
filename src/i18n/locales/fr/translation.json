@@ -605,6 +605,10 @@
         "title": "Quand on parle à proximité",
         "description": "Si quelqu'un à proximité ou une vidéo parle et que TinyASR n'écrit rien, il transcrit de nouveau l'enregistrement. Des paroles voisines peuvent se glisser dans le texte, qui arrive environ une seconde plus tard. Les autres modèles ne sont pas concernés."
       },
+      "joinShort": {
+        "title": "Quand vous ne dites que quelques mots",
+        "description": "Si vous parlez 3 secondes ou moins, l'enregistrement est transcrit avec un autre dicté plus tôt, et seuls les nouveaux mots sont saisis. Les phrases courtes sont moins souvent erronées, mais des mots précédents peuvent s'y glisser. Fonctionne avec Cohere Transcribe 2 et Whisper."
+      },
       "languageDetection": {
         "title": "Limiter Automatique à mes langues",
         "description": "Automatique ne choisit que parmi vos langues préférées, grâce à un petit détecteur de langue. Activez cette option si Automatique choisit souvent une langue que vous ne parlez pas",

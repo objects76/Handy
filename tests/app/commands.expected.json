@@ -50,6 +50,7 @@
       "filler_word_removal_enabled": true,
       "history_limit": 5,
       "hold_threshold_ms": 300,
+      "join_short_recordings": true,
       "keyboard_implementation": "tauri",
       "korean_numbers_as_digits": true,
       "language_detection": "when_needed",
@@ -249,6 +250,7 @@
       "filler_word_removal_enabled": true,
       "history_limit": 5,
       "hold_threshold_ms": 300,
+      "join_short_recordings": true,
       "keyboard_implementation": "tauri",
       "korean_numbers_as_digits": true,
       "language_detection": "when_needed",
@@ -756,6 +758,28 @@
       "retry_empty_transcription": true
     },
     "command": "change_retry_empty_transcription_setting",
+    "events": [],
+    "ok": null
+  },
+  {
+    "args": {
+      "enabled": false
+    },
+    "changed": {
+      "join_short_recordings": false
+    },
+    "command": "change_join_short_recordings_setting",
+    "events": [],
+    "ok": null
+  },
+  {
+    "args": {
+      "enabled": true
+    },
+    "changed": {
+      "join_short_recordings": true
+    },
+    "command": "change_join_short_recordings_setting",
     "events": [],
     "ok": null
   },
@@ -3403,6 +3427,7 @@
       "filler_word_removal_enabled": true,
       "history_limit": 20,
       "hold_threshold_ms": 450,
+      "join_short_recordings": true,
       "keyboard_implementation": "tauri",
       "korean_numbers_as_digits": true,
       "language_detection": "when_needed",

@@ -605,6 +605,10 @@
         "title": "Als er in de buurt wordt gepraat",
         "description": "Als iemand in de buurt of een video praat en TinyASR niets schrijft, wordt de opname nog een keer getranscribeerd. Spraak uit de omgeving kan in de tekst terechtkomen, en de tekst komt ongeveer een seconde later. Dit heeft geen invloed op andere modellen."
       },
+      "joinShort": {
+        "title": "Als je maar een paar woorden zegt",
+        "description": "Als je 3 seconden of korter spreekt, wordt de opname samen met een eerder gedicteerde getranscribeerd en worden alleen de nieuwe woorden getypt. Korte zinnen gaan minder vaak fout, maar eerdere woorden kunnen erin terechtkomen. Werkt met Cohere Transcribe 2 en Whisper."
+      },
       "languageDetection": {
         "title": "Automatisch beperken tot mijn talen",
         "description": "Automatisch kiest alleen uit je voorkeurstalen, met een kleine taaldetector. Zet dit aan als Automatisch steeds een taal kiest die je niet spreekt",

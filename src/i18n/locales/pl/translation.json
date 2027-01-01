@@ -605,6 +605,10 @@
         "title": "Gdy ktoś mówi w pobliżu",
         "description": "Jeśli w pobliżu mówi ktoś inny lub słychać film, a TinyASR nic nie zapisze, transkrybuje nagranie jeszcze raz. Mowa z otoczenia może trafić do tekstu, który pojawia się około sekundy później. Nie dotyczy to innych modeli."
       },
+      "joinShort": {
+        "title": "Gdy mówisz tylko kilka słów",
+        "description": "Jeśli mówisz 3 sekundy lub krócej, nagranie jest transkrybowane razem z wcześniej podyktowanym, a wpisywane są tylko nowe słowa. Krótkie wypowiedzi rzadziej wychodzą błędnie, ale mogą wkraść się wcześniejsze słowa. Działa z Cohere Transcribe 2 i Whisper."
+      },
       "languageDetection": {
         "title": "Ogranicz tryb automatyczny do moich języków",
         "description": "Tryb automatyczny wybiera tylko spośród preferowanych języków, korzystając z małego detektora języka. Włącz to, jeśli tryb automatyczny wciąż wybiera język, którym nie mówisz",

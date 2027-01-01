@@ -182,6 +182,7 @@ const settingUpdaters: {
   vad_enabled: commands.changeVadEnabledSetting,
   long_form_chunking: commands.changeLongFormChunkingSetting,
   retry_empty_transcription: commands.changeRetryEmptyTranscriptionSetting,
+  join_short_recordings: commands.changeJoinShortRecordingsSetting,
   vad_backend: (value) => orNotify(commands.changeVadBackendSetting(value)),
   korean_numbers_as_digits: commands.changeKoreanNumbersAsDigitsSetting,
   filler_word_removal_enabled: commands.changeFillerWordRemovalEnabledSetting,

@@ -605,6 +605,10 @@
         "title": "Když někdo poblízku mluví",
         "description": "Pokud poblízku mluví člověk nebo video a TinyASR nic nenapíše, přepíše nahrávku ještě jednou. Do textu se může dostat okolní řeč a text přijde asi o sekundu později. Ostatních modelů se to netýká."
       },
+      "joinShort": {
+        "title": "Když řeknete jen pár slov",
+        "description": "Pokud mluvíte 3 sekundy nebo méně, nahrávka se přepíše společně s některou z dřívějších a napíšou se jen nová slova. Krátké fráze vycházejí špatně méně často, ale mohou se vloudit dřívější slova. Funguje s Cohere Transcribe 2 a Whisper."
+      },
       "languageDetection": {
         "title": "Omezit Automaticky na mé jazyky",
         "description": "Automaticky vybírá jen z vašich preferovaných jazyků pomocí malého detektoru jazyka. Zapněte to, pokud Automaticky stále volí jazyk, kterým nemluvíte",

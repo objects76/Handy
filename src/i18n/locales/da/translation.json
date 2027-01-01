@@ -605,6 +605,10 @@
         "title": "Når andre taler i nærheden",
         "description": "Hvis en person i nærheden eller en video taler, og TinyASR ikke skriver noget, transskriberes optagelsen en gang til. Tale fra omgivelserne kan komme med i teksten, som kommer cirka et sekund senere. Andre modeller påvirkes ikke."
       },
+      "joinShort": {
+        "title": "Når du kun siger få ord",
+        "description": "Hvis du taler i 3 sekunder eller mindre, transskriberes optagelsen sammen med en, du har dikteret tidligere, og kun de nye ord skrives. Korte sætninger bliver sjældnere forkerte, men tidligere ord kan snige sig ind. Virker med Cohere Transcribe 2 og Whisper."
+      },
       "languageDetection": {
         "title": "Begræns Automatisk til mine sprog",
         "description": "Automatisk vælger kun blandt dine foretrukne sprog ved hjælp af en lille sprogregistrering. Slå det til, hvis Automatisk bliver ved med at vælge et sprog, du ikke taler",

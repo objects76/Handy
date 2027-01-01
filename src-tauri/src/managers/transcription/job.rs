@@ -6,6 +6,7 @@ use log::{debug, info, warn};
 use std::time::Instant;
 use transcribe_cpp::Transcript;
 
+use super::short::SHORT_SAMPLES;
 use super::{
     agreed_language, engine_error, post_process_transcription_text, real_time_factor, BatchContext,
     Transcription, TranscriptionManager,
@@ -34,11 +35,13 @@ pub trait ChunkControl {
 
 impl TranscriptionManager {
     /// Transcribe `audio` chunk by chunk with the selected model, one
-    /// paragraph per chunk. `None` if `control` stopped it.
+    /// paragraph per chunk. `None` if `control` stopped it. A short dictation
+    /// can run behind one from before history entry `before`.
     pub fn transcribe_in_chunks(
         &self,
         audio: Vec<f32>,
         control: &dyn ChunkControl,
+        before: Option<i64>,
     ) -> Result<Option<Transcription>> {
         let started = Instant::now();
         let total = audio.len();
@@ -49,12 +52,13 @@ impl TranscriptionManager {
         self.touch_activity();
         self.initiate_model_load(false);
         // Read once: the model can't change until the job ends.
+        let batch = self.batch_context(&audio)?;
         let BatchContext {
             settings,
             active_model,
             setup,
             ..
-        } = self.batch_context(&audio)?;
+        } = &batch;
 
         let backend = settings.vad_backend;
         let app_handle = self.app_handle.clone();
@@ -84,7 +88,21 @@ impl TranscriptionManager {
                     // A fresh mark per chunk: a dictation's cancel stops only
                     // the chunk it caught, which is then tried again.
                     let mark = self.engine.cancel_mark();
-                    match self.run_batch(mark, chunk.clone(), &setup.run_options, &active_model) {
+                    // A dictation this short is one chunk.
+                    let behind_lead = match before {
+                        Some(before) if total <= SHORT_SAMPLES => {
+                            self.run_behind_lead(mark, &batch, &chunk, before)
+                        }
+                        _ => Ok(None),
+                    };
+                    let transcript = match behind_lead {
+                        Ok(None) => {
+                            self.run_batch(mark, chunk.clone(), &setup.run_options, active_model)
+                        }
+                        Ok(Some(transcript)) => Ok(transcript),
+                        Err(e) => Err(e),
+                    };
+                    match transcript {
                         Ok(transcript) => break transcript,
                         Err(EngineError::Cancelled) if attempts < MAX_CHUNK_ATTEMPTS => {
                             warn!("A background chunk was cancelled; trying it again");
@@ -112,10 +130,10 @@ impl TranscriptionManager {
         let paragraphs: Vec<String> = transcripts
             .into_iter()
             .map(|t| {
-                let output_language = setup.output_language(&settings, t.language);
+                let output_language = setup.output_language(settings, t.language);
                 post_process_transcription_text(
                     t.text,
-                    &settings,
+                    settings,
                     setup.custom_words_prompted(),
                     &output_language,
                     &setup.languages,

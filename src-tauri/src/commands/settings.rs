@@ -688,6 +688,15 @@ pub fn change_retry_empty_transcription_setting(
 
 #[tauri::command]
 #[specta::specta]
+pub fn change_join_short_recordings_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    update_settings(&app, |settings| {
+        settings.join_short_recordings = enabled;
+    });
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn change_vad_backend_setting(app: AppHandle, backend: VadBackend) -> Result<(), String> {
     if get_settings(&app).vad_backend == backend {
         return Ok(());

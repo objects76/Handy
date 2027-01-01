@@ -1,6 +1,7 @@
 //! How audio is decoded: the one place the model's traits and the settings
 //! choose between streaming, long-form chunking and a single run.
 
+use super::short::SHORT_SAMPLES;
 use crate::engine_supervisor::{tinyasr, LoadedInfo};
 
 /// What a model can do that decides how its audio is decoded.
@@ -79,9 +80,23 @@ pub fn finishes_in_batch(arch: &str, samples: usize) -> bool {
     arch == tinyasr::FAMILY && samples <= TINYASR_BATCH_FINISH_SAMPLES
 }
 
+/// Whether a live decode leaves a recording of `samples` to a batch run. Chunks
+/// haven't decoded any of a short one yet, and in batch it can run behind an
+/// earlier recording.
+pub fn leaves_to_batch(mode: LiveDecode, samples: usize) -> bool {
+    mode == LiveDecode::Chunked && samples <= SHORT_SAMPLES
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_short_chunked_recording_is_left_to_batch() {
+        assert!(leaves_to_batch(LiveDecode::Chunked, 3 * 16_000));
+        assert!(!leaves_to_batch(LiveDecode::Chunked, 3 * 16_000 + 1));
+        assert!(!leaves_to_batch(LiveDecode::Stream, 16_000));
+    }
 
     #[test]
     fn only_a_short_tinyasr_recording_finishes_in_batch() {
