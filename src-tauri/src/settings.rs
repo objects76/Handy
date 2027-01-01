@@ -1814,8 +1814,7 @@ mod tests {
             "chinese_script": "traditional"
         }));
 
-        // No offered model hears Cantonese, so only its script carries over.
-        assert_eq!(settings.spoken_languages, vec!["en"]);
+        assert_eq!(settings.spoken_languages, vec!["yue", "en"]);
         assert_eq!(settings.chinese_script, ChineseScript::TraditionalHk);
     }
 

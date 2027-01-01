@@ -7,8 +7,8 @@
 //! the curated subset. It is compiled into the binary so Handy ships a
 //! complete model list with zero network access.
 //!
-//! This build offers only two families of it: Cohere Transcribe 2 from
-//! `catalog.json`, and TinyASR's from `tinyasr.json`, a hand-written file in the
+//! This build offers only a few of them: Cohere Transcribe 2 and Whisper Large v3
+//! Turbo from `catalog.json`, and TinyASR's from `tinyasr.json`, a hand-written file in the
 //! same shape (transcribe.cpp doesn't publish those). The rest of the package's
 //! catalog stays in the file but is never listed; `src/lib/models/offered.ts`
 //! makes the same cut for the frontend.
@@ -47,7 +47,12 @@ const HANDY_RANKING: &[(&str, u32, bool)] = &[
     ("cohere-transcribe-2.0-nano", 1, true),
     ("cohere-transcribe-2.0", 2, true),
     ("tinyasr-ko", 3, false),
+    (WHISPER_TURBO, 4, false),
 ];
+
+/// The one Whisper model offered. Its family isn't in `KNOWN_ARCHES`, so Handy
+/// still ignores any other Whisper file it finds on disk.
+const WHISPER_TURBO: &str = "whisper-large-v3-turbo";
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -326,12 +331,16 @@ static ROOT: Lazy<CatalogRoot> = Lazy::new(|| {
     root
 });
 
-/// The transcription models this build offers: Cohere Transcribe 2 and TinyASR's.
+/// The transcription models this build offers: Cohere Transcribe 2, Whisper Large
+/// v3 Turbo and TinyASR's.
 /// Language ID, VAD and diarization models are published alongside them but
 /// produce no text.
 fn transcription_models() -> impl Iterator<Item = &'static CatalogModel> {
     ROOT.models.iter().filter(|m| {
-        m.role == "asr" && (KNOWN_ARCHES.contains(&m.family.as_str()) || m.is_tinyasr())
+        m.role == "asr"
+            && (KNOWN_ARCHES.contains(&m.family.as_str())
+                || m.is_tinyasr()
+                || m.id == WHISPER_TURBO)
     })
 }
 
@@ -536,7 +545,7 @@ mod tests {
     }
 
     #[test]
-    fn offers_only_cohere_2_and_tinyasr() {
+    fn offers_only_cohere_2_tinyasr_and_whisper_turbo() {
         let mut ids: Vec<&str> = transcription_models().map(|m| m.id.as_str()).collect();
         ids.sort_unstable();
         assert_eq!(
@@ -545,6 +554,7 @@ mod tests {
                 "cohere-transcribe-2.0",
                 "cohere-transcribe-2.0-nano",
                 "tinyasr-ko",
+                "whisper-large-v3-turbo",
             ]
         );
         assert_eq!(CATALOG.len(), ids.len());
@@ -593,7 +603,7 @@ mod tests {
     }
 
     #[test]
-    fn every_cohere_model_has_mirror_fallbacks_with_hashes() {
+    fn every_transcribe_cpp_model_has_mirror_fallbacks_with_hashes() {
         // The mirror fallback is the safety net for HF outages and blocked
         // networks; an entry without one silently loses that net. TinyASR's
         // files are only on Hugging Face.
