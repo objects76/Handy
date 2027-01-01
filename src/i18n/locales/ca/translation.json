@@ -605,6 +605,10 @@
         "title": "Quan algú parla a prop",
         "description": "Si algú a prop o un vídeo parla i TinyASR no escriu res, torna a transcriure l'enregistrament. La veu del voltant pot acabar al text, que arriba aproximadament un segon més tard. Els altres models no es veuen afectats."
       },
+      "joinShort": {
+        "title": "Quan només dius unes paraules",
+        "description": "Si parles 3 segons o menys, la gravació es transcriu juntament amb una que has dictat abans i només s'escriuen les paraules noves. Les frases curtes surten malament menys sovint, però s'hi poden colar paraules anteriors. Funciona amb Cohere Transcribe 2 i Whisper."
+      },
       "languageDetection": {
         "title": "Limita Automàtica als meus idiomes",
         "description": "Automàtica només tria entre els teus idiomes preferits, amb un petit detector d'idioma. Activa-ho si Automàtica tria sovint un idioma que no parles",

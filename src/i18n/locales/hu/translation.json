@@ -605,6 +605,10 @@
         "title": "Ha mások beszélnek a közelben",
         "description": "Ha a közelben valaki vagy egy videó beszél, és a TinyASR nem ír semmit, még egyszer átírja a felvételt. A környező beszéd bekerülhet a szövegbe, amely körülbelül egy másodperccel később érkezik. Más modelleket ez nem érint."
       },
+      "joinShort": {
+        "title": "Ha csak néhány szót mond",
+        "description": "Ha legfeljebb 3 másodpercig beszél, a felvétel egy korábban diktálttal együtt kerül átírásra, és csak az új szavak íródnak be. A rövid kifejezések ritkábban lesznek hibásak, de korábbi szavak becsúszhatnak. A Cohere Transcribe 2 és a Whisper modellel működik."
+      },
       "languageDetection": {
         "title": "Automatikus mód korlátozása a nyelveimre",
         "description": "Az Automatikus mód csak az előnyben részesített nyelveid közül választ, egy kis nyelvfelismerő segítségével. Kapcsold be, ha az Automatikus mód folyton olyan nyelvet választ, amelyet nem beszélsz",

@@ -494,6 +494,14 @@ async changeRetryEmptyTranscriptionSetting(enabled: boolean) : Promise<Result<nu
     else return { status: "error", error: e  as any };
 }
 },
+async changeJoinShortRecordingsSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_join_short_recordings_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changeVadBackendSetting(backend: VadBackend) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_vad_backend_setting", { backend }) };
@@ -1237,7 +1245,12 @@ long_form_chunking: boolean;
  * Decode a recording again when TinyASR finds speech in it but writes no
  * words, as it can with someone else talking in the background.
  */
-retry_empty_transcription: boolean; language_detection: LanguageDetectionMode; 
+retry_empty_transcription: boolean; 
+/**
+ * Recognize a recording of 3 s or less behind an earlier one, whose words
+ * are then cut off. Models that give no word times never do.
+ */
+join_short_recordings: boolean; language_detection: LanguageDetectionMode; 
 /**
  * Seconds of speech the language detector hears (debug). Read through
  * [`AppSettings::language_detection_window_samples`], which clamps it.

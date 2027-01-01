@@ -605,6 +605,10 @@
         "title": "Quando altri parlano vicino",
         "description": "Se qualcuno vicino o un video sta parlando e TinyASR non scrive nulla, trascrive ancora una volta la registrazione. Il parlato circostante può finire nel testo, che arriva circa un secondo dopo. Gli altri modelli non sono interessati."
       },
+      "joinShort": {
+        "title": "Quando dici solo poche parole",
+        "description": "Se parli per 3 secondi o meno, la registrazione viene trascritta insieme a una dettata in precedenza e vengono scritte solo le parole nuove. Le frasi brevi risultano sbagliate meno spesso, ma possono infilarsi parole precedenti. Funziona con Cohere Transcribe 2 e Whisper."
+      },
       "languageDetection": {
         "title": "Limita Automatico alle mie lingue",
         "description": "Automatico sceglie solo tra le tue lingue preferite, usando un piccolo rilevatore di lingua. Attivalo se Automatico continua a scegliere una lingua che non parli",

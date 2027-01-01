@@ -605,6 +605,10 @@
         "title": "Yakında Başkaları Konuşurken",
         "description": "Yakındaki biri ya da bir video konuşurken TinyASR hiçbir şey yazmazsa kaydı bir kez daha yazıya döker. Çevredeki konuşmalar metne karışabilir ve metin yaklaşık bir saniye geç gelir. Diğer modeller etkilenmez."
       },
+      "joinShort": {
+        "title": "Yalnızca Birkaç Kelime Söylediğinizde",
+        "description": "3 saniye veya daha kısa konuşursanız kayıt, daha önce yazdırdığınız bir kayıtla birlikte yazıya dökülür ve yalnızca yeni kelimeler yazılır. Kısa ifadeler daha az yanlış çıkar, ancak önceki kelimeler karışabilir. Cohere Transcribe 2 ve Whisper ile çalışır."
+      },
       "languageDetection": {
         "title": "Otomatik'i dillerimle sınırla",
         "description": "Otomatik, küçük bir dil algılayıcı kullanarak yalnızca tercih ettiğiniz diller arasından seçer. Otomatik konuşmadığınız bir dili seçip duruyorsa bunu açın",

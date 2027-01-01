@@ -605,6 +605,10 @@
         "title": "Saat Ada Orang Berbicara di Sekitar",
         "description": "Jika orang di dekat Anda atau video sedang berbicara dan TinyASR tidak menulis apa pun, rekaman ditranskripsi sekali lagi. Ucapan di sekitar bisa masuk ke teks, dan teks muncul sekitar satu detik lebih lambat. Model lain tidak terpengaruh."
       },
+      "joinShort": {
+        "title": "Saat Anda Hanya Mengucapkan Beberapa Kata",
+        "description": "Jika Anda berbicara 3 detik atau kurang, rekaman ditranskripsikan bersama rekaman yang didiktekan sebelumnya, dan hanya kata-kata baru yang diketik. Frasa pendek lebih jarang salah, tetapi kata-kata sebelumnya bisa ikut masuk. Berfungsi dengan Cohere Transcribe 2 dan Whisper."
+      },
       "languageDetection": {
         "title": "Batasi Otomatis ke bahasa saya",
         "description": "Otomatis hanya memilih dari bahasa pilihan Anda, menggunakan pendeteksi bahasa kecil. Aktifkan jika Otomatis terus memilih bahasa yang tidak Anda gunakan",

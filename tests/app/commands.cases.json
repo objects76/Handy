@@ -182,6 +182,18 @@
     }
   ],
   [
+    "change_join_short_recordings_setting",
+    {
+      "enabled": false
+    }
+  ],
+  [
+    "change_join_short_recordings_setting",
+    {
+      "enabled": true
+    }
+  ],
+  [
     "change_korean_numbers_as_digits_setting",
     {
       "enabled": false

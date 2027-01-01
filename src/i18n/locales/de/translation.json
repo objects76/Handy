@@ -605,6 +605,10 @@
         "title": "Wenn in der Nähe gesprochen wird",
         "description": "Wenn jemand in der Nähe oder ein Video spricht und TinyASR nichts schreibt, wird die Aufnahme noch einmal transkribiert. Fremde Sprache kann in den Text gelangen, und er kommt etwa eine Sekunde später. Andere Modelle sind nicht betroffen."
       },
+      "joinShort": {
+        "title": "Wenn du nur wenige Wörter sagst",
+        "description": "Wenn du höchstens 3 Sekunden sprichst, wird die Aufnahme zusammen mit einer früher diktierten transkribiert, und nur die neuen Wörter werden eingefügt. Kurze Äußerungen werden seltener falsch erkannt, aber frühere Wörter können hineingeraten. Funktioniert mit Cohere Transcribe 2 und Whisper."
+      },
       "languageDetection": {
         "title": "Automatisch auf meine Sprachen beschränken",
         "description": "Automatisch wählt nur aus deinen bevorzugten Sprachen, mithilfe einer kleinen Spracherkennung. Schalte das ein, wenn Automatisch immer wieder eine Sprache wählt, die du nicht sprichst",

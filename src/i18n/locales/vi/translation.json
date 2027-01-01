@@ -605,6 +605,10 @@
         "title": "Khi có người nói gần đó",
         "description": "Nếu có người ở gần hoặc video đang nói và TinyASR không ghi gì, bản ghi sẽ được chuyển thành văn bản thêm một lần nữa. Lời nói xung quanh có thể lẫn vào văn bản, và văn bản đến chậm khoảng một giây. Các mô hình khác không bị ảnh hưởng."
       },
+      "joinShort": {
+        "title": "Khi bạn chỉ nói vài từ",
+        "description": "Nếu bạn nói từ 3 giây trở xuống, bản ghi được chép lời cùng với một bản bạn đã đọc trước đó và chỉ những từ mới được nhập. Cụm từ ngắn ít bị sai hơn, nhưng từ trước đó có thể lẫn vào. Hoạt động với Cohere Transcribe 2 và Whisper."
+      },
       "languageDetection": {
         "title": "Giới hạn Tự động trong ngôn ngữ của tôi",
         "description": "Tự động chỉ chọn trong các ngôn ngữ ưu tiên của bạn, nhờ một trình nhận diện ngôn ngữ nhỏ. Bật lên nếu Tự động cứ chọn một ngôn ngữ bạn không nói",

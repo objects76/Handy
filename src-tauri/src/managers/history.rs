@@ -605,6 +605,25 @@ impl HistoryManager {
         )
     }
 
+    /// The newest `limit` dictations with text from before entry `before`,
+    /// newest first.
+    pub fn dictations_before(&self, before: i64, limit: usize) -> Result<Vec<HistoryEntry>> {
+        Self::dictations_before_with_conn(&self.get_connection()?, before, limit)
+    }
+
+    fn dictations_before_with_conn(
+        conn: &Connection,
+        before: i64,
+        limit: usize,
+    ) -> Result<Vec<HistoryEntry>> {
+        Self::query_entries(
+            conn,
+            "WHERE id < ?1 AND transcription_text != '' AND source_name IS NULL
+             ORDER BY id DESC LIMIT ?2",
+            params![before, limit as i64],
+        )
+    }
+
     pub async fn toggle_saved_status(&self, id: i64) -> Result<()> {
         let conn = self.get_connection()?;
 
@@ -887,6 +906,29 @@ mod tests {
 
         assert_eq!(entry.transcription_text, "dictated");
     }
+    #[test]
+    fn dictations_before_an_entry_skip_empty_ones_and_files() {
+        let conn = setup_conn();
+        for (timestamp, text) in [(1, "one"), (2, ""), (3, "file"), (4, "four"), (5, "five")] {
+            insert_entry(&conn, timestamp, text, None);
+        }
+        conn.execute(
+            "UPDATE transcription_history SET source_name = 'talk.mp3' WHERE id = 3",
+            [],
+        )
+        .expect("mark as a file");
+
+        let before = |id, limit| -> Vec<i64> {
+            HistoryManager::dictations_before_with_conn(&conn, id, limit)
+                .expect("query")
+                .iter()
+                .map(|entry| entry.id)
+                .collect()
+        };
+        assert_eq!(before(5, 10), [4, 1]);
+        assert_eq!(before(i64::MAX, 2), [5, 4]);
+    }
+
     #[test]
     fn old_entries_leave_the_newest_saved_ones_and_files() {
         let conn = setup_conn();

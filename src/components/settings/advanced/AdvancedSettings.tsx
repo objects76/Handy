@@ -85,6 +85,12 @@ export const AdvancedSettings: React.FC = () => {
           description={t("settings.advanced.retryEmpty.description")}
         />
         <SettingToggle
+          setting="join_short_recordings"
+          fallback={true}
+          label={t("settings.advanced.joinShort.title")}
+          description={t("settings.advanced.joinShort.description")}
+        />
+        <SettingToggle
           setting="filler_word_removal_enabled"
           fallback={true}
           label={t("settings.advanced.fillerWordRemoval.title")}

@@ -517,6 +517,9 @@ pub struct AppSettings {
     /// Decode a recording again when TinyASR finds speech in it but writes no
     /// words, as it can with someone else talking in the background.
     pub retry_empty_transcription: bool,
+    /// Recognize a recording of 3 s or less behind an earlier one, whose words
+    /// are then cut off. Models that give no word times never do.
+    pub join_short_recordings: bool,
     pub language_detection: LanguageDetectionMode,
     /// Seconds of speech the language detector hears (debug). Read through
     /// [`AppSettings::language_detection_window_samples`], which clamps it.
@@ -933,6 +936,7 @@ pub fn get_default_settings() -> AppSettings {
         vad_backend: VadBackend::default(),
         long_form_chunking: true,
         retry_empty_transcription: true,
+        join_short_recordings: true,
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: 5,
         overlay_style: default_overlay_style(),
@@ -1556,6 +1560,10 @@ mod tests {
         assert!(
             settings.retry_empty_transcription,
             "retrying is on for settings saved before it existed"
+        );
+        assert!(
+            settings.join_short_recordings,
+            "joining is on for settings saved before it existed"
         );
 
         // The 0.1 integer device index is cleared once for transcribe.cpp 0.2.

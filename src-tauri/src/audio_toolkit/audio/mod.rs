@@ -11,5 +11,5 @@ pub use sink::{
     AudioFrameCallback, CaptureSink, CaptureVad, CapturedAudio, KeptAudio, LevelCallback,
     SilenceAlert, TakenAudio, VadPolicy,
 };
-pub use utils::{read_wav_samples, save_wav_file, verify_wav_file};
+pub use utils::{read_wav_samples, read_wav_tail, save_wav_file, verify_wav_file};
 pub use visualizer::AudioVisualiser;

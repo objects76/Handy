@@ -605,6 +605,10 @@
         "title": "When Others Are Talking Nearby",
         "description": "If someone nearby or a video is talking and TinyASR writes nothing, it transcribes the recording once more. Nearby speech can end up in the text, and the text arrives about a second later. Other models aren't affected."
       },
+      "joinShort": {
+        "title": "When You Say Only a Few Words",
+        "description": "If you speak for 3 seconds or less, the recording is transcribed together with one you dictated earlier, and only the new words are typed. Short phrases come out wrong less often, but earlier words can slip in. Works with Cohere Transcribe 2 and Whisper."
+      },
       "languageDetection": {
         "title": "Limit Auto to My Languages",
         "description": "Auto only picks from your preferred languages, using a small language detector. Turn this on if Auto keeps choosing a language you don't speak",

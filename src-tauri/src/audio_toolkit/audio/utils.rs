@@ -13,6 +13,18 @@ pub fn read_wav_samples<P: AsRef<Path>>(file_path: P) -> Result<Vec<f32>> {
     Ok(samples)
 }
 
+/// The last `max_samples` of a WAV file, or all of a shorter one.
+pub fn read_wav_tail<P: AsRef<Path>>(file_path: P, max_samples: usize) -> Result<Vec<f32>> {
+    let mut reader = WavReader::open(file_path.as_ref())?;
+    let skipped = reader.duration().saturating_sub(max_samples as u32);
+    reader.seek(skipped)?;
+    let samples = reader
+        .into_samples::<i16>()
+        .map(|s| s.map(|v| v as f32 / i16::MAX as f32))
+        .collect::<Result<Vec<f32>, _>>()?;
+    Ok(samples)
+}
+
 /// Verify a WAV file by reading it back and checking the sample count.
 pub fn verify_wav_file<P: AsRef<Path>>(file_path: P, expected_samples: usize) -> Result<()> {
     let reader = WavReader::open(file_path.as_ref())?;

@@ -313,7 +313,8 @@ impl TranscriptionJobManager {
             cancelled,
             percent: Cell::new(0),
         };
-        let Some(transcription) = tm.transcribe_in_chunks(samples, &control)? else {
+        let before = entry.source_name.is_none().then_some(entry.id);
+        let Some(transcription) = tm.transcribe_in_chunks(samples, &control, before)? else {
             return Ok(JobEnd::Cancelled);
         };
         if transcription.text.is_empty() {

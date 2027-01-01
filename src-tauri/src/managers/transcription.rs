@@ -24,7 +24,10 @@ use anyhow::Result;
 use chunked::{ChunkSetup, ChunkedDecode};
 use live::LiveSession;
 use log::{debug, error, info, warn};
-use policy::{batch_decode, finishes_in_batch, live_decode, BatchDecode, LiveDecode, ModelTraits};
+use policy::{
+    batch_decode, finishes_in_batch, leaves_to_batch, live_decode, BatchDecode, LiveDecode,
+    ModelTraits,
+};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -40,6 +43,7 @@ mod chunked;
 mod job;
 mod live;
 pub mod policy;
+mod short;
 
 pub use job::ChunkControl;
 
@@ -912,15 +916,22 @@ impl TranscriptionManager {
                 }
                 StreamCmd::FinalizePart { reply, samples } => {
                     let done = std::mem::replace(&mut part, PartDecode::Waiting);
-                    let _ = reply.send(done.finish(samples));
+                    let _ = reply.send(if leaves_to_batch(mode, samples) {
+                        drop(done);
+                        Ok(None)
+                    } else {
+                        done.finish(samples)
+                    });
                     if mode == LiveDecode::Stream && !cancelled.load(Ordering::Acquire) {
                         // This part gets typed, so the next one starts over.
                         emit_stream_text(&self.app_handle, "", "");
                     }
                 }
                 StreamCmd::Finalize { reply, samples } => {
-                    let _ = reply.send(if finishes_in_batch(&info.arch, samples) {
-                        // Skips what the stream hasn't decoded yet.
+                    let to_batch =
+                        finishes_in_batch(&info.arch, samples) || leaves_to_batch(mode, samples);
+                    let _ = reply.send(if to_batch {
+                        // Skips what hasn't been decoded yet.
                         drop(part);
                         Ok(None)
                     } else {
@@ -1004,7 +1015,7 @@ impl TranscriptionManager {
     /// Transcribe a whole clip in batch: a re-transcribed history entry, or
     /// a file from the CLI.
     pub fn transcribe(&self, audio: Vec<f32>) -> Result<String> {
-        Ok(self.complete(Instant::now(), audio, None)?.text)
+        Ok(self.complete(Instant::now(), audio, None, None)?.text)
     }
 
     /// Transcribe a finished recording: what its live decode produced, or a
@@ -1012,7 +1023,7 @@ impl TranscriptionManager {
     pub fn transcribe_recording(&self, samples: Vec<f32>) -> Result<Transcription> {
         let started = Instant::now();
         let live = self.finalize_live(samples.len())?;
-        self.complete(started, samples, live)
+        self.complete(started, samples, live, Some(i64::MAX))
     }
 
     /// Transcribe `samples` said before a pause in a recording that goes on:
@@ -1025,16 +1036,18 @@ impl TranscriptionManager {
     ) -> Result<Transcription> {
         let started = Instant::now();
         let live = live.map_or(Ok(None), LivePart::wait)?;
-        self.complete(started, samples, live)
+        self.complete(started, samples, live, Some(i64::MAX))
     }
 
     /// The final text of one transcription, from its live result or else a
-    /// batch run of `audio`. Every transcription finishes here.
+    /// batch run of `audio`. Every transcription finishes here. A short
+    /// dictation can run behind one from before history entry `before`.
     fn complete(
         &self,
         started: Instant,
         audio: Vec<f32>,
         live: Option<RunOutcome>,
+        before: Option<i64>,
     ) -> Result<Transcription> {
         #[cfg(debug_assertions)]
         if std::env::var("HANDY_FORCE_TRANSCRIPTION_FAILURE").is_ok() {
@@ -1053,7 +1066,7 @@ impl TranscriptionManager {
 
         let outcome = match live {
             Some(outcome) => outcome,
-            None => self.decode_batch(audio)?,
+            None => self.decode_batch(audio, before)?,
         };
         let settings = get_settings(&self.app_handle);
         let language = outcome
@@ -1098,13 +1111,13 @@ impl TranscriptionManager {
 
     /// Decode a whole clip with the loaded model, loading it first if a load
     /// is under way.
-    fn decode_batch(&self, audio: Vec<f32>) -> Result<RunOutcome> {
+    fn decode_batch(&self, audio: Vec<f32>, before: Option<i64>) -> Result<RunOutcome> {
         // A cancel from here on (during the model-load wait or chunk planning
         // included) stops every run of this transcription.
         let mark = self.engine.cancel_mark();
         self.touch_activity();
         let batch = self.batch_context(&audio)?;
-        self.transcribe_cpp(mark, batch, audio)
+        self.transcribe_cpp(mark, batch, audio, before)
     }
 
     /// Waits out any model load, then reads what a batch transcription of
@@ -1202,7 +1215,14 @@ impl TranscriptionManager {
         mark: CancelMark,
         batch: BatchContext,
         audio: Vec<f32>,
+        before: Option<i64>,
     ) -> Result<RunOutcome> {
+        let behind_lead = match before {
+            Some(before) => self
+                .run_behind_lead(mark, &batch, &audio, before)
+                .map_err(engine_error)?,
+            None => None,
+        };
         let BatchContext {
             info,
             settings,
@@ -1211,24 +1231,25 @@ impl TranscriptionManager {
         } = batch;
         // `mark` covers every chunk, so a cancel between two stops the rest.
         // A failed chunk fails the whole transcription.
-        let (transcripts, setup) =
-            match batch_decode(ModelTraits::of(&info), settings.long_form_chunking) {
-                BatchDecode::Chunked => ChunkedDecode::decode_clip(
-                    self,
-                    mark,
-                    ChunkSetup::Ready(Box::new(setup)),
-                    audio,
-                    &active_model,
-                    settings.vad_backend,
-                )
-                .map_err(engine_error)?,
-                BatchDecode::Whole => {
-                    let transcript = self
-                        .run_batch(mark, audio, &setup.run_options, &active_model)
-                        .map_err(engine_error)?;
-                    (vec![transcript], setup)
-                }
-            };
+        let decode = batch_decode(ModelTraits::of(&info), settings.long_form_chunking);
+        let (transcripts, setup) = match (behind_lead, decode) {
+            (Some(transcript), _) => (vec![transcript], setup),
+            (None, BatchDecode::Chunked) => ChunkedDecode::decode_clip(
+                self,
+                mark,
+                ChunkSetup::Ready(Box::new(setup)),
+                audio,
+                &active_model,
+                settings.vad_backend,
+            )
+            .map_err(engine_error)?,
+            (None, BatchDecode::Whole) => {
+                let transcript = self
+                    .run_batch(mark, audio, &setup.run_options, &active_model)
+                    .map_err(engine_error)?;
+                (vec![transcript], setup)
+            }
+        };
         let (text, model_detected_language) = join_chunks(transcripts);
         Ok(RunOutcome {
             setup,

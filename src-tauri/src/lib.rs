@@ -738,6 +738,7 @@ pub fn run(cli_args: CliArgs) {
             commands::settings::change_vad_enabled_setting,
             commands::settings::change_long_form_chunking_setting,
             commands::settings::change_retry_empty_transcription_setting,
+            commands::settings::change_join_short_recordings_setting,
             commands::settings::change_vad_backend_setting,
             commands::settings::change_korean_numbers_as_digits_setting,
             commands::settings::change_filler_word_removal_enabled_setting,
