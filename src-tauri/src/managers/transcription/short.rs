@@ -208,7 +208,7 @@ fn text_after_words(text: &str, lead: &str) -> Option<String> {
     let (mut best, mut lead_heard, mut lead_end, mut distance) = (0, 0, 0, 0);
     let mut heard = 0;
     let mut end = 0;
-    for word in text.split_inclusive(char::is_whitespace) {
+    for word in split_words(text) {
         end += word.len();
         for letter in letters(word) {
             heard += 1;
@@ -226,6 +226,48 @@ fn text_after_words(text: &str, lead: &str) -> Option<String> {
     }
     (lead_heard > 0 && distance * MAX_LEAD_ERROR <= lead_heard)
         .then(|| text[lead_end..].trim().into())
+}
+
+/// The words of `text`, each with the punctuation and spaces after it. In a
+/// script without spaces between words, every letter counts as one.
+fn split_words(text: &str) -> impl Iterator<Item = &str> {
+    let mut rest = text;
+    std::iter::from_fn(move || {
+        let mut previous = rest.chars().next()?;
+        let mut unspaced = is_unspaced(previous);
+        let mut end = rest.len();
+        for (at, c) in rest.char_indices().skip(1) {
+            let starts = if c.is_alphanumeric() {
+                previous.is_whitespace() || unspaced || is_unspaced(c)
+            } else {
+                previous.is_whitespace() && !c.is_whitespace()
+            };
+            if starts {
+                end = at;
+                break;
+            }
+            unspaced |= is_unspaced(c);
+            previous = c;
+        }
+        let (word, after) = rest.split_at(end);
+        rest = after;
+        Some(word)
+    })
+}
+
+/// Whether `c` is from a script that puts no spaces between words: Chinese,
+/// Japanese, Thai, Lao, Burmese or Khmer.
+fn is_unspaced(c: char) -> bool {
+    matches!(c,
+        '\u{0E00}'..='\u{0EFF}'
+        | '\u{1000}'..='\u{109F}'
+        | '\u{1780}'..='\u{17FF}'
+        | '\u{3005}'..='\u{3007}'
+        | '\u{3040}'..='\u{30FF}'
+        | '\u{3400}'..='\u{4DBF}'
+        | '\u{4E00}'..='\u{9FFF}'
+        | '\u{F900}'..='\u{FAFF}'
+        | '\u{20000}'..='\u{3FFFF}')
 }
 
 /// At most one letter in this many may differ for two texts to be alike.
@@ -351,6 +393,31 @@ mod tests {
         assert_eq!(text_of_it.as_deref(), Some("배포는 내일로 미룹시다"));
         // Something else altogether.
         assert_eq!(text("시청해주셔서 감사합니다", lead), None);
+    }
+
+    #[test]
+    fn cuts_a_sentence_without_spaces_by_its_letters() {
+        let text = |said: &str, lead: &str| {
+            text_after_lead(&segments(said, &[(0, 8460, said)]), 6720, lead)
+        };
+        let lead = "明天上午我们先讨论项目计划然后再安排下午的工作";
+        let said = |end: &str| format!("{lead}{end}");
+        assert_eq!(text(&said("再见"), lead).as_deref(), Some("再见"));
+        assert_eq!(text(&said("。再见。"), lead).as_deref(), Some("再见。"));
+        assert_eq!(text(&said("。"), lead).as_deref(), Some(""));
+        // Heard a little differently, and with Latin letters in it.
+        let lead = "明日の会議の資料はGitHubに上げておきました";
+        let said = "明日の会議の資料はGitHubにあげておきました、確認して";
+        assert_eq!(text(said, lead).as_deref(), Some("確認して"));
+    }
+
+    #[test]
+    fn splits_words_at_spaces_or_between_unspaced_letters() {
+        let words = |text| split_words(text).collect::<Vec<_>>();
+        assert_eq!(words("속도와,  메모리."), ["속도와,  ", "메모리."]);
+        assert_eq!(words("3.5 don't"), ["3.5 ", "don't"]);
+        assert_eq!(words("好。用Git吧"), ["好。", "用", "Git", "吧"]);
+        assert!(words("").is_empty());
     }
 
     #[test]
