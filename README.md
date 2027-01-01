@@ -27,6 +27,7 @@ The process is entirely local:
 - Silence is filtered using VAD (Voice Activity Detection) with Silero
 - Transcription uses your choice of models:
   - **Cohere Transcribe** (2 and 2 Nano) - 14 languages, with GPU acceleration when available
+  - **Whisper Large v3 Turbo** - 100 languages, slow without a GPU
   - **TinyASR Korean** - a 36 MB Korean model that runs on any CPU
 - Works on Windows, macOS, and Linux
 
@@ -360,6 +361,7 @@ Download the models you want from below
 
 - Cohere Transcribe 2 Nano (Q8_0): `https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf/resolve/main/cohere-transcribe-2.0-nano-Q8_0.gguf`
 - Cohere Transcribe 2 (Q8_0, 2.4 GB): `https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/main/cohere-transcribe-2.0-Q8_0.gguf`
+- Whisper Large v3 Turbo (Q8_0, 886 MB): `https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf/resolve/main/whisper-large-v3-turbo-Q8_0.gguf`
 
 #### Step 4: Install Models
 

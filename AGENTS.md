@@ -112,7 +112,7 @@ Handy is a cross-platform desktop speech-to-text application built with Tauri 2.
 
 **Command-Event Architecture:** Frontend → Backend via Tauri commands; Backend → Frontend via events.
 
-**Pipeline Processing:** Audio → VAD → Cohere Transcribe/TinyASR → Text output → Clipboard/Paste
+**Pipeline Processing:** Audio → VAD → Cohere Transcribe/Whisper/TinyASR → Text output → Clipboard/Paste
 
 **State Flow:** Zustand → Tauri Command → Rust State → Persistence (tauri-plugin-store)
 
@@ -120,8 +120,8 @@ Handy is a cross-platform desktop speech-to-text application built with Tauri 2.
 
 **Core Libraries:**
 
-- `transcribe-cpp` - Runs the Cohere Transcribe models (GGUF) with GPU acceleration
-- `tinyasr` (vendored, GPL-3.0) - Runs the TinyASR models on the CPU. Only these two families are offered: `transcription_models` in `src-tauri/src/catalog/mod.rs` and `src/lib/models/offered.ts` make the cut, and must agree
+- `transcribe-cpp` - Runs the Cohere Transcribe and Whisper models (GGUF) with GPU acceleration
+- `tinyasr` (vendored, GPL-3.0) - Runs the TinyASR models on the CPU. Only Cohere Transcribe 2, Whisper Large v3 Turbo and TinyASR are offered: `transcription_models` in `src-tauri/src/catalog/mod.rs` and `src/lib/models/offered.ts` make the cut, and must agree
 - `handy-recorder` - Microphone capture: device selection, resampling to 16 kHz, failure detection
 - `transcribe-cpp` (Silero VAD v6, CPU-only, in-process) / `earshot` - Voice Activity Detection
 - `handy-keys` / `tauri-plugin-global-shortcut` - Global keyboard shortcuts
