@@ -177,8 +177,9 @@ fn text_after_lead(transcript: &Transcript, lead_ms: i64, lead_text: &str) -> Op
     let mut rest = transcript.text.as_str();
     for (from, to, row) in rows {
         // Whisper times whole sentences. One that reaches from the lead into the
-        // recording either goes on there, or nothing was said there.
-        if from < lead_ms - STRADDLE_MS && to > lead_ms + GAP_MS + STRADDLE_MS {
+        // recording either goes on there, if only for a syllable, or nothing was
+        // said there.
+        if from < lead_ms - STRADDLE_MS && to > lead_ms + GAP_MS {
             return text_after_words(&transcript.text, lead_text);
         }
         if (from + to) / 2 > lead_ms + GAP_MS / 2 {
@@ -273,7 +274,7 @@ fn is_unspaced(c: char) -> bool {
 /// At most one letter in this many may differ for two texts to be alike.
 const MAX_LEAD_ERROR: usize = 3;
 
-/// How far off the times at the edge of the two recordings may be.
+/// How long before the end of the lead a sentence starts that belongs to it.
 const STRADDLE_MS: i64 = 300;
 
 #[cfg(test)]
@@ -391,6 +392,11 @@ mod tests {
         let mostly_new = segments(said, &[(0, 6000, "안녕하세요."), (6100, 9500, &said[16..])]);
         let text_of_it = text_after_lead(&mostly_new, 6720, "안녕하세요. 이번");
         assert_eq!(text_of_it.as_deref(), Some("배포는 내일로 미룹시다"));
+        // A syllable barely reaches into the recording.
+        let said = "안녕하세요. 이번 배포는 내일입니다. 네.";
+        let brief = segments(said, &[(0, 7200, said)]);
+        let text_of_it = text_after_lead(&brief, 6720, "안녕하세요. 이번 배포는 내일입니다.");
+        assert_eq!(text_of_it.as_deref(), Some("네."));
         // Something else altogether.
         assert_eq!(text("시청해주셔서 감사합니다", lead), None);
     }
