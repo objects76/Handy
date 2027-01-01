@@ -49,6 +49,9 @@
 - heading "Long Audio Chunking" [level=3]
 - button "More information"
 - checkbox "Long Audio Chunking" [checked]
+- heading "When Others Are Talking Nearby" [level=3]
+- button "More information"
+- checkbox "When Others Are Talking Nearby" [checked]
 - heading "Remove Filler Words" [level=3]
 - button "More information"
 - checkbox "Remove Filler Words" [checked]
@@ -117,6 +120,7 @@ Don't Modify Clipboard preserves your current clipboard contents after transcrip
 Automatically send the selected key combination after text insertion. Cmd+Enter applies on macOS, while Windows/Linux use Super+Enter.
 Filter silence from recordings. Streaming-capable models use a longer VAD tail; disabling VAD records raw audio.
 Splits long recordings at pauses before transcribing, which typically improves transcription performance. Transcribed files and long re-transcriptions are always split.
+If someone nearby or a video is talking and TinyASR writes nothing, it transcribes the recording once more. Nearby speech can end up in the text, and the text arrives about a second later. Other models aren't affected.
 Removes common hesitation words from transcriptions. Turn off to keep them.
 Writes Korean numbers in front of a unit as digits, such as 3시 30분 for 세시 삼십분. Words that only look like numbers stay as they are.
 Help supported models recognize names and specialized terms. Other models get similar English words corrected afterwards. Korean spellings of common terms and acronyms (Docker, API) are known. For others, list them after the term: Kubeflow = 쿠브플로, 큐브플로우. Short ones need an exact match; longer ones also match near misses.

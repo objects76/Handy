@@ -601,6 +601,10 @@
         "title": "Dzielenie długich nagrań",
         "description": "Dzieli długie nagrania w miejscach pauz przed transkrypcją, co zwykle poprawia jakość transkrypcji. Transkrybowane pliki i długie ponowne transkrypcje są zawsze dzielone."
       },
+      "retryEmpty": {
+        "title": "Gdy ktoś mówi w pobliżu",
+        "description": "Jeśli w pobliżu mówi ktoś inny lub słychać film, a TinyASR nic nie zapisze, transkrybuje nagranie jeszcze raz. Mowa z otoczenia może trafić do tekstu, który pojawia się około sekundy później. Nie dotyczy to innych modeli."
+      },
       "languageDetection": {
         "title": "Ogranicz tryb automatyczny do moich języków",
         "description": "Tryb automatyczny wybiera tylko spośród preferowanych języków, korzystając z małego detektora języka. Włącz to, jeśli tryb automatyczny wciąż wybiera język, którym nie mówisz",

@@ -79,6 +79,12 @@ export const AdvancedSettings: React.FC = () => {
           description={t("settings.advanced.longFormChunking.description")}
         />
         <SettingToggle
+          setting="retry_empty_transcription"
+          fallback={true}
+          label={t("settings.advanced.retryEmpty.title")}
+          description={t("settings.advanced.retryEmpty.description")}
+        />
+        <SettingToggle
           setting="filler_word_removal_enabled"
           fallback={true}
           label={t("settings.advanced.fillerWordRemoval.title")}

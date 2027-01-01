@@ -601,6 +601,10 @@
         "title": "Hosszú felvételek darabolása",
         "description": "Az átírás előtt a hosszú felvételeket a szüneteknél darabokra bontja, ami általában jobb átírást eredményez. A fájlok átírását és a hosszú újraátírásokat mindig darabolja."
       },
+      "retryEmpty": {
+        "title": "Ha mások beszélnek a közelben",
+        "description": "Ha a közelben valaki vagy egy videó beszél, és a TinyASR nem ír semmit, még egyszer átírja a felvételt. A környező beszéd bekerülhet a szövegbe, amely körülbelül egy másodperccel később érkezik. Más modelleket ez nem érint."
+      },
       "languageDetection": {
         "title": "Automatikus mód korlátozása a nyelveimre",
         "description": "Az Automatikus mód csak az előnyben részesített nyelveid közül választ, egy kis nyelvfelismerő segítségével. Kapcsold be, ha az Automatikus mód folyton olyan nyelvet választ, amelyet nem beszélsz",

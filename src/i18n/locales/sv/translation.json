@@ -601,6 +601,10 @@
         "title": "Dela upp långt ljud",
         "description": "Delar upp långa inspelningar vid pauser före transkribering, vilket oftast förbättrar transkriberingen. Transkriberade filer och långa omtranskriberingar delas alltid upp."
       },
+      "retryEmpty": {
+        "title": "När andra pratar i närheten",
+        "description": "Om någon i närheten eller en video pratar och TinyASR inte skriver något, transkriberas inspelningen en gång till. Tal från omgivningen kan hamna i texten, som kommer ungefär en sekund senare. Andra modeller påverkas inte."
+      },
       "languageDetection": {
         "title": "Begränsa Automatiskt till mina språk",
         "description": "Automatiskt väljer bara bland dina föredragna språk med hjälp av en liten språkidentifiering. Slå på det om Automatiskt fortsätter att välja ett språk du inte talar",

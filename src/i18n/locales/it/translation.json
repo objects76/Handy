@@ -601,6 +601,10 @@
         "title": "Suddivisione dell'audio lungo",
         "description": "Suddivide le registrazioni lunghe in corrispondenza delle pause prima della trascrizione, il che di solito migliora le prestazioni della trascrizione. I file trascritti e le ri-trascrizioni lunghe vengono sempre suddivisi."
       },
+      "retryEmpty": {
+        "title": "Quando altri parlano vicino",
+        "description": "Se qualcuno vicino o un video sta parlando e TinyASR non scrive nulla, trascrive ancora una volta la registrazione. Il parlato circostante può finire nel testo, che arriva circa un secondo dopo. Gli altri modelli non sono interessati."
+      },
       "languageDetection": {
         "title": "Limita Automatico alle mie lingue",
         "description": "Automatico sceglie solo tra le tue lingue preferite, usando un piccolo rilevatore di lingua. Attivalo se Automatico continua a scegliere una lingua che non parli",

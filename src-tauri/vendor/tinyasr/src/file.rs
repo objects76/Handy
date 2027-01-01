@@ -37,6 +37,7 @@ pub struct Transcription<'m> {
     vad_done: usize,
     lang: usize, // its place among the model's languages
     beam: usize,
+    blank_penalty: f32,
     open0: usize,        // global frame where the next piece starts
     ctx: usize,          // frames of left context for it
     eou_tried_to: usize, // global frame up to which EOU was already checked for the current `open0`
@@ -59,7 +60,7 @@ impl<'m> Transcription<'m> {
         Ok(Transcription {
             m, audio: Vec::new(), vf: Vec::new(), base_frame: 0, total_samples: 0, audio_eof: false,
             vad: VadState::new(), vad_in: false, vad_done: 0,
-            lang, beam: beam.max(1), open0: 0, ctx: 0, eou_tried_to: 0, ended: true, last_end: 0.0,
+            lang, beam: beam.max(1), blank_penalty: 0.0, open0: 0, ctx: 0, eou_tried_to: 0, ended: true, last_end: 0.0,
             para: crate::tinypar::ParaState::new(), pending: alloc::collections::VecDeque::new(),
             ctx_graph: None, eof: false,
         })
@@ -84,6 +85,12 @@ impl<'m> Transcription<'m> {
             return;
         }
         self.ctx_graph = self.m.asr.build_context_phrases(self.lang, phrases, score);
+    }
+
+    /// Make "no token here" less likely in the beam search, by this much log-probability at each step: for audio with
+    /// speech in it that came back without words. 0 (the default) decodes as trained.
+    pub fn set_blank_penalty(&mut self, penalty: f32) {
+        self.blank_penalty = penalty;
     }
 
     /// Append a chunk of 16 kHz mono f32 samples. Ignored after [`Self::finish`].
@@ -333,10 +340,10 @@ impl Transcription<'_> {
             let a = self.open0.saturating_sub(self.ctx).max(self.base_frame);
             let cg = self.ctx_graph.as_ref();
             let (tk, map) = match pre {
-                Some((map, (enc, te))) => (self.m.asr.search(&enc, te, self.lang, self.beam, false, cg), map),
+                Some((map, (enc, te))) => (self.m.asr.search(&enc, te, self.lang, self.beam, self.blank_penalty, false, cg), map),
                 None => {
                     let (x, map) = compress(self.audio_slice(a, b), self.vf_slice(a, b), a as i64);
-                    (self.m.asr.full(&x, self.lang, self.beam, false, cg), map)
+                    (self.m.asr.full(&x, self.lang, self.beam, self.blank_penalty, false, cg), map)
                 }
             };
             let tk: Vec<Token> = if map.is_empty() {

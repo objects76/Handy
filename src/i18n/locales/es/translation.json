@@ -601,6 +601,10 @@
         "title": "División de audio largo",
         "description": "Divide las grabaciones largas en las pausas antes de transcribirlas, lo que normalmente mejora el rendimiento de la transcripción. Los archivos transcritos y las re-transcripciones largas siempre se dividen."
       },
+      "retryEmpty": {
+        "title": "Cuando otros hablan cerca",
+        "description": "Si alguien cerca o un vídeo está hablando y TinyASR no escribe nada, vuelve a transcribir la grabación. El habla cercana puede acabar en el texto, que llega alrededor de un segundo más tarde. No afecta a otros modelos."
+      },
       "languageDetection": {
         "title": "Limitar Automático a mis idiomas",
         "description": "Automático solo elige entre tus idiomas preferidos, usando un pequeño detector de idioma. Actívalo si Automático sigue eligiendo un idioma que no hablas",
