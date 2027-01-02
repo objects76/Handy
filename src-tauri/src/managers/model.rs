@@ -54,6 +54,7 @@ pub struct ModelInfo {
     pub supports_language_selection: bool, // Whether the user can explicitly pick a language
     pub is_custom: bool,            // Whether this is a user-provided custom model
     pub supports_streaming: bool, // Whether this model supports live streaming preview (transcribe-cpp)
+    pub previews_live: bool, // Whether the Live overlay shows words while recording: streaming models and Whisper
     pub supports_language_detection: bool, // Whether the model can auto-detect language (gates the "Auto" option)
 }
 
@@ -223,6 +224,8 @@ impl ModelDescriptor {
             // custom files (those bypass the descriptor and set this directly).
             is_custom: false,
             supports_streaming: self.caps.supports_streaming.unwrap_or(false),
+            previews_live: self.caps.supports_streaming.unwrap_or(false)
+                || self.caps.architecture.as_deref() == Some("whisper"),
             supports_language_detection: self.caps.supports_language_detect.unwrap_or(false),
         }
     }
@@ -967,6 +970,7 @@ impl ModelManager {
         &self,
         model_id: &str,
         supports_streaming: bool,
+        supports_long_form: bool,
         supports_translation: bool,
         supports_language_detection: bool,
         supported_languages: Vec<String>,
@@ -975,6 +979,7 @@ impl ModelManager {
         let mut models = self.available_models.lock().unwrap();
         if let Some(model) = models.get_mut(model_id) {
             model.supports_streaming = supports_streaming;
+            model.previews_live = supports_streaming || supports_long_form;
             model.supports_translation = supports_translation;
             model.supports_language_detection = supports_language_detection;
             // An empty set means the model is language-agnostic — but it is also
@@ -1374,6 +1379,7 @@ impl ModelManager {
                     supports_language_selection: caps.supports_language_selection,
                     is_custom: true,
                     supports_streaming: caps.supports_streaming,
+                    previews_live: caps.supports_streaming,
                     supports_language_detection: caps.supports_language_detection,
                 },
             );
@@ -1515,6 +1521,7 @@ impl ModelManager {
                             supports_language_selection: caps.supports_language_selection,
                             is_custom: false,
                             supports_streaming: caps.supports_streaming,
+                            previews_live: caps.supports_streaming,
                             supports_language_detection: caps.supports_language_detection,
                         },
                     );

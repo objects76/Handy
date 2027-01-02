@@ -24,11 +24,13 @@ use anyhow::Result;
 use chunked::{ChunkSetup, ChunkedDecode};
 use live::LiveSession;
 use log::{debug, error, info, warn};
+use phrases::PhraseDecode;
 use policy::{
     batch_decode, finishes_in_batch, leaves_to_batch, live_decode, BatchDecode, LiveDecode,
     ModelTraits,
 };
 use serde::{Deserialize, Serialize};
+use short::SHORT_SAMPLES;
 use specta::Type;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -42,6 +44,7 @@ use transcribe_cpp::{Backend, RunOptions, Task, Transcript};
 mod chunked;
 mod job;
 mod live;
+mod phrases;
 pub mod policy;
 mod short;
 
@@ -183,6 +186,16 @@ struct Route {
     /// Set by `cancel_stream`, so the worker drops audio still queued ahead
     /// of the `Cancel` instead of decoding it.
     cancelled: Arc<AtomicBool>,
+    /// Set by `finalize_live`, so the worker doesn't decode what is still
+    /// queued only to show it.
+    finishing: Arc<AtomicBool>,
+}
+
+/// The worker's end of a [`Route`].
+struct StreamCommands {
+    rx: mpsc::Receiver<StreamCmd>,
+    cancelled: Arc<AtomicBool>,
+    finishing: Arc<AtomicBool>,
 }
 
 impl StreamRouter {
@@ -193,18 +206,24 @@ impl StreamRouter {
         }
     }
 
-    /// Open a fresh command channel for a new streaming session, returning the
-    /// receiver the worker should drain and its cancel flag. Caller must
-    /// ensure no prior channel is still open.
-    fn open(&self) -> (mpsc::Receiver<StreamCmd>, Arc<AtomicBool>) {
+    /// Open a fresh command channel for a new streaming session, returning
+    /// what the worker should drain. Caller must ensure no prior channel is
+    /// still open.
+    fn open(&self) -> StreamCommands {
         let (tx, rx) = mpsc::channel::<StreamCmd>();
         let cancelled = Arc::new(AtomicBool::new(false));
+        let finishing = Arc::new(AtomicBool::new(false));
         *self.route.lock().unwrap() = Some(Route {
             tx,
             cancelled: Arc::clone(&cancelled),
+            finishing: Arc::clone(&finishing),
         });
         self.open.store(true, Ordering::Relaxed);
-        (rx, cancelled)
+        StreamCommands {
+            rx,
+            cancelled,
+            finishing,
+        }
     }
 
     /// Take the route out (closing the channel to new feeds), so the caller
@@ -646,6 +665,7 @@ impl TranscriptionManager {
         self.model_manager.set_runtime_capabilities(
             model_id,
             caps.supports_streaming,
+            info.supports_long_form,
             caps.supports_translate,
             caps.supports_language_detect,
             caps.languages.clone(),
@@ -815,8 +835,8 @@ impl TranscriptionManager {
     /// Begin a recording's live decode on the held engine's session. Audio
     /// frames pushed via [`StreamRouter::feed`] (captured directly by the
     /// audio recorder) are streamed, with preview text emitted to the overlay
-    /// as [`StreamTextEvent`], or cut into long-form chunks decoded as the
-    /// recording goes; [`policy::live_decode`] picks which.
+    /// as [`StreamTextEvent`], or cut into phrases or long-form chunks decoded
+    /// as the recording goes; [`policy::live_decode`] picks which.
     ///
     /// Non-blocking: spawns a worker that waits for any in-progress model load,
     /// then begins the live decode the loaded model calls for. With none, the
@@ -837,19 +857,19 @@ impl TranscriptionManager {
             warn!("start_stream lost a race with another stream worker");
             return;
         }
-        let (rx, cancelled) = self.router.open();
+        let commands = self.router.open();
         self.stream_active.store(false, Ordering::Release);
 
         let manager = self.clone();
-        thread::spawn(move || manager.run_stream_worker(rx, cancelled, worker_id));
+        thread::spawn(move || manager.run_stream_worker(commands, worker_id));
     }
 
-    fn run_stream_worker(
-        &self,
-        rx: mpsc::Receiver<StreamCmd>,
-        cancelled: Arc<AtomicBool>,
-        worker_id: u64,
-    ) {
+    fn run_stream_worker(&self, commands: StreamCommands, worker_id: u64) {
+        let StreamCommands {
+            rx,
+            cancelled,
+            finishing,
+        } = commands;
         let _worker = StreamWorkerGuard {
             worker_id,
             active_stream_worker: Arc::clone(&self.active_stream_worker),
@@ -889,7 +909,7 @@ impl TranscriptionManager {
             ModelTraits::of(&info),
             get_settings(&self.app_handle).long_form_chunking,
         );
-        let begin = || LiveSession::begin(self, mode, &info, &model_id);
+        let begin = || LiveSession::begin(self, mode, &info, &model_id, &finishing);
         let Some(session) = begin() else {
             // Nothing to decode live: the recording is transcribed in batch.
             self.router.clear();
@@ -922,7 +942,9 @@ impl TranscriptionManager {
                     } else {
                         done.finish(samples)
                     });
-                    if mode == LiveDecode::Stream && !cancelled.load(Ordering::Acquire) {
+                    if matches!(mode, LiveDecode::Stream | LiveDecode::Phrases)
+                        && !cancelled.load(Ordering::Acquire)
+                    {
                         // This part gets typed, so the next one starts over.
                         emit_stream_text(&self.app_handle, "", "");
                     }
@@ -961,6 +983,7 @@ impl TranscriptionManager {
         let Some(route) = self.router.take() else {
             return Ok(None);
         };
+        route.finishing.store(true, Ordering::Release);
         let (reply_tx, reply_rx) = mpsc::channel();
         let finalize = StreamCmd::Finalize {
             reply: reply_tx,
@@ -1243,7 +1266,12 @@ impl TranscriptionManager {
                 settings.vad_backend,
             )
             .map_err(engine_error)?,
-            (None, BatchDecode::Whole) => {
+            // A short one is speech to the recorder; don't look for it again.
+            (None, BatchDecode::Phrases) if audio.len() > SHORT_SAMPLES => {
+                PhraseDecode::decode_clip(self, mark, setup, settings, &audio, &active_model)
+                    .map_err(engine_error)?
+            }
+            (None, BatchDecode::Phrases | BatchDecode::Whole) => {
                 let transcript = self
                     .run_batch(mark, audio, &setup.run_options, &active_model)
                     .map_err(engine_error)?;

@@ -18,16 +18,18 @@ pub enum VadPolicy {
     Offline,
     /// VAD profile with a longer post-speech tail for streaming-capable models.
     Streaming,
+    /// VAD profile for models decoded phrase by phrase.
+    Phrases,
 }
 
-/// A single VAD engine plus the two hangover-tail lengths its smoothing wrapper
-/// should use. The offline and streaming policies are never active
-/// concurrently, so one detector is reconfigured per recording rather than
-/// kept as two resident engines.
+/// A single VAD engine plus the hangover-tail lengths its smoothing wrapper
+/// should use. Only one policy is active at a time, so one detector is
+/// reconfigured per recording rather than kept as several resident engines.
 pub struct CaptureVad {
     detector: Box<dyn VoiceActivityDetector>,
     offline_hangover_frames: usize,
     streaming_hangover_frames: usize,
+    phrase_hangover_frames: usize,
 }
 
 impl CaptureVad {
@@ -35,6 +37,7 @@ impl CaptureVad {
         detector: Box<dyn VoiceActivityDetector>,
         offline_hangover_frames: usize,
         streaming_hangover_frames: usize,
+        phrase_hangover_frames: usize,
     ) -> Self {
         assert!(
             detector.frame_samples() > 0,
@@ -44,6 +47,7 @@ impl CaptureVad {
             detector,
             offline_hangover_frames,
             streaming_hangover_frames,
+            phrase_hangover_frames,
         }
     }
 
@@ -57,6 +61,7 @@ impl CaptureVad {
     fn hangover_for(&self, policy: VadPolicy) -> usize {
         match policy {
             VadPolicy::Streaming => self.streaming_hangover_frames,
+            VadPolicy::Phrases => self.phrase_hangover_frames,
             VadPolicy::Offline | VadPolicy::Disabled => self.offline_hangover_frames,
         }
     }

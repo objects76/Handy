@@ -3,7 +3,7 @@ use crate::audio_toolkit::{
     constants::WHISPER_SAMPLE_RATE,
     vad::{
         frames_for_duration_ms, EarshotVad, SmoothedVad, VAD_OFFLINE_HANGOVER_MS, VAD_ONSET_MS,
-        VAD_PREFILL_MS, VAD_STREAMING_HANGOVER_MS,
+        VAD_PHRASE_HANGOVER_MS, VAD_PREFILL_MS, VAD_STREAMING_HANGOVER_MS,
     },
     CaptureSink, CaptureVad, KeptAudio, SilenceAlert, SileroVad, SpeechScorer, TakenAudio,
     VadPolicy, VoiceActivityDetector,
@@ -414,6 +414,14 @@ pub fn recording_notice_code(error: &anyhow::Error) -> NoticeCode {
 /// A fresh detector for `backend`, without Handy's smoothing: what a
 /// recording's VAD wraps, and what scores audio for long-form chunking, so
 /// every path uses the selected backend.
+/// The score above which a frame is speech to `backend`.
+pub fn speech_threshold(backend: VadBackend) -> f32 {
+    match backend {
+        VadBackend::Silero => SILERO_VAD_THRESHOLD,
+        VadBackend::Earshot => EARSHOT_VAD_THRESHOLD,
+    }
+}
+
 pub fn create_detector(
     backend: VadBackend,
     app_handle: &tauri::AppHandle,
@@ -474,6 +482,7 @@ fn create_capture_vad(
     let offline_hangover_frames = frames_for_duration_ms(VAD_OFFLINE_HANGOVER_MS, frame_samples);
     let streaming_hangover_frames =
         frames_for_duration_ms(VAD_STREAMING_HANGOVER_MS, frame_samples);
+    let phrase_hangover_frames = frames_for_duration_ms(VAD_PHRASE_HANGOVER_MS, frame_samples);
 
     info!(
         "Initialized {:?} VAD backend ({} samples/frame)",
@@ -484,6 +493,7 @@ fn create_capture_vad(
         detector,
         offline_hangover_frames,
         streaming_hangover_frames,
+        phrase_hangover_frames,
     ))
 }
 

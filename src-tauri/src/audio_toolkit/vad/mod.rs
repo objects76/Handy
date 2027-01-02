@@ -5,6 +5,9 @@ use crate::audio_toolkit::constants;
 pub const VAD_PREFILL_MS: u64 = 450;
 pub const VAD_OFFLINE_HANGOVER_MS: u64 = 450;
 pub const VAD_STREAMING_HANGOVER_MS: u64 = 1650;
+/// Keeps enough silence after speech for the pause that ends a phrase to be
+/// heard as it happens; see [`super::phrases`].
+pub const VAD_PHRASE_HANGOVER_MS: u64 = super::phrases::PAUSE_MS + 150;
 pub const VAD_ONSET_MS: u64 = 60;
 
 /// Convert a VAD timing duration to whole detector frames, rounding up so an

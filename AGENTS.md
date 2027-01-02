@@ -71,6 +71,7 @@ Handy is a cross-platform desktop speech-to-text application built with Tauri 2.
 - `audio_toolkit/` - Low-level audio processing:
   - `audio/` - Recording sink (VAD, levels, live streaming feed), output devices, WAV I/O
   - `vad/` - Voice Activity Detection (Silero VAD)
+  - `phrases.rs` - Cuts a recording at 0.6 s pauses for Whisper; `managers/transcription/phrases.rs` previews each phrase in the Live overlay and decodes them together for the typed text
   - `speaker.rs` - Voice embeddings; `vad/own_voice.rs` uses them to keep only the registered voice
 - `commands/` - Tauri command handlers for frontend communication
   - `settings.rs` - One command per setting. Save with `update_settings`, never by reading and writing the settings yourself

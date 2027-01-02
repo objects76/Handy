@@ -1,5 +1,5 @@
 //! How audio is decoded: the one place the model's traits and the settings
-//! choose between streaming, long-form chunking and a single run.
+//! choose between streaming, phrases, long-form chunking and a single run.
 
 use super::short::SHORT_SAMPLES;
 use crate::engine_supervisor::{tinyasr, LoadedInfo};
@@ -10,7 +10,7 @@ pub struct ModelTraits {
     /// Decodes audio incrementally as it is recorded.
     pub streaming: bool,
     /// Keeps its accuracy on audio longer than its native window in one run
-    /// (whisper today).
+    /// (whisper today). It is decoded phrase by phrase.
     pub long_form: bool,
 }
 
@@ -29,6 +29,9 @@ impl ModelTraits {
 pub enum LiveDecode {
     /// The model decodes the audio as it arrives.
     Stream,
+    /// Each phrase is decoded at the pause after it to show it, and the
+    /// phrases together for the text.
+    Phrases,
     /// Long audio is cut at pauses and each chunk decoded once its cut is
     /// certain.
     Chunked,
@@ -43,16 +46,20 @@ pub enum BatchDecode {
     /// Cut at pauses into chunks of about 30 s, each decoded in turn; a clip
     /// of 40 s or less is one chunk.
     Chunked,
+    /// As a recording is, without showing anything.
+    Phrases,
     /// One run.
     Whole,
 }
 
-/// Streaming wins: a streaming model handles long audio itself. Otherwise
-/// long audio is chunked unless the model keeps its accuracy on it.
+/// Streaming wins: a streaming model handles long audio itself. Whisper goes
+/// by phrases; for the others long audio is chunked.
 pub fn live_decode(model: ModelTraits, long_form_chunking: bool) -> LiveDecode {
     if model.streaming {
         LiveDecode::Stream
-    } else if long_form_chunking && !model.long_form {
+    } else if model.long_form {
+        LiveDecode::Phrases
+    } else if long_form_chunking {
         LiveDecode::Chunked
     } else {
         LiveDecode::None
@@ -62,7 +69,11 @@ pub fn live_decode(model: ModelTraits, long_form_chunking: bool) -> LiveDecode {
 /// As live, except that a streaming model takes a whole clip in one run, as
 /// it did before long-form chunking existed.
 pub fn batch_decode(model: ModelTraits, long_form_chunking: bool) -> BatchDecode {
-    if long_form_chunking && !model.long_form && !model.streaming {
+    if model.streaming {
+        BatchDecode::Whole
+    } else if model.long_form {
+        BatchDecode::Phrases
+    } else if long_form_chunking {
         BatchDecode::Chunked
     } else {
         BatchDecode::Whole
@@ -80,11 +91,11 @@ pub fn finishes_in_batch(arch: &str, samples: usize) -> bool {
     arch == tinyasr::FAMILY && samples <= TINYASR_BATCH_FINISH_SAMPLES
 }
 
-/// Whether a live decode leaves a recording of `samples` to a batch run. Chunks
-/// haven't decoded any of a short one yet, and in batch it can run behind an
-/// earlier recording.
+/// Whether a live decode leaves a recording of `samples` to a batch run. In
+/// batch a short one can run behind an earlier recording, and chunks haven't
+/// decoded any of it yet.
 pub fn leaves_to_batch(mode: LiveDecode, samples: usize) -> bool {
-    mode == LiveDecode::Chunked && samples <= SHORT_SAMPLES
+    matches!(mode, LiveDecode::Chunked | LiveDecode::Phrases) && samples <= SHORT_SAMPLES
 }
 
 #[cfg(test)]
@@ -92,9 +103,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn whisper_goes_by_phrases_whatever_the_chunking_setting() {
+        let whisper = ModelTraits {
+            streaming: false,
+            long_form: true,
+        };
+        let cohere = ModelTraits {
+            long_form: false,
+            ..whisper
+        };
+        for chunking in [true, false] {
+            assert_eq!(live_decode(whisper, chunking), LiveDecode::Phrases);
+            assert_eq!(batch_decode(whisper, chunking), BatchDecode::Phrases);
+        }
+        assert_eq!(live_decode(cohere, true), LiveDecode::Chunked);
+        assert_eq!(live_decode(cohere, false), LiveDecode::None);
+        assert_eq!(batch_decode(cohere, false), BatchDecode::Whole);
+    }
+
+    #[test]
     fn only_a_short_chunked_recording_is_left_to_batch() {
         assert!(leaves_to_batch(LiveDecode::Chunked, 3 * 16_000));
         assert!(!leaves_to_batch(LiveDecode::Chunked, 3 * 16_000 + 1));
+        assert!(leaves_to_batch(LiveDecode::Phrases, 3 * 16_000));
         assert!(!leaves_to_batch(LiveDecode::Stream, 16_000));
     }
 

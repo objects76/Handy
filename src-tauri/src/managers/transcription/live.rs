@@ -1,13 +1,14 @@
 //! A recording's live decode: a stream the model decodes as audio arrives,
-//! or long-form chunks decoded as the recording goes.
+//! or phrases or long-form chunks decoded as the recording goes.
 
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use log::{debug, error, info};
-use transcribe_cpp::StreamOptions;
+use transcribe_cpp::{StreamOptions, Transcript};
 
 use super::chunked::{ChunkSetup, ChunkedDecode, PendingSetup};
+use super::phrases::PhraseDecode;
 use super::policy::LiveDecode;
 use super::{
     emit_stream_text, join_chunks, lock_perf, PreviewScript, RunOutcome, RunSetup,
@@ -15,7 +16,7 @@ use super::{
 };
 use crate::audio_toolkit::OutputLanguageEvidence;
 use crate::engine_supervisor::{EngineError, LoadedInfo, StreamHandle, StreamProgress};
-use crate::settings::{get_settings, AppSettings};
+use crate::settings::{get_settings, AppSettings, OverlayStyle};
 
 /// One recording's live decode.
 pub(super) struct LiveSession<'a> {
@@ -27,6 +28,7 @@ enum LiveDecoder<'a> {
     Stream(StreamSession<'a>, Box<RunSetup>),
     /// Its setup is resolved by its first chunk.
     Chunked(Box<ChunkedDecode<'a>>),
+    Phrases(Box<PhraseDecode<'a>>),
 }
 
 /// A decoded text and the language the model detected in it, if any.
@@ -35,12 +37,13 @@ type Decoded = (String, Option<String>);
 impl<'a> LiveSession<'a> {
     /// Begins the live decode `mode` picks on the loaded model. `None` when
     /// there is none or it couldn't begin: the recording is then transcribed
-    /// in batch when it stops.
+    /// in batch when it stops. `finishing` is set once the recording is over.
     pub(super) fn begin(
         tm: &'a TranscriptionManager,
         mode: LiveDecode,
         info: &LoadedInfo,
         model_id: &str,
+        finishing: &Arc<AtomicBool>,
     ) -> Option<Self> {
         if mode == LiveDecode::None {
             return None;
@@ -73,6 +76,23 @@ impl<'a> LiveSession<'a> {
                     backend,
                 )))
             }
+            LiveDecode::Phrases => {
+                info!("Live phrase decoding started (model '{}')", model_id);
+                let preview = settings.overlay_style == OverlayStyle::Live;
+                tm.stream_active.store(preview, Ordering::Release);
+                LiveDecoder::Phrases(Box::new(PhraseDecode::new(
+                    tm,
+                    tm.engine.cancel_mark(),
+                    ChunkSetup::Pending(Box::new(PendingSetup {
+                        plan,
+                        info: info.clone(),
+                        settings: settings.clone(),
+                    })),
+                    settings,
+                    model_id,
+                    preview.then(|| Arc::clone(finishing)),
+                )))
+            }
         };
         Some(Self { decoder })
     }
@@ -81,6 +101,7 @@ impl<'a> LiveSession<'a> {
         match &mut self.decoder {
             LiveDecoder::Stream(stream, _) => stream.feed(pcm),
             LiveDecoder::Chunked(chunks) => chunks.push(pcm),
+            LiveDecoder::Phrases(phrases) => phrases.push(&pcm),
         }
     }
 
@@ -97,31 +118,52 @@ impl<'a> LiveSession<'a> {
                         model_detected_language,
                     }))
             }
-            LiveDecoder::Chunked(chunks) => finish_chunks(*chunks, recorded_samples),
+            LiveDecoder::Chunked(chunks) => {
+                let progress = Progress {
+                    samples: chunks.samples(),
+                    decoded: chunks.decoded(),
+                    failed: chunks.failed(),
+                };
+                finish_runs(progress, recorded_samples, || chunks.finish())
+            }
+            LiveDecoder::Phrases(phrases) => {
+                let progress = Progress {
+                    samples: phrases.samples(),
+                    decoded: phrases.decoded(),
+                    failed: phrases.failed(),
+                };
+                finish_runs(progress, recorded_samples, || phrases.finish())
+            }
         }
     }
 }
 
-fn finish_chunks(
-    chunks: ChunkedDecode<'_>,
+/// How far a decode in several runs got while recording.
+struct Progress {
+    samples: usize,
+    decoded: usize,
+    failed: bool,
+}
+
+fn finish_runs(
+    progress: Progress,
     recorded_samples: usize,
+    finish: impl FnOnce() -> Result<(Vec<Transcript>, RunSetup), EngineError>,
 ) -> Result<Option<RunOutcome>, EngineError> {
     // A failure stops the decode short of the recording; report the failure.
-    if chunks.samples() != recorded_samples && !chunks.failed() {
+    if progress.samples != recorded_samples && !progress.failed {
         debug!(
-            "Live chunks saw {} of the recording's {} samples; transcribing it in batch",
-            chunks.samples(),
-            recorded_samples
+            "The live decode saw {} of the recording's {} samples; transcribing it in batch",
+            progress.samples, recorded_samples
         );
         return Ok(None);
     }
-    let while_recording = chunks.decoded();
-    match chunks.finish() {
+    match finish() {
         Ok((transcripts, setup)) => {
-            if while_recording > 0 {
+            if progress.decoded > 0 {
                 info!(
-                    "{} of {} chunks were decoded while recording",
-                    while_recording,
+                    "{} of {} runs were decoded while recording",
+                    progress.decoded,
                     transcripts.len()
                 );
             }
@@ -134,7 +176,7 @@ fn finish_chunks(
         }
         Err(EngineError::Cancelled) => Err(EngineError::Cancelled),
         Err(e) => {
-            info!("Live chunks failed ({}); transcribing in batch", e);
+            info!("The live decode failed ({}); transcribing in batch", e);
             Ok(None)
         }
     }

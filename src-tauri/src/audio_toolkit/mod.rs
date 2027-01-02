@@ -4,6 +4,7 @@ pub mod constants;
 pub(crate) mod cpu_engine;
 pub mod korean_numbers;
 pub mod lang_id;
+pub mod phrases;
 pub mod speaker;
 pub mod spelling_match;
 pub mod text;

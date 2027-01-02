@@ -3047,6 +3047,7 @@
         "is_recommended": true,
         "name": "Cohere Transcribe 2 Nano",
         "partial_size": 0,
+        "previews_live": false,
         "size_mb": 503,
         "source": {
           "HuggingFace": {
@@ -3087,6 +3088,7 @@
         "is_recommended": true,
         "name": "Cohere Transcribe 2",
         "partial_size": 0,
+        "previews_live": false,
         "size_mb": 2243,
         "source": {
           "HuggingFace": {
@@ -3127,6 +3129,7 @@
         "is_recommended": false,
         "name": "TinyASR Korean",
         "partial_size": 0,
+        "previews_live": true,
         "size_mb": 36,
         "source": {
           "HuggingFace": {
@@ -3152,6 +3155,7 @@
         "is_recommended": false,
         "name": "Whisper Large v3 Turbo",
         "partial_size": 0,
+        "previews_live": true,
         "size_mb": 845,
         "source": {
           "HuggingFace": {

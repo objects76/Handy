@@ -28,8 +28,33 @@ pub(super) struct PendingSetup {
 }
 
 impl ChunkSetup {
+    /// What `read` gets from the setup, a pending one as `audio` alone would
+    /// resolve it, without settling on that.
+    pub(super) fn with<T>(
+        &self,
+        tm: &TranscriptionManager,
+        audio: &[f32],
+        read: impl FnOnce(&RunSetup) -> T,
+    ) -> T {
+        match self {
+            Self::Ready(setup) => read(setup),
+            Self::Pending(pending) => {
+                read(&tm.setup_for(&pending.info, &pending.settings, &pending.plan, audio))
+            }
+        }
+    }
+
+    /// The setup once everything is decoded.
+    pub(super) fn into_ready(mut self, tm: &TranscriptionManager) -> RunSetup {
+        self.resolve(tm, &[]);
+        match self {
+            Self::Ready(setup) => *setup,
+            Self::Pending(_) => unreachable!("resolved above"),
+        }
+    }
+
     /// The setup, resolving a pending one with `audio`.
-    fn resolve(&mut self, tm: &TranscriptionManager, audio: &[f32]) -> &RunSetup {
+    pub(super) fn resolve(&mut self, tm: &TranscriptionManager, audio: &[f32]) -> &RunSetup {
         if let Self::Pending(pending) = self {
             let setup = tm.setup_for(&pending.info, &pending.settings, &pending.plan, audio);
             *self = Self::Ready(Box::new(setup));
@@ -134,11 +159,8 @@ impl<'a> ChunkedDecode<'a> {
             );
         }
         // No chunk at all (no audio) still needs a setup to finish with.
-        self.setup.resolve(self.tm, &[]);
-        let ChunkSetup::Ready(setup) = self.setup else {
-            unreachable!("resolved above")
-        };
-        Ok((self.transcripts, *setup))
+        let setup = self.setup.into_ready(self.tm);
+        Ok((self.transcripts, setup))
     }
 
     fn decode(&mut self, chunks: Vec<Vec<f32>>) {

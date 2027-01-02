@@ -28,7 +28,7 @@ export const toTableModel = (info: ModelInfo, t: TFunction): TableModel => {
     name: info.name,
     description: modelDescription(info, t),
     languages: info.supported_languages,
-    streaming: info.supports_streaming,
+    streaming: info.previews_live,
     translate: info.supports_translation,
     sizeMb: Number(info.size_mb),
     // The file's own, so a different quant found on disk says so.

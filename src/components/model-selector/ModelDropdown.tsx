@@ -66,7 +66,7 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
                         {t("modelSelector.custom")}
                       </span>
                     )}
-                    {model.supports_streaming && (
+                    {model.previews_live && (
                       <span className="ms-1.5 text-[10px] font-medium text-logo-primary uppercase">
                         {t("modelSelector.streaming")}
                       </span>

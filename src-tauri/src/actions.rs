@@ -212,20 +212,24 @@ impl ShortcutAction for TranscribeAction {
             .as_ref()
             .map(|m| m.supports_streaming)
             .unwrap_or(false);
+        let previews_live = selected_model_info
+            .as_ref()
+            .is_some_and(|m| m.previews_live);
         // Telling voices apart needs VAD, so that setting counts as on.
         let vad_policy = if !settings.vad_enabled && !settings.own_voice_only {
             VadPolicy::Disabled
         } else if model_supports_streaming {
             VadPolicy::Streaming
+        } else if previews_live {
+            VadPolicy::Phrases
         } else {
             VadPolicy::Offline
         };
-        // Before the model loads, whether it keeps its accuracy on long audio
-        // is unknown, so assume not: the worker decides again with the loaded
+        // A guess until the model loads: the worker decides again with the loaded
         // model, and a wrong guess costs only an idle worker.
         let expected_model = ModelTraits {
             streaming: model_supports_streaming,
-            long_form: false,
+            long_form: previews_live && !model_supports_streaming,
         };
         if live_decode(expected_model, settings.long_form_chunking) != LiveDecode::None {
             tm.start_stream();
@@ -233,11 +237,11 @@ impl ShortcutAction for TranscribeAction {
         let plan_elapsed = plan_started.elapsed();
 
         // Sizing the overlay follows the same advertised capability. A model that
-        // doesn't stream (or whose capability is not known yet) gets the compact
-        // pill instead of an oversized transparent live window.
+        // shows no text while recording (or whose capability is not known yet)
+        // gets the compact pill instead of an oversized transparent live window.
         let overlay_started = Instant::now();
         match settings.overlay_style {
-            OverlayStyle::Live if model_supports_streaming => utils::show_streaming_overlay(app),
+            OverlayStyle::Live if previews_live => utils::show_streaming_overlay(app),
             OverlayStyle::Live | OverlayStyle::Minimal => show_recording_overlay(app),
             OverlayStyle::None => {} // show_overlay_state no-ops on None anyway
         }

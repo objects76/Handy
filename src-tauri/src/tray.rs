@@ -964,6 +964,7 @@ mod tests {
             supported_languages,
             is_custom: false,
             supports_streaming: false,
+            previews_live: false,
             supports_language_detection: detects,
         }
     }

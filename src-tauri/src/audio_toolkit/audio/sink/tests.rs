@@ -84,7 +84,7 @@ fn harness_with_alert(policy: VadPolicy, alert_after: Option<Duration>) -> Harne
     });
     let (ready_tx, ready) = mpsc::channel();
     let sink = CaptureSink::new(
-        CaptureVad::new(Box::new(vad), 10, 20),
+        CaptureVad::new(Box::new(vad), 10, 20, 15),
         policy,
         on_levels,
         on_audio,

@@ -11,7 +11,10 @@
   - text: 선택한 언어용
   - radio "Cohere Transcribe 2 추천 Q8_0 Most accurate multilingual model in 14 languages. Best with a GPU A− B 2.2 GB"
   - radio "Cohere Transcribe 2 Nano 더 빠름 Q8_0 Fast, accurate dictation in 14 languages on any hardware A− C+ 503 MB"
-  - radio "Whisper Large v3 Turbo Q8_0 Accurate in many languages. Slow without a GPU B+ B− 845 MB"
+  - radio "Whisper Large v3 Turbo 실시간 미리보기 Q8_0 Accurate in many languages. Slow without a GPU B+ B− 845 MB":
+    - text: Whisper Large v3 Turbo
+    - img "실시간 미리보기"
+    - text: Q8_0 Accurate in many languages. Slow without a GPU B+ B− 845 MB
   - text: 빠진 언어가 있나요?
   - radio "TinyASR Korean 실시간 미리보기 INT4 Smallest and fastest for Korean, on any CPU. Other voices nearby can confuse it B+ — 36.0 MB":
     - text: TinyASR Korean
