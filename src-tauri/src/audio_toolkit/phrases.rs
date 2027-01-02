@@ -182,24 +182,26 @@ impl PhraseCutter {
     fn extend_phrase(&mut self, audio: &[f32], ended: &mut Vec<Vec<f32>>) {
         self.phrase.extend_from_slice(audio);
         while self.phrase.len() >= MAX_RUN_SAMPLES {
-            let rest = self.phrase.split_off(quiet_split(&self.phrase));
+            let rest = self
+                .phrase
+                .split_off(quiet_split(&self.phrase, MAX_RUN_SAMPLES));
             ended.push(std::mem::replace(&mut self.phrase, rest));
         }
     }
 }
 
-/// The quietest point in the last 5 s of the first 30 s of `phrase`.
-fn quiet_split(phrase: &[f32]) -> usize {
-    let search = MAX_RUN_SAMPLES - SPLIT_SEARCH_SAMPLES..MAX_RUN_SAMPLES;
+/// The quietest point in the 5 s of `phrase` before sample `end`.
+pub fn quiet_split(phrase: &[f32], end: usize) -> usize {
+    let search = end - SPLIT_SEARCH_SAMPLES..end;
     let energy = |at: usize| -> f32 {
         let window = &phrase[at..at + SPLIT_WINDOW_SAMPLES];
         window.iter().map(|sample| sample * sample).sum()
     };
     let quietest = search
         .step_by(SPLIT_WINDOW_SAMPLES / 2)
-        .take_while(|at| at + SPLIT_WINDOW_SAMPLES <= MAX_RUN_SAMPLES)
+        .take_while(|at| at + SPLIT_WINDOW_SAMPLES <= end)
         .min_by(|&a, &b| energy(a).total_cmp(&energy(b)));
-    quietest.map_or(MAX_RUN_SAMPLES, |at| at + SPLIT_WINDOW_SAMPLES / 2)
+    quietest.map_or(end, |at| at + SPLIT_WINDOW_SAMPLES / 2)
 }
 
 #[cfg(test)]

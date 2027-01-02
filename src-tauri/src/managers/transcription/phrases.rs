@@ -10,10 +10,11 @@ use log::{info, warn};
 use transcribe_cpp::{RunOptions, TimestampKind, Transcript};
 
 use super::chunked::ChunkSetup;
+use super::short::SHORT_SAMPLES;
 use super::{
     echoes_vocabulary, emit_stream_text, join_chunks, PreviewScript, RunSetup, TranscriptionManager,
 };
-use crate::audio_toolkit::phrases::{PhraseCutter, MAX_RUN_SAMPLES};
+use crate::audio_toolkit::phrases::{quiet_split, PhraseCutter, MAX_RUN_SAMPLES};
 use crate::engine_supervisor::{CancelMark, EngineError};
 use crate::managers::audio::{create_detector, speech_threshold};
 use crate::settings::AppSettings;
@@ -27,6 +28,9 @@ const COMMIT_AFTER_SAMPLES: usize = 20 * 16_000;
 const MAX_SLOW_PREVIEWS: u32 = 2;
 /// A clip is cut in pieces of this size, as if it were being recorded.
 const CLIP_PIECE_SAMPLES: usize = 16_000;
+/// Where a run that became too long with a short rest is cut in two, at the
+/// latest: the second keeps enough speech for the model to go on.
+const REJOIN_SPLIT_SAMPLES: usize = 25 * 16_000;
 
 /// A phrase waiting to be decoded with the ones around it.
 struct Phrase {
@@ -49,6 +53,8 @@ pub(super) struct PhraseDecode<'a> {
     /// The phrases since the last commit.
     span: Vec<Phrase>,
     transcripts: Vec<Transcript>,
+    /// The audio of the last of `transcripts`.
+    last_run: Vec<f32>,
     /// Samples that `transcripts` covers, silence included.
     committed: usize,
     /// Samples the last preview reached.
@@ -83,6 +89,7 @@ impl<'a> PhraseDecode<'a> {
             preview_until,
             span: Vec::new(),
             transcripts: Vec::new(),
+            last_run: Vec::new(),
             committed: 0,
             previewed: 0,
             slow_previews: 0,
@@ -235,30 +242,52 @@ impl<'a> PhraseDecode<'a> {
         };
         let phrases = span.len();
         let audio: Vec<f32> = span.into_iter().flat_map(|phrase| phrase.audio).collect();
-        let run_options = phrase_options(&self.setup.resolve(self.tm, &audio).run_options);
-        // A single phrase was already decoded just like this.
-        if let Some(transcript) = heard {
-            self.transcripts.push(transcript);
-        } else {
-            let seconds = audio.len() as f64 / 16_000.0;
-            let started = Instant::now();
-            match self.run(audio, &run_options) {
-                Ok(transcript) => {
-                    self.transcripts.push(transcript);
-                    info!(
-                        "Decoded {phrases} phrases together ({seconds:.1}s of audio) in {:.2}s",
-                        started.elapsed().as_secs_f64()
-                    );
-                }
-                Err(e) => {
-                    info!("Phrase decoding stopped: {e}");
-                    self.failure = Some(e);
-                    return;
-                }
+        if audio.len() <= SHORT_SAMPLES && !self.transcripts.is_empty() {
+            // Nothing is typed before the decode ends, so the text of the run
+            // before can still change.
+            self.transcripts.pop();
+            let previous = std::mem::take(&mut self.last_run);
+            info!("Decoding a short rest again with the speech before it");
+            for run in rejoin(previous, &audio) {
+                self.commit_run(run, None, phrases);
             }
+        } else {
+            self.commit_run(audio, heard, phrases);
+        }
+        if self.failed() {
+            return;
         }
         if self.preview_until.is_some() {
             self.show();
+        }
+    }
+
+    /// Adds the transcript of `audio`, which is `heard` if it was already
+    /// decoded just like this.
+    fn commit_run(&mut self, audio: Vec<f32>, heard: Option<Transcript>, phrases: usize) {
+        if self.failed() {
+            return;
+        }
+        let run_options = phrase_options(&self.setup.resolve(self.tm, &audio).run_options);
+        self.last_run = audio.clone();
+        if let Some(transcript) = heard {
+            self.transcripts.push(transcript);
+            return;
+        }
+        let seconds = audio.len() as f64 / 16_000.0;
+        let started = Instant::now();
+        match self.run(audio, &run_options) {
+            Ok(transcript) => {
+                self.transcripts.push(transcript);
+                info!(
+                    "Decoded {phrases} phrases together ({seconds:.1}s of audio) in {:.2}s",
+                    started.elapsed().as_secs_f64()
+                );
+            }
+            Err(e) => {
+                info!("Phrase decoding stopped: {e}");
+                self.failure = Some(e);
+            }
         }
     }
 
@@ -293,6 +322,17 @@ impl<'a> PhraseDecode<'a> {
     }
 }
 
+/// The runs that decode `rest`, too short to be recognized alone, with the run
+/// before it: one, or two where that is more than a run can hold.
+fn rejoin(mut previous: Vec<f32>, rest: &[f32]) -> Vec<Vec<f32>> {
+    previous.extend_from_slice(rest);
+    if previous.len() <= MAX_RUN_SAMPLES {
+        return vec![previous];
+    }
+    let second = previous.split_off(quiet_split(&previous, REJOIN_SPLIT_SAMPLES));
+    vec![previous, second]
+}
+
 /// `options` as Orca runs Whisper: no timestamps, as no run is longer than
 /// its window, and the custom words as a plain text before the audio. As
 /// `vocabulary`, Orca found, they cost the period at the end of a sentence.
@@ -315,6 +355,25 @@ fn phrase_options(options: &RunOptions) -> RunOptions {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_short_rest_runs_with_the_speech_before_it() {
+        let second = 16_000;
+        let rest = vec![0.5; 2 * second];
+        let runs = rejoin(vec![1.0; 20 * second], &rest);
+        assert_eq!(runs.len(), 1);
+        assert_eq!(runs[0].len(), 22 * second);
+
+        // Too long for one run: cut at the pause, with no audio lost.
+        let mut previous = vec![1.0; 29 * second];
+        previous[22 * second..23 * second].fill(0.0);
+        let whole = [previous.clone(), rest.clone()].concat();
+        let runs = rejoin(previous, &rest);
+        assert_eq!(runs.len(), 2);
+        assert!((22 * second..23 * second).contains(&runs[0].len()));
+        assert!(runs.iter().all(|run| run.len() <= MAX_RUN_SAMPLES));
+        assert_eq!(runs.concat(), whole);
+    }
 
     #[test]
     fn custom_words_become_a_prompt_that_ends_with_the_first() {
