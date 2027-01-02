@@ -333,10 +333,14 @@ fn rejoin(mut previous: Vec<f32>, rest: &[f32]) -> Vec<Vec<f32>> {
     vec![previous, second]
 }
 
-/// `options` as Orca runs Whisper: no timestamps, as no run is longer than
-/// its window, and the custom words as a plain text before the audio. As
-/// `vocabulary`, Orca found, they cost the period at the end of a sentence.
-/// Whisper keeps the end of a long prompt, so the first words go last.
+/// `options` with the custom words as a plain text before the audio, as Orca
+/// passes them: as `vocabulary`, it found, they cost the period at the end of
+/// a sentence. Whisper keeps the end of a long prompt, so the first words go
+/// last.
+///
+/// Unlike Orca, with timestamps, though nothing reads them: without them
+/// Whisper can leave out the start of audio that begins in the middle of a
+/// sentence, as a phrase without a pause does after it is cut.
 fn phrase_options(options: &RunOptions) -> RunOptions {
     let words: Vec<&str> = options
         .vocabulary
@@ -345,7 +349,7 @@ fn phrase_options(options: &RunOptions) -> RunOptions {
         .map(String::as_str)
         .collect();
     RunOptions {
-        timestamps: TimestampKind::None,
+        timestamps: TimestampKind::Segment,
         vocabulary: Vec::new(),
         prompt: (!words.is_empty()).then(|| format!("{}.", words.join(", "))),
         ..options.clone()
